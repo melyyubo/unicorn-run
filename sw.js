@@ -1,5 +1,5 @@
 // 離線快取：App 本體先存在手機，沒網路也能開
-const CACHE = 'unicorn-run-v15';
+const CACHE = 'unicorn-run-v16';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/style.css',
   './js/data.js', './js/videos.js', './js/art.js', './js/fit.js', './js/sync.js', './js/share.js', './js/app.js',
