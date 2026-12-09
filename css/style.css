@@ -437,3 +437,4 @@ details.card.fold[open] > summary { padding: 14px 0; }
 .face-slot label:has(img:not([hidden])) { border-style: solid; }
 .face-slot .x { position: absolute; top: -4px; right: -6px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); background: var(--pink); font-size: 12px; font-weight: 900; padding: 0; line-height: 1; }
 .small-note { font-size: 12px; text-align: center; margin: 2px 0 0; }
+.swatches .yr { font-size: 10px; font-weight: 800; opacity: .6; margin-top: -3px; }
