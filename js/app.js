@@ -1,6 +1,6 @@
 // 跑跑小咩 App 主程式
 'use strict';
-const APP_VERSION = '1.9';
+const APP_VERSION = '2.0';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
