@@ -15,16 +15,19 @@ const Share = (() => {
   };
 
   // 配色：bg 中間底色、top 上方色塊、bottom 下方色塊、route 路線、wool 羊毛色
-  const THEMES = { // 一個配色同時改：文字、路線、愛心、羊毛、線條
-    cocoa: { name: '可可', ink: '#4A2A1F', soft: '#4A2A1FA0', route: '#E8502E', halo: '#FFFFFF', heart: '#E8502E', hearts: ['#F4A6C8', '#E8502E', '#F6D86B'], wool: ['#FFFDF8', '#F4A6C8', '#F6D86B'], line: '#4A2A1F' },
-    berry: { name: '莓果', ink: '#7A1F4E', soft: '#7A1F4EA0', route: '#E0408A', halo: '#FFFFFF', heart: '#FF5C9A', hearts: ['#FFB3D1', '#E0408A', '#FFFFFF'], wool: ['#FFD6E8', '#F9A8C9', '#FFFDF8'], line: '#7A1F4E' },
-    ocean: { name: '海洋', ink: '#183A6E', soft: '#183A6EA0', route: '#2F7BE0', halo: '#FFFFFF', heart: '#FF6B6B', hearts: ['#9CC4FF', '#2F7BE0', '#FF6B6B'], wool: ['#D6E7FF', '#FFFDF8', '#9CC4FF'], line: '#183A6E' },
-    mint: { name: '薄荷', ink: '#1B5048', soft: '#1B5048A0', route: '#22A88A', halo: '#FFFFFF', heart: '#FF7A7A', hearts: ['#9EE3CF', '#22A88A', '#FFB0A8'], wool: ['#D8F3EA', '#FFFDF8', '#A8E0D0'], line: '#1B5048' },
-    lemon: { name: '檸檬', ink: '#4A3A0A', soft: '#4A3A0AA0', route: '#F2B705', halo: '#FFFFFF', heart: '#FF8A3D', hearts: ['#FFE066', '#FF8A3D', '#FFFFFF'], wool: ['#FFF3B0', '#FFFDF8', '#FFD966'], line: '#4A3A0A' },
-    lilac: { name: '薰衣草', ink: '#3B2668', soft: '#3B2668A0', route: '#8A63D2', halo: '#FFFFFF', heart: '#C45BE0', hearts: ['#D7C6FF', '#8A63D2', '#F4A6C8'], wool: ['#E6DCFF', '#FFFDF8', '#CDB8F5'], line: '#3B2668' },
-    forest: { name: '森林', ink: '#1F3A1C', soft: '#1F3A1CA0', route: '#4F9A3A', halo: '#FFFFFF', heart: '#E8502E', hearts: ['#B8DE9A', '#4F9A3A', '#F6D86B'], wool: ['#E3F0D0', '#FFFDF8', '#B8D99A'], line: '#1F3A1C' },
-    mono: { name: '黑白', ink: '#111111', soft: '#111111A0', route: '#111111', halo: '#FFFFFF', heart: '#111111', hearts: ['#111111', '#888888', '#FFFFFF'], wool: ['#FFFFFF', '#E2E2E2', '#C8C8C8'], line: '#111111' },
-    white: { name: '白字', ink: '#FFFFFF', soft: 'rgba(255,255,255,.85)', route: '#FFFFFF', halo: 'rgba(0,0,0,.28)', heart: '#FF6B9A', hearts: ['#FFFFFF', '#FF6B9A', '#FFD3E2'], wool: ['#FFFDF8', '#FFD3E2', '#FFF3B0'], line: '#4A2A1F' },
+  const THEMES = { // 參考 Pantone 年度代表色；一個配色同時改：文字、路線、愛心、羊毛、線條
+    cocoa: { name: '小咩原色', yr: '', ink: '#4A2A1F', soft: '#4A2A1FA0', route: '#E8502E', halo: '#FFFFFF', heart: '#E8502E', hearts: ['#F4A6C8', '#E8502E', '#F6D86B'], wool: ['#FFFDF8', '#F4A6C8', '#F6D86B'], line: '#4A2A1F' },
+    aqua: { name: '水漾藍綠', yr: '2027', ink: '#12403D', soft: '#12403DA0', route: '#3FB5AE', halo: '#FFFFFF', heart: '#FF6F61', hearts: ['#A8E3DE', '#3FB5AE', '#FFB3AA'], wool: ['#DDF4F1', '#FFFDF8', '#A8E3DE'], line: '#12403D' },
+    cloud: { name: '雲白', yr: '2026', ink: '#F0EEE9', soft: 'rgba(240,238,233,.85)', route: '#F0EEE9', halo: 'rgba(0,0,0,.28)', heart: '#FF6F61', hearts: ['#F0EEE9', '#FF6F61', '#FFD3CC'], wool: ['#F0EEE9', '#FFFDF8', '#E4E0D8'], line: '#3A3A3A' },
+    mocha: { name: '摩卡慕斯', yr: '2025', ink: '#4A2E24', soft: '#4A2E24A0', route: '#A47864', halo: '#FFFFFF', heart: '#D98C7E', hearts: ['#E8C8B8', '#A47864', '#F3E3D6'], wool: ['#EAD9CD', '#FFFDF8', '#C9A68F'], line: '#4A2E24' },
+    peach: { name: '蜜桃', yr: '2024', ink: '#6B3A2A', soft: '#6B3A2AA0', route: '#FF9E6E', halo: '#FFFFFF', heart: '#FF7F5C', hearts: ['#FFBE98', '#FF7F5C', '#FFE3D3'], wool: ['#FFE3D3', '#FFFDF8', '#FFBE98'], line: '#6B3A2A' },
+    magenta: { name: '洋紅', yr: '2023', ink: '#5A0F24', soft: '#5A0F24A0', route: '#BB2649', halo: '#FFFFFF', heart: '#BB2649', hearts: ['#E89AAE', '#BB2649', '#F6D0DA'], wool: ['#F6D0DA', '#FFFDF8', '#E89AAE'], line: '#5A0F24' },
+    peri: { name: '長春花', yr: '2022', ink: '#2B2B5E', soft: '#2B2B5EA0', route: '#6667AB', halo: '#FFFFFF', heart: '#F28DB8', hearts: ['#B5B6E0', '#6667AB', '#F7C6DC'], wool: ['#DCDCF2', '#FFFDF8', '#B5B6E0'], line: '#2B2B5E' },
+    lumi: { name: '亮黃灰', yr: '2021', ink: '#3C3D3F', soft: '#3C3D3FA0', route: '#939597', halo: '#FFFFFF', heart: '#F5DF4D', hearts: ['#F5DF4D', '#939597', '#FFF6BF'], wool: ['#FFF6BF', '#FFFDF8', '#D9D9DA'], line: '#3C3D3F' },
+    classic: { name: '經典藍', yr: '2020', ink: '#0F4C81', soft: '#0F4C81A0', route: '#0F4C81', halo: '#FFFFFF', heart: '#FF6F61', hearts: ['#A9C3DD', '#0F4C81', '#FFB3AA'], wool: ['#D4E2F0', '#FFFDF8', '#A9C3DD'], line: '#0F4C81' },
+    coral: { name: '珊瑚', yr: '2019', ink: '#5C2320', soft: '#5C2320A0', route: '#FF6F61', halo: '#FFFFFF', heart: '#FF6F61', hearts: ['#FFB3AA', '#FF6F61', '#FFD9D4'], wool: ['#FFD9D4', '#FFFDF8', '#FFB3AA'], line: '#5C2320' },
+    quartz: { name: '粉晶靜藍', yr: '2016', ink: '#3D4A6B', soft: '#3D4A6BA0', route: '#92A8D1', halo: '#FFFFFF', heart: '#F09C9B', hearts: ['#F7CAC9', '#92A8D1', '#FFFFFF'], wool: ['#F7CAC9', '#FFFDF8', '#C9D6EE'], line: '#3D4A6B' },
+    mono: { name: '黑白', yr: '', ink: '#111111', soft: '#111111A0', route: '#111111', halo: '#FFFFFF', heart: '#111111', hearts: ['#111111', '#888888', '#FFFFFF'], wool: ['#FFFFFF', '#E2E2E2', '#C8C8C8'], line: '#111111' },
   };
 
   // 可以自由勾選的元素
@@ -324,85 +327,91 @@ const Share = (() => {
     spaced(ctx, 'RUN RUN BAA', c, brandY, LABEL, F.css, 800, th.soft, 'center', 8);
     avoid.push({ x: 0, y: ecgY - 60, w: W, h: H - ecgY + 60 });
 
-    // 數據列：非心率的數據等寬置中
+    // ===== 自動排版：先決定主角，再把所有區塊垂直置中 =====
     const hrOn = stats.some(x => x[0] === 'hr'), others = stats.filter(x => x[0] !== 'hr');
-    let statsTop = ecgY - 50;
-    if (others.length) {
-      const n = others.length, rowH = 170, cw = (W - pad * 2) / n;
-      statsTop = ecgY - 60 - rowH;
-      const size = fitSize(ctx, others.map(x => x[2]), F.css, F.w, n === 1 ? 108 : BIG, cw - (n === 1 ? 200 : 70));
-      others.forEach(([k, label, v, unit], i) => {
-        const x = pad + cw * (i + 0.5), y = statsTop;
-        spaced(ctx, label, x, y + 40, LABEL, F.css, 800, th.soft, 'center', 5);
-        ctx.font = `${F.w} ${size}px ${F.css}`; const vw = ctx.measureText(v).width;
-        ctx.font = `700 ${LABEL + 4}px ${F.css}`; const uw = unit ? ctx.measureText(unit).width + 8 : 0;
-        const x0 = x - (vw + uw) / 2;
-        txt(ctx, v, x0, y + 40 + size * 0.98, size, F.css, 'left', th.ink, F.w);
-        if (unit) txt(ctx, unit, x0 + vw + 8, y + 40 + size * 0.98, LABEL + 4, F.css, 'left', th.soft, 700);
-      });
-      avoid.push({ x: 0, y: statsTop - 10, w: W, h: ecgY - statsTop });
-    }
-
-    // 中間主角列：［羊］［心率大愛心］［羊］
     const mascot = o.mascot === 'none' ? 'none' : 'flock';
     const fc = o.faces || [];
-    const hasRow = hrOn || mascot !== 'none';
-    const rowH = hrOn ? 330 : 280;
+    const hasRow = hrOn || mascot !== 'none';            // ［羊］［心率愛心］［羊］
     const say = STICKERS[o.sticker];
-    const bubbleH = say && say.text && mascot !== 'none' ? 104 : 0;
-    const midTop = headB + 10, midBot = statsTop - 24;
-    let rowY = midBot - rowH / 2;              // 主角列中心
-    const routeBot = midBot - (hasRow ? rowH : 0) - bubbleH - 16;
-    const sheepAt = [];
-    if (!hasRoute && hasRow) rowY = (midTop + bubbleH + midBot) / 2;
+    const bubbleH = say && say.text && mascot !== 'none' ? 112 : 0;
+    const GAP = 46, top0 = headB + 10, bot0 = ecgY - 66, avail = bot0 - top0;
+    // 數據：沒有路線也沒有主角列時，數字就是主角 → 放大
+    const n = others.length, heroStats = n && !hasRoute && !hasRow;
+    const cw = n ? (heroStats ? W - pad * 2 : (W - pad * 2) / n) : 0;   // 主角是數字時改成直排
+    const statSize = n ? fitSize(ctx, others.map(x => x[2]), F.css, F.w, heroStats ? [0, 230, 180, 150][n] : (n === 1 ? 112 : BIG), cw - (n === 1 || heroStats ? 160 : 64)) : 0;
+    const statRowH = 44 + statSize * 1.02, statsH = n ? (heroStats ? statRowH * n + 30 * (n - 1) : statRowH) : 0;
+    const blocks = [hasRoute, hasRow || bubbleH, n].filter(Boolean).length;
+    const gaps = GAP * Math.max(0, blocks - 1);
+    const rowBase = hrOn ? 330 : 280;
+    let k = 1, routeH = 0;
+    if (hasRoute) {
+      routeH = avail - statsH - bubbleH - (hasRow ? rowBase : 0) - gaps;
+      if (routeH < 260 && hasRow) { k = Math.max(0.72, (rowBase - (260 - routeH)) / rowBase); routeH = avail - statsH - bubbleH - rowBase * k - gaps; }
+      routeH = Math.min(routeH, hasRow || n ? 620 : 760);
+    } else if (hasRow) {
+      k = Math.max(0.8, Math.min(hrOn ? 1.45 : 1.25, (avail - statsH - bubbleH - gaps) / rowBase));
+    }
+    const rowH = hasRow ? rowBase * k : 0;
+    const total = routeH + bubbleH + rowH + statsH + gaps;
+    let y = top0 + Math.max(0, (avail - total) / 2);
+    const routeTop = y; if (hasRoute) y += routeH + GAP;
+    const bubbleTop = y; y += bubbleH;
+    const rowY = y + rowH / 2; if (hasRow) y += rowH + (n ? GAP : 0); else if (bubbleH) y += GAP;
+    const statsTop = y;
 
-    // 路線：置中
+    // 路線
     let pts = [];
     if (hasRoute) {
-      const bh = Math.max(160, routeBot - midTop - 20);
-      pts = project(o.points, { x: pad + 60, y: midTop + 10, w: W - pad * 2 - 120, h: bh });
+      pts = project(o.points, { x: pad + 60, y: routeTop, w: W - pad * 2 - 120, h: routeH });
       const line = () => { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); };
       ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-      line(); ctx.strokeStyle = th.halo; ctx.lineWidth = 30; ctx.stroke();
-      line(); ctx.strokeStyle = th.route; ctx.lineWidth = 14; ctx.stroke();
+      const lw = routeH > 500 ? 16 : 14;
+      line(); ctx.strokeStyle = th.halo; ctx.lineWidth = lw * 2.1; ctx.stroke();
+      line(); ctx.strokeStyle = th.route; ctx.lineWidth = lw; ctx.stroke();
       const [sx, sy] = pts[0];
       ctx.fillStyle = th.halo; ctx.beginPath(); ctx.arc(sx, sy, 20, 0, 7); ctx.fill();
       ctx.fillStyle = th.ink; ctx.beginPath(); ctx.arc(sx, sy, 10, 0, 7); ctx.fill();
       ctx.restore();
       const [ex, ey] = pts[pts.length - 1];
       fh(ex, ey - 4, 64, null, 0);
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), bx0 = Math.min(...xs), by0 = Math.min(...ys);
+      avoid.push({ x: bx0 - 20, y: by0 - 20, w: Math.max(...xs) - bx0 + 40, h: Math.max(...ys) - by0 + 40 });
     }
 
+    // 主角列
+    const sheepAt = [];
     if (hasRow) {
       if (hrOn) {
         const hSize = rowH;
         fh(c, rowY, hSize, null, 0, true);
-        const lum = (h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; })(th.heart);
+        const lum = (h => { const v = parseInt(h.slice(1), 16); return ((v >> 16) * 0.3 + ((v >> 8) & 255) * 0.59 + (v & 255) * 0.11) / 255; })(th.heart);
         const numC = hs === 'button' ? (lum < 0.45 ? '#FFFFFF' : th.line === '#FFFFFF' ? INK0 : th.line) : hs === 'lace' ? (th.line === '#FFFFFF' ? INK0 : th.line) : '#FFFFFF';
         const ny = hs === 'cat' ? rowY + hSize * 0.3 : rowY + hSize * (hs === 'button' ? 0.02 : 0.05);
         const ns = hs === 'cat' ? hSize * 0.16 : hSize * 0.27;
         if (hs === 'jelly' || hs === 'paper' || hs === 'crayon' || hs === 'cat') { ctx.save(); ctx.lineJoin = 'round'; ctx.font = `${F.w} ${ns}px ${F.css}`; ctx.textAlign = 'center'; ctx.lineWidth = ns * 0.12; ctx.strokeStyle = 'rgba(74,42,31,.35)'; ctx.strokeText(o.hr, c, ny); ctx.restore(); }
         txt(ctx, String(o.hr), c, ny, ns, F.css, 'center', numC, F.w);
         if (hs !== 'cat' && hs !== 'button') spaced(ctx, 'BPM', c, ny + hSize * 0.1, Math.round(hSize * 0.06), F.css, 800, numC, 'center', 4);
-        if (mascot !== 'none') { const ss = 210, dx = hSize / 2 + ss * (fc[0] || fc[1] ? 0.78 : 0.56); sheepAt.push([c - dx, rowY + 30, ss, false], [c + dx, rowY + 30, ss, true]); }
-      } else if (mascot !== 'none') {
-        const big = fc[0] ? 280 : 260, sm = fc[1] || fc[2] ? 170 : 160;
-        const ext = fc[0] ? 0.86 : 0.62, cx0 = c - big * (ext - 0.5) / 2, side = cx0 + big * ext + sm * (fc[1] || fc[2] ? 0.86 : 0.62) + 12 - c;
-        sheepAt.push([c - side, rowY + 40, sm, false], [c + side, rowY + 40, sm, true], [cx0, rowY, big, false]);
+        if (mascot !== 'none') { let ss = Math.min(240, 210 * k); const room = c - 36 - hSize / 2, need = (fc[0] || fc[1] ? 0.78 : 0.56) + 0.62; if (ss * need > room) ss = room / need; const dx = hSize / 2 + ss * (fc[0] || fc[1] ? 0.78 : 0.56); sheepAt.push([c - dx, rowY + 30 * k, ss, false], [c + dx, rowY + 30 * k, ss, true]); }
+        avoid.push({ x: c - hSize / 2, y: rowY - hSize / 2, w: hSize, h: hSize });
+      } else {
+        const big = (fc[0] ? 280 : 260) * k, sm = (fc[1] || fc[2] ? 170 : 160) * k;
+        const ext = fc[0] ? 0.86 : 0.62, cx0 = c - big * (ext - 0.5) / 2;
+        let side = cx0 + big * ext + sm * (fc[1] || fc[2] ? 0.86 : 0.62) + 12 - c;
+        side = Math.min(side, c - 36 - sm * 0.62);
+        sheepAt.push([c - side, rowY + 40 * k, sm, false], [c + side, rowY + 40 * k, sm, true], [cx0, rowY, big, false]);
       }
       sheepAt.forEach(([x, y, ss, f], i) => {
         const face = hrOn ? fc[i] : fc[[1, 2, 0][i]];
         sheep(ctx, x, y, ss, th.wool[i % th.wool.length], (i < 2 ? (o.seed || 1) : (o.seed || 1) + 1) % 4, f, R, face || null);
         avoid.push({ x: x - ss * 0.6, y: y - ss * 0.5, w: ss * 1.2, h: ss * 0.95 });
       });
-      avoid.push({ x: c - rowH / 2, y: rowY - rowH / 2, w: rowH, h: rowH });
     }
 
-    // 對話框貼紙：置中在主角列上方
+    // 對話框：置中在主角列上方
     if (bubbleH) {
       const fs = 40; ctx.font = `${F.w} ${fs}px ${F.css}`;
       const bw = ctx.measureText(say.text).width + 4 * say.text.length + 64, bh = fs + 40;
-      const bx = c - bw / 2, by = rowY - (hasRow ? rowH / 2 : 0) - bh - 34;
+      const bx = c - bw / 2, by = bubbleTop;
       ctx.save(); ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.fillStyle = '#FFFDF8';
       rr(ctx, bx, by, bw, bh, bh / 2); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(c - 15, by + bh - 3); ctx.lineTo(c, by + bh + 24); ctx.lineTo(c + 15, by + bh - 3); ctx.closePath(); ctx.fill();
@@ -411,6 +420,23 @@ const Share = (() => {
       spaced(ctx, say.text, c, by + bh / 2 + fs * 0.36, fs, F.css, F.w, INK, 'center', 4);
       avoid.push({ x: bx, y: by, w: bw, h: bh + 26 });
     }
+
+    // 數據
+    if (n) {
+      const lab = heroStats ? LABEL + 4 : LABEL;
+      others.forEach(([kk, label, v, unit], i) => {
+        const x = heroStats ? c : pad + cw * (i + 0.5), sTop = heroStats ? statsTop + i * (statRowH + 30) : statsTop;
+        spaced(ctx, label, x, sTop + 34, lab, F.css, 800, th.soft, 'center', 5);
+        ctx.font = `${F.w} ${statSize}px ${F.css}`; const vw = ctx.measureText(v).width;
+        const us = Math.max(LABEL + 4, Math.round(statSize * 0.3));
+        ctx.font = `700 ${us}px ${F.css}`; const uw = unit ? ctx.measureText(unit).width + 8 : 0;
+        const x0 = x - (vw + uw) / 2, by = sTop + 40 + statSize * 0.96;
+        txt(ctx, v, x0, by, statSize, F.css, 'left', th.ink, F.w);
+        if (unit) txt(ctx, unit, x0 + vw + 8, by, us, F.css, 'left', th.soft, 700);
+      });
+      avoid.push({ x: 0, y: statsTop - 10, w: W, h: statsH + 20 });
+    }
+    const midTop = top0, midBot = bot0;
 
     // 小愛心：左右鏡射成對
     const near = (x, y, r) => pts.some(([px, py]) => (px - x) ** 2 + (py - y) ** 2 < r * r);

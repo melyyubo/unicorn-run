@@ -1,6 +1,6 @@
 // 跑跑小咩 App 主程式
 'use strict';
-const APP_VERSION = '1.6';
+const APP_VERSION = '1.7';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -744,7 +744,7 @@ const App = {
       <div class="lab">愛心風格</div><div class="swatches hearts">${Object.entries(Share.HEARTS).map(([k, n]) => opt('heart', k, `<canvas class="hsw" data-h="${k}" width="76" height="76"></canvas><span>${n}</span>`)).join('')}</div>
       <div class="lab">裝飾愛心大小</div><div class="seg-tabs">${Object.entries(Share.SIZES).map(([k, n]) => opt('heartSize', k, n)).join('')}</div>
       <div class="lab">配色</div><div class="swatches">${Object.entries(Share.THEMES).map(([k, t]) =>
-        opt('theme', k, `<i style="background:linear-gradient(135deg, ${t.route} 0 38%, ${t.heart} 38% 66%, ${t.wool[2]} 66%);${k === 'white' ? 'outline:3px solid #333;outline-offset:-3px;' : ''}"></i><span>${t.name}</span>`)).join('')}</div>
+        opt('theme', k, `<i style="background:linear-gradient(135deg, ${t.route} 0 38%, ${t.heart} 38% 66%, ${t.wool[2]} 66%);${k === 'cloud' ? 'outline:3px solid #3A3A3A;outline-offset:-3px;' : ''}"></i><span>${t.name}</span>${t.yr ? `<small class="yr">${t.yr}</small>` : ''}`)).join('')}</div>
       <div class="lab">字體</div><div class="swatches fonts">${Object.entries(Share.FONTS).map(([k, f]) =>
         opt('font', k, `<b style="font-family:${f.css.replace(/"/g, "'")};font-weight:${f.w}">6'38"</b><span>${f.name}</span>`)).join('')}</div>`;
     const paint = () => {
