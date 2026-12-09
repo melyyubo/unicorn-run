@@ -427,3 +427,13 @@ details.card.fold[open] > summary { padding: 14px 0; }
 .st.done { background: var(--mint); color: var(--line); }
 .scale.pain button.on { background: var(--pink); }
 .status-seg button.on, .scale button.on { background: var(--butter); color: var(--line); }
+.face-row { display: flex; gap: 8px; margin-top: 10px; }
+.face-row .face-pick { cursor: pointer; }
+.seg-tabs.wrap { flex-wrap: wrap; }
+.face-slots { display: flex; gap: 14px; justify-content: center; margin: 6px 0 2px; }
+.face-slot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.face-slot label { width: 64px; height: 64px; border-radius: 50%; border: 3px dashed var(--line); background: #fff; display: grid; place-items: center; overflow: hidden; cursor: pointer; font-size: 26px; font-weight: 900; position: relative; }
+.face-slot label img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.face-slot label:has(img:not([hidden])) { border-style: solid; }
+.face-slot .x { position: absolute; top: -4px; right: -6px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); background: var(--pink); font-size: 12px; font-weight: 900; padding: 0; line-height: 1; }
+.small-note { font-size: 12px; text-align: center; margin: 2px 0 0; }
