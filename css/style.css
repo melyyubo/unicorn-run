@@ -551,3 +551,12 @@ canvas.share-preview, img.share-preview, .share-preview { border: 0 !important; 
 .slider.unset input[type=range] { filter: none; opacity: .45; }
 .field .slider input[type=range] { background: linear-gradient(90deg, #9ED9B5, #F6D86B 55%, #E8502E) !important; box-shadow: none !important; border: 0 !important; height: 14px; padding: 0; border-radius: 999px; }
 .field .slider.pain input[type=range] { background: linear-gradient(90deg, #CDEBD8, #F7C9DC 45%, #E8502E) !important; }
+.plan-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.plan-actions .btn { flex: 1; justify-content: center; text-align: center; text-decoration: none; color: var(--ink); }
+.cal-how { display: grid; gap: 8px; margin: 8px 0 12px; }
+.cal-how > div { background: #fff; border-radius: 14px; padding: 10px 12px; display: grid; gap: 2px; }
+.cal-how b { font-size: 14px; }
+.cal-how span { font-size: 13px; color: #6F5E55; line-height: 1.5; }
+.cal-how > div:nth-child(1) { box-shadow: inset 4px 0 0 #4285F4; }
+.cal-how > div:nth-child(2) { box-shadow: inset 4px 0 0 #E8502E; }
+.cal-how > div:nth-child(3) { box-shadow: inset 4px 0 0 #3FB34F; }
