@@ -1,6 +1,10 @@
 // 跑跑小咩 App 主程式
 'use strict';
-const APP_VERSION = '2.0';
+function sliderWord(t, v) {
+  const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
+  return v + ' · ' + w[v];
+}
+const APP_VERSION = '2.1';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -390,17 +394,18 @@ const App = {
       sets: num('sets', '總組數'),
       focus: `<div class="field full"><label>部位</label>${segF('focus', FOCUS)}</div>`,
     })[k] || '';
-    const scale = (key, cls, from) => `<div class="scale ${cls}">` + Array.from({ length: from === 1 ? 10 : 11 }, (_, i) => i + from).map(n => `<button type="button" data-act="setv" data-k="${key}" data-v="${n}" class="${f[key] === n ? 'on' : ''}">${n}</button>`).join('') + `</div>`;
+    const scale = (key, cls, from) => { const v = f[key], set = v != null && v !== '', mid = from ? 5 : 0;
+      return `<div class="slider ${cls} ${set ? '' : 'unset'}"><input type="range" min="${from}" max="10" step="1" value="${set ? v : mid}" data-f="${key}" data-slider="${from ? 'rpe' : 'pain'}" style="--p:${((set ? v : mid) - from) / (10 - from) * 100}%"><div class="slider-ends"><span>${from ? '很輕鬆' : '不痛'}</span><b class="slider-val" data-sv="${key}">${set ? sliderWord(from ? 'rpe' : 'pain', v) : '滑動選擇'}</b><span>${from ? '極限' : '劇痛'}</span></div></div>`; };
     h += `<div class="status-seg">
       ${[['done', '✅ 完成'], ['adj', '🔧 微調'], ['rest', '💤 休息']].map(([k, l]) => `<button type="button" data-act="setv" data-k="status" data-v="${k}" class="${f.status === k ? 'on' : ''}">${l}</button>`).join('')}
     </div>
     <div class="sport-pick">${Object.entries(SPORTS).map(([k, s]) => `<button type="button" data-act="setv" data-k="sport" data-v="${k}" class="${sport === k ? 'on' : ''}"><span>${s.ico}</span>${s.name}</button>`).join('')}</div>
     <div class="form-grid">
       ${SPORTS[sport].fields.map(fieldHTML).join('')}
-      <div class="field full"><label>體感 RPE（1 很輕鬆 → 10 極限）</label>${scale('rpe', '', 1)}</div>
+      <div class="field full"><label>體感（多累）</label>${scale('rpe', '', 1)}</div>
       <div class="field full"><label>睡眠</label><div class="seg3">${[['good', '😴 好'], ['ok', '🙂 普通'], ['bad', '🥱 差']].map(([k, l]) => `<button type="button" data-act="setv" data-k="sleep" data-v="${k}" class="${f.sleep === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-      <div class="field full"><label>髖關節疼痛 0–10</label>${scale('hip', 'pain', 0)}</div>
-      <div class="field full"><label>足弓疼痛 0–10</label>${scale('arch', 'pain', 0)}</div>
+      <div class="field full"><label>髖關節疼痛</label>${scale('hip', 'pain', 0)}</div>
+      <div class="field full"><label>足弓疼痛</label>${scale('arch', 'pain', 0)}</div>
       <div class="field full"><label>心得（可以用鍵盤的麥克風講）</label><textarea data-f="note" placeholder="今天的感覺、天氣、哪裡緊…">${esc(f.note || '')}</textarea></div>
     </div>
     <div class="row wrap" style="margin-top:12px">
@@ -1098,6 +1103,11 @@ const App = {
         this.draft[box.dataset.pk] = m || s ? m * 60 + s : null;
       } else if (k === 'time') this.draft.timeSec = parseTime(el.value);
       else if (k === 'hikeSwap') { /* change 事件處理 */ }
+      else if (el.dataset.slider) {
+        const v = +el.value, min = +el.min; this.draft[k] = v;
+        el.style.setProperty('--p', (v - min) / (10 - min) * 100 + '%'); el.closest('.slider').classList.remove('unset');
+        const lab = document.querySelector(`[data-sv="${k}"]`); if (lab) lab.textContent = sliderWord(el.dataset.slider, v);
+      }
       else this.draft[k] = el.value;
     }
   },
