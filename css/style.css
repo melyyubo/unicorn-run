@@ -576,3 +576,17 @@ canvas.share-preview, img.share-preview, .share-preview { border: 0 !important; 
 .tabbar .today-tab .ti .ic { width: 32px; height: 32px; }
 .tabbar button.today-tab, .tabbar button.today-tab.on { justify-content: flex-end; padding-bottom: 4px; }
 .tabbar button, .tabbar button.on { justify-content: flex-end !important; padding-bottom: 4px !important; min-height: 56px; }
+/* 今天的保養：清單 */
+.tmoves { list-style: none; margin: 8px 0 4px; padding: 4px 14px; background: #FFFFFF; border-radius: 18px; }
+.tmoves li { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--hair); }
+.tmoves li:last-child { border-bottom: 0; }
+.tm-n { width: 26px; height: 26px; border-radius: 50%; background: #F6D86B; color: var(--ink); display: grid; place-items: center; font-size: 13px; font-weight: 900; }
+.tm-name { font-size: 15px; font-weight: 700; line-height: 1.35; min-width: 0; }
+.tm-reps { white-space: nowrap; font-size: 12px; font-weight: 800; color: var(--ink); background: #FBF3D6; border-radius: 999px; padding: 5px 10px; }
+.tmoves li { grid-template-columns: 28px 1fr; padding: 11px 0; }
+.tm-txt { display: grid; gap: 3px; min-width: 0; }
+.tm-reps { background: none; padding: 0; color: #A07A1C; font-size: 13px; font-weight: 700; }
+.bar { border: 0 !important; background: #F1ECE6 !important; height: 12px !important; }
+.bar.one i.goal { background: #E3D6F3 !important; }
+.bar-row .lbl { font-size: 14px; }
+.bar-row .lbl b, .bar-row .lbl span:last-child { font-variant-numeric: tabular-nums; }
