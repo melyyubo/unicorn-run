@@ -451,3 +451,77 @@ details.card.fold[open] > summary { padding: 14px 0; }
 .mode-seg { justify-content: center; margin-bottom: 8px; }
 canvas.share-preview { display: block; margin: 0 auto; width: auto; max-height: 46vh; aspect-ratio: 4 / 5; border-radius: 14px; }
 [hidden] { display: none !important; }
+/* ===== 底部選單 v2：三等分、置中、細分隔線、膠囊指示 ===== */
+.tabbar {
+  grid-template-columns: repeat(3, 1fr); gap: 0; padding: 6px 0 calc(6px + var(--safe-b));
+  background: rgba(255, 253, 248, .96); border-top: 1px solid rgba(74, 42, 31, .14);
+  box-shadow: 0 -6px 18px rgba(74, 42, 31, .05);
+}
+.tabbar button, .tabbar button.on {
+  border: 0; border-radius: 0; background: none; box-shadow: none; min-height: 52px; padding: 4px 0 2px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  font-size: 11px; font-weight: 700; letter-spacing: .04em; color: #9B8C84; position: relative;
+}
+.tabbar button + button::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 14px; width: 1px; background: rgba(74, 42, 31, .10); }
+.tabbar button .ti { width: 60px; height: 30px; border-radius: 999px; display: grid; place-items: center; transition: background .2s; }
+.tabbar .ti .ic { width: 24px; height: 24px; }
+.tabbar button.on { color: var(--line); font-weight: 900; }
+.tabbar button.on .ti { background: var(--butter); }
+.tabbar button:not(.on) .ti .ic { opacity: .55; filter: saturate(.4); }
+
+/* ===== v2.0 去 AI 感：色塊取代粗框、細線分隔、清楚層次 ===== */
+:root { --ink: #2B1D17; --hair: rgba(43, 29, 23, .10); --soft-bg: #F7F1EA; }
+body { background: #FBF7F2; }
+.top { background: #E9DDF5; border-bottom: 0; }
+.top::before { opacity: .55; }
+/* 卡片：無框色塊 */
+.card, details.zone, details.card.fold { border: 0 !important; border-radius: 24px; box-shadow: 0 1px 0 var(--hair), 0 8px 24px rgba(43, 29, 23, .05); background: #FFFFFF; }
+.card.pinkish { background: #EFE4F7; box-shadow: none; }
+.card.butterish { background: #FBEDB4; box-shadow: none; }
+.card h2 { letter-spacing: .02em; }
+/* 頂部數字膠囊 */
+.stat { border: 0 !important; background: rgba(255, 255, 255, .78) !important; box-shadow: none !important; }
+/* 週列 */
+.wday { border: 0 !important; background: #FFFFFF; box-shadow: 0 1px 0 var(--hair); }
+.wday.sel { background: var(--ink) !important; color: #fff !important; }
+.wday.sel * { color: #fff !important; }
+/* 按鈕 */
+.btn, .icon-btn { border: 0 !important; background: #FFFFFF; box-shadow: 0 1px 0 var(--hair), 0 2px 8px rgba(43, 29, 23, .06) !important; }
+.btn.primary { background: var(--ink) !important; color: #fff !important; }
+.btn.pink { background: #F7C9DC !important; }
+.btn.butter { background: #F6D86B !important; }
+.big-choice { border: 0 !important; background: #FFFFFF !important; box-shadow: 0 1px 0 var(--hair) !important; }
+.big-choice .e { background: #F6D86B; border-radius: 14px; width: 44px; height: 44px; display: grid; place-items: center; }
+.big-choice:nth-child(2) .e { background: #F7C9DC; }
+.big-choice:nth-child(3) .e { background: #DCD0F2; }
+/* 標籤／分段 */
+.chip { border: 0 !important; }
+.seg-tabs button, .goal-seg button, .status-seg button, .seg3 button, .parts .part, .scale button, .sport-pick button, .swatches button {
+  border: 0 !important; background: #FFFFFF; box-shadow: 0 1px 0 var(--hair) !important;
+}
+.seg-tabs button.on, .goal-seg button.on, .status-seg button.on, .seg3 button.on, .parts .part.on, .scale button.on, .sport-pick button.on, .swatches button.on {
+  background: var(--ink) !important; color: #fff !important;
+}
+.sport-pick button.on .ic, .seg-tabs button.on .ic { filter: brightness(1.15); }
+.parts .part.nodata { background: transparent; box-shadow: inset 0 0 0 1.5px var(--hair) !important; color: #B8A99F; }
+.scale.pain button.on { background: #E8502E !important; }
+/* 輸入框 */
+.field input, .field textarea, .pace-in input { border: 0 !important; background: #FFFFFF !important; box-shadow: inset 0 0 0 1.5px var(--hair) !important; border-radius: 14px; }
+.field input:focus, .field textarea:focus { box-shadow: inset 0 0 0 2px var(--ink) !important; outline: none; }
+/* 列表：細實線 */
+.move, .list-day, .pt { border-bottom: 1px solid var(--hair) !important; border-top: 0 !important; }
+.metric { border: 0 !important; background: rgba(255, 255, 255, .7); }
+.saved-summary > div { border: 0 !important; background: rgba(255, 255, 255, .85); }
+.crown-chip { border: 0; background: #F6D86B; }
+.sheet { border: 0 !important; }
+.todo { border: 0 !important; background: #F6D86B !important; border-radius: 16px; }
+.coach .sugg { border: 0 !important; background: #F7F1EA; }
+.sum-table th, .sum-table td { border-bottom: 1px solid var(--hair) !important; }
+.tl .pt, .vid { border-top: 0 !important; }
+.face-slot label { border: 2px dashed rgba(43,29,23,.35); }
+.st { border: 0 !important; padding: 4px 10px; }
+.st.done { background: #CDEBD8 !important; color: #1F5D3A !important; }
+.st.none { background: #F1ECE6 !important; color: #9B8C84 !important; }
+.st.adj { background: #FBEDB4 !important; }
+.st.rest { background: #F7C9DC !important; }
+.list-day.today-row { border-radius: 16px; }
