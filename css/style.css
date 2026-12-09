@@ -414,3 +414,16 @@ body { background: var(--bg); }
 .swatches span, .swatches.fonts b { color: var(--line); }
 .seg-tabs button.on, .goal-seg button.on { background: var(--butter); color: var(--line); border-color: var(--line); }
 .sheet { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.swatches.hearts canvas { width: 38px; height: 38px; display: block; }
+.sec-title { margin: 26px 4px 4px; font-size: 18px; }
+details.card.fold { padding: 0; }
+details.card.fold > summary { list-style: none; cursor: pointer; padding: 14px 16px; display: flex; align-items: center; }
+details.card.fold > summary::-webkit-details-marker { display: none; }
+details.card.fold > summary h2 { margin: 0; flex: 1; font-size: 17px; }
+details.card.fold > summary::after { content: '＋'; font-weight: 900; font-size: 20px; }
+details.card.fold[open] > summary::after { content: '－'; }
+details.card.fold[open] { padding: 0 16px 16px; }
+details.card.fold[open] > summary { padding: 14px 0; }
+.st.done { background: var(--mint); color: var(--line); }
+.scale.pain button.on { background: var(--pink); }
+.status-seg button.on, .scale button.on { background: var(--butter); color: var(--line); }
