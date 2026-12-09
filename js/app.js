@@ -1,6 +1,6 @@
-// 獨角獸全馬 App 主程式
+// 跑跑小咩 App 主程式
 'use strict';
-const APP_VERSION = '1.2';
+const APP_VERSION = '1.3';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -73,7 +73,7 @@ const App = {
     localStorage.setItem('ur:version', APP_VERSION);
     this.seed();
     document.getElementById('splashArt').innerHTML = unicornSVG({ variant: 'run', size: 220, ground: true });
-    document.getElementById('brand').innerHTML = unicornSVG({ variant: 'idle', size: 44, trail: false }) + '<span>獨角獸全馬</span>';
+    document.getElementById('brand').innerHTML = unicornSVG({ variant: 'idle', size: 44, trail: false }) + '<span>跑跑小咩</span>';
     ['tabbar', 'settingsBtn'].forEach(id => { const n = document.getElementById(id); if (n) n.innerHTML = ICO(n.innerHTML); });
     document.getElementById('tabbar').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) this.go(b.dataset.tab); });
     document.getElementById('syncBtn').addEventListener('click', () => this.doSync());
@@ -196,7 +196,7 @@ const App = {
         <div class="actions"><button class="btn small" data-act="tab" data-tab="zone">看保養動作</button>${!isHard(p.t) ? '' : `<button class="btn small pink" data-act="swap-open">和休息日對調</button>`}</div></div></div>`;
     }
 
-    // 獨角獸教練（雲端回饋）
+    // 小咩教練（雲端回饋）
     h += this.coachCard(d);
 
     // COROS 同步來的活動
@@ -267,7 +267,7 @@ const App = {
         <div class="row" style="margin-top:8px"><button class="btn small primary" data-act="coach-apply" data-d="${cd}">採用</button><button class="btn small" data-act="coach-dismiss" data-d="${cd}">不用</button></div></div>`;
     }
     return `<div class="card coach">
-      <div class="who">${unicornSVG({ variant: 'idle', size: 54, trail: false })}<div>獨角獸教練<div class="muted">${c.at ? esc(c.at.slice(5, 16).replace('T', ' ')) : md(cd)} 的回饋</div></div></div>
+      <div class="who">${unicornSVG({ variant: 'idle', size: 54, trail: false })}<div>小咩教練<div class="muted">${c.at ? esc(c.at.slice(5, 16).replace('T', ' ')) : md(cd)} 的回饋</div></div></div>
       <div class="say">${esc(c.text)}</div>${sugg}</div>`;
   },
 
@@ -625,7 +625,7 @@ const App = {
         { done: '完成', adj: '微調完成', rest: '休息改期' }[r.status] || '', r.km, fmtPace(r.paceSec), r.hr, fmtTime(r.timeSec), r.rpe,
         { good: '好', ok: '普通', bad: '差' }[r.sleep] || '', r.hip, r.arch, r.ascent, r.hikeSwap ? '是' : '', r.note].map(q).join(','));
     }
-    this.download('﻿' + lines.join('\n'), `獨角獸全馬紀錄_${todayTW()}.csv`, 'text/csv');
+    this.download('﻿' + lines.join('\n'), `跑跑小咩紀錄_${todayTW()}.csv`, 'text/csv');
   },
 
   openICS() {
@@ -640,7 +640,7 @@ const App = {
   exportICS(futureOnly) {
     const tm = Store.pref('remindAt', '06:00').split(':').map(Number);
     const t = todayTW();
-    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//unicorn-run//TW', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:獨角獸全馬'];
+    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//unicorn-run//TW', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:跑跑小咩'];
     const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
     const fold = s => s.replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
     for (const base of PLAN) {
@@ -652,12 +652,12 @@ const App = {
       const f = x => x.toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
       const eveMin = (tm[0] * 60 + tm[1]) + (24 * 60 - 21 * 60);
       L.push('BEGIN:VEVENT', `UID:${d}-unicorn-run`, `DTSTAMP:${stamp}`, `DTSTART:${f(start)}`, `DTEND:${f(endT)}`,
-        `SUMMARY:${fold('🦄 ' + p.title)}`, `DESCRIPTION:${fold(`${p.todo}\n配速：${p.pace}\n${p.tip}`)}`,
+        `SUMMARY:${fold('🐑 ' + p.title)}`, `DESCRIPTION:${fold(`${p.todo}\n配速：${p.pace}\n${p.tip}`)}`,
         'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${fold('明天：' + p.title)}`, `TRIGGER:-PT${eveMin}M`, 'END:VALARM',
         'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${fold('30 分鐘後：' + p.title)}`, 'TRIGGER:-PT30M', 'END:VALARM', 'END:VEVENT');
     }
     L.push('END:VCALENDAR');
-    this.download(L.join('\r\n'), '獨角獸全馬課表.ics', 'text/calendar');
+    this.download(L.join('\r\n'), '跑跑小咩課表.ics', 'text/calendar');
   },
 
   download(text, name, type) {
@@ -720,57 +720,70 @@ const App = {
   openShare() {
     const d = this.view, rec = Store.get('record', d) || {}, p = eff(d);
     const pts = Store.get('track', d);
+    const time = rec.timeSec ? fmtTime(rec.timeSec) : (rec.paceSec && rec.km ? fmtTime(rec.paceSec * rec.km) : '');
+    const data = { route: pts && pts.length > 1, dist: !!rec.km, time: !!time, pace: !!rec.paceSec, hr: !!rec.hr, date: true, title: !!p.title };
+    const defShow = { route: true, dist: true, time: true, pace: true, hr: true, date: true, title: true };
     const o = {
-      theme: Store.pref('shareTheme', 'fairy'), font: Store.pref('shareFont', 'round'), effect: Store.pref('shareEffect', 'glitter'),
-      deco: Store.pref('shareDeco', 'fairy'), layout: Store.pref('shareLayout', 'sticker'), unicorn: Store.pref('shareUnicorn', true), seed: 1,
+      theme: Store.pref('shareTheme2', 'berry'), font: Store.pref('shareFont2', 'round'), layout: Store.pref('shareLayout2', 'card'),
+      mascot: Store.pref('shareMascot', 'flock'), show: Object.assign({}, defShow, Store.pref('shareShow', {})), seed: 1,
     };
-    const PREF = { theme: 'shareTheme', font: 'shareFont', effect: 'shareEffect', deco: 'shareDeco', layout: 'shareLayout' };
-    const opt = (k, v, inner, extra = '') => `<button data-act="sh" data-k="${k}" data-v="${v}" class="${o[k] === v ? 'on' : ''}" ${extra}>${inner}</button>`;
-    const draw = () => `<h2>✨ 分享成果圖<button class="icon-btn close" data-act="sheet-close">✕</button></h2>
-      <canvas class="share-preview ${o.layout === 'sticker' ? 'checker' : ''}" id="shareCanvas"></canvas>
-      ${pts ? '' : '<div class="muted" style="margin-top:6px">這天還沒有路線：匯入手錶檔或 COROS 同步後就會畫出來。</div>'}
+    if (!Share.THEMES[o.theme]) o.theme = 'berry';
+    if (!Share.FONTS[o.font]) o.font = 'round';
+    const PREF = { theme: 'shareTheme2', font: 'shareFont2', layout: 'shareLayout2', mascot: 'shareMascot' };
+    const opt = (k, v, inner) => `<button data-act="sh" data-k="${k}" data-v="${v}" class="${o[k] === v ? 'on' : ''}">${inner}</button>`;
+    const part = (k, n) => `<button data-act="sh-part" data-k="${k}" class="part ${o.show[k] && data[k] ? 'on' : ''} ${data[k] ? '' : 'nodata'}">${n}${data[k] ? '' : '<small>沒資料</small>'}</button>`;
+    const cur = { canvas: null, blob: null, file: null };
+    const html = `<h2>分享成果圖<button class="icon-btn close" data-act="sheet-close" aria-label="關閉">✕</button></h2>
+      <img class="share-preview ${o.layout === 'sticker' ? 'checker' : ''}" id="shareImg" alt="分享圖預覽">
+      <p class="share-hint">長按圖片可「拷貝」或「加入照片」</p>
+      <div class="row share-actions"><button class="btn primary" style="flex:1" data-act="share-go">📤 分享／存到照片</button><button class="btn" data-act="share-copy">📋 複製</button></div>
+      <div class="lab">要放什麼（點一下開關）</div><div class="parts">${Object.entries(Share.PARTS).map(([k, n]) => part(k, n)).join('')}</div>
+      <div class="lab">版型</div><div class="seg-tabs">${opt('layout', 'card', '色塊卡片')}${opt('layout', 'sticker', '透明貼紙')}</div>
       <div class="lab">配色</div><div class="swatches">${Object.entries(Share.THEMES).map(([k, t]) =>
-        opt('theme', k, `<i style="background:linear-gradient(135deg,${t.route.join(',')})"></i><span>${t.name}</span>`)).join('')}</div>
-      <div class="lab">英文數字字體</div><div class="swatches fonts">${Object.entries(Share.FONTS).map(([k, f]) =>
-        opt('font', k, `<b style="font-family:${f.css.replace(/"/g, "'")};font-weight:${f.w};${f.italic ? 'font-style:italic;' : ''}">6'38"</b><span>${f.name}</span>`)).join('')}</div>
-      <div class="lab">效果</div><div class="seg-tabs">${Object.entries(Share.EFFECTS).map(([k, n]) => opt('effect', k, n)).join('')}</div>
-      <div class="lab">裝飾</div><div class="seg-tabs">${Object.entries(Share.DECOS).map(([k, n]) => opt('deco', k, n)).join('')}<button data-act="sh-shuffle">🎲 換位置</button></div>
-      <div class="lab">版型</div><div class="seg-tabs">${opt('layout', 'sticker', '透明貼紙')}${opt('layout', 'card', '星空卡片')}
-        <label class="toggle-line" style="margin:0 0 0 6px"><input type="checkbox" data-shu ${o.unicorn ? 'checked' : ''}> 獨角獸</label></div>
-      <div class="row share-actions"><button class="btn primary" style="flex:1" data-act="share-go">📤 存到照片／分享</button><button class="btn" data-act="share-copy">📋 複製</button></div>
-      <p class="muted">「複製」後到 IG 限動或照片編輯直接貼上，就是透明貼紙。</p>`;
-    let ticket = 0;
-    const paint = async () => {
-      const my = ++ticket, off = document.createElement('canvas');
-      await Share.render(off, {
-        ...o, points: pts, variant: variantFor(p.t, rec),
-        km: rec.km, pace: rec.paceSec ? fmtPace(rec.paceSec) : '', time: rec.timeSec ? fmtTime(rec.timeSec) : (rec.paceSec && rec.km ? fmtTime(rec.paceSec * rec.km) : ''),
-        dateLabel: `${d.replace(/-/g, '.')}`, title: p.title, extra: rec.ascent ? `⛰️ 爬升 ${rec.ascent} m` : (rec.hr ? `♥ ${rec.hr} bpm` : ''),
+        opt('theme', k, `<i style="background:${t.bg};box-shadow:inset 0 -12px 0 ${t.bottom}"></i><span>${t.name}</span>`)).join('')}</div>
+      <div class="lab">數字字體</div><div class="swatches fonts">${Object.entries(Share.FONTS).map(([k, f]) =>
+        opt('font', k, `<b style="font-family:${f.css.replace(/"/g, "'")};font-weight:${f.w}">6'38"</b><span>${f.name}</span>`)).join('')}</div>
+      <div class="lab">小羊</div><div class="seg-tabs">${Object.entries(Share.MASCOTS).map(([k, n]) => opt('mascot', k, n)).join('')}<button data-act="sh-shuffle">🎲 換花色</button></div>`;
+    const paint = () => {
+      const off = document.createElement('canvas');
+      Share.render(off, {
+        ...o, points: pts, km: rec.km, pace: rec.paceSec ? fmtPace(rec.paceSec) : '', time, hr: rec.hr,
+        dateLabel: d.replace(/-/g, '.'), title: p.title,
       });
-      const c = document.getElementById('shareCanvas');
-      if (!c || my !== ticket) return; // 只畫最後一次選的
-      c.width = off.width; c.height = off.height; c.getContext('2d').drawImage(off, 0, 0);
+      cur.canvas = off; cur.blob = null; cur.file = null;
+      const img = document.getElementById('shareImg');
+      if (img) img.src = off.toDataURL('image/png');
+      off.toBlob(b => { if (cur.canvas !== off) return; cur.blob = b; cur.file = new File([b], `runrun-baa-${d}.png`, { type: 'image/png' }); }, 'image/png');
     };
-    this.sheet(draw(), async (act, el) => {
+    this.sheet(html, (act, el) => {
       if (act === 'sh') {
         o[el.dataset.k] = el.dataset.v; Store.setPref(PREF[el.dataset.k], el.dataset.v);
         el.parentElement.querySelectorAll('[data-act=sh]').forEach(b => b.classList.toggle('on', b === el));
-        if (el.dataset.k === 'layout') document.getElementById('shareCanvas').classList.toggle('checker', o.layout === 'sticker');
+        if (el.dataset.k === 'layout') document.getElementById('shareImg').classList.toggle('checker', o.layout === 'sticker');
         paint(); return true;
       }
+      if (act === 'sh-part') {
+        const k = el.dataset.k;
+        if (!data[k]) { this.toast(k === 'route' ? '這天還沒有路線：匯入手錶檔或同步 COROS 後就有' : '這天的紀錄沒有這項資料'); return true; }
+        o.show[k] = !o.show[k]; Store.setPref('shareShow', o.show); el.classList.toggle('on', o.show[k]); paint(); return true;
+      }
       if (act === 'sh-shuffle') { o.seed = (o.seed % 50) + 1; paint(); return true; }
-      if (act === 'share-go' || act === 'share-copy') {
-        const blob = await Share.toBlob(document.getElementById('shareCanvas'));
-        const file = new File([blob], `unicorn-run-${d}.png`, { type: 'image/png' });
-        if (act === 'share-copy') {
-          try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); this.toast('已複製，可以直接貼上 ✨'); }
-          catch (e) { this.toast('這個瀏覽器不能複製圖片，改用分享'); }
-        } else if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          try { await navigator.share({ files: [file] }); } catch (e) { /* 使用者取消 */ }
-        } else this.download(blob, file.name);
+      if (act === 'share-copy') { // 必須在點擊當下就呼叫，iPhone 才允許複製
+        try {
+          const blob = cur.blob || new Promise(r => cur.canvas.toBlob(r, 'image/png'));
+          navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+            .then(() => this.toast('已複製，到 IG 或照片直接貼上 ✨'))
+            .catch(() => this.toast('這裡不能直接複製：請長按上面的圖片選「拷貝」'));
+        } catch (e) { this.toast('這裡不能直接複製：請長按上面的圖片選「拷貝」'); }
         return true;
       }
-    }, el => { if (el.matches('[data-shu]')) { o.unicorn = el.checked; Store.setPref('shareUnicorn', el.checked); paint(); } });
+      if (act === 'share-go') {
+        if (cur.file && navigator.canShare && navigator.canShare({ files: [cur.file] })) navigator.share({ files: [cur.file] }).catch(() => {});
+        else if (cur.blob) this.download(cur.blob, `runrun-baa-${d}.png`);
+        else this.toast('圖片準備中，再按一次');
+        return true;
+      }
+    });
     paint();
   },
 
@@ -778,7 +791,7 @@ const App = {
   openSettings() {
     const c = Cloud.cfg();
     const draw = () => `<h2>⚙︎ 設定<button class="icon-btn close" data-act="sheet-close">✕</button></h2>
-      <div class="card" style="margin-top:0"><h3 style="margin-top:0">☁️ 雲端同步＋獨角獸教練</h3>
+      <div class="card" style="margin-top:0"><h3 style="margin-top:0">☁️ 雲端同步＋小咩教練</h3>
         ${Cloud.signedIn() ? `<div class="okmsg">已登入：${esc(c.session.email || '')}</div>
           <div class="row"><button class="btn small primary" data-act="sync-now">立即同步</button><button class="btn small" data-act="signout">登出</button></div>`
         : `<p class="muted">手機和電腦看到同一份紀錄、COROS 自動帶入、每天的教練回饋，都需要先設定雲端。第一次設定會由 Claude 帶你完成。</p>
@@ -794,7 +807,7 @@ const App = {
         <label class="btn small" style="display:inline-flex;align-items:center;justify-content:center">還原備份<input type="file" accept=".json,application/json" data-act="restore-file" hidden></label>
         <button class="btn small" data-act="csv">匯出 CSV</button>
         <button class="btn small" data-act="reset">重置全部</button></div></div>
-      <p class="muted" style="text-align:center">獨角獸全馬 v${APP_VERSION}・資料先存在這支手機，連上網路後同步</p>`;
+      <p class="muted" style="text-align:center">跑跑小咩 v${APP_VERSION}・資料先存在這支手機，連上網路後同步</p>`;
     this.sheet(draw(), async (act) => {
       if (act === 'signin') {
         const box = document.getElementById('sheetRoot');
@@ -876,7 +889,7 @@ const App = {
       case 'sum': this.sumMode = el.dataset.m; this.renderPlan(); break;
       case 'csv': this.exportCSV(); break;
       case 'ics-open': this.openICS(); break;
-      case 'backup': this.download(Store.exportJSON(), `獨角獸全馬備份_${todayTW()}.json`, 'application/json'); break;
+      case 'backup': this.download(Store.exportJSON(), `跑跑小咩備份_${todayTW()}.json`, 'application/json'); break;
       case 'goal': Store.setPref('goal', el.dataset.g); this.renderPace(); break;
       case 'race-save': {
         const box = document.getElementById('tab-today'); const v = k => (box.querySelector(`[data-race="${k}"]`) || {}).value || '';

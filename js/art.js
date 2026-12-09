@@ -1,4 +1,4 @@
-// 原創手繪線條感獨角獸（SVG）。variant：run / walk / sleep / race / medal / hike / idle
+// 原創手繪綿羊「小咩」（SVG）。variant：run / walk / sleep / race / medal / hike / idle
 'use strict';
 
 const ART_COLORS = {
@@ -19,97 +19,61 @@ function starPath(cx, cy, r, inner) {
   return d + 'Z';
 }
 
-function unicornSVG(opts) {
+function unicornSVG(opts) { // 名稱沿用，畫的是主角「小咩」綿羊。variant：run / walk / sleep / race / medal / hike / idle
   const o = Object.assign({ variant: 'run', size: 160, trail: true, ground: false, cls: '' }, opts || {});
   const id = 'u' + (++_artId);
-  const C = ART_COLORS;
-  const v = o.variant;
-  const sw = 4;
+  const C = ART_COLORS, v = o.variant, I = C.line, sw = 4;
   const animated = (v === 'run' || v === 'walk' || v === 'race');
-  const silhouette = 'M56 84 C54 56 94 50 124 54 C132 46 138 36 146 28 C156 16 176 14 188 26 C198 36 198 50 190 56 C184 60 174 58 168 60 C162 66 162 80 158 90 C156 112 136 122 106 122 L86 122 C62 122 52 108 56 84 Z';
-  const leg = (x, cls, hoof) => `
-    <g class="leg ${cls}" style="transform-origin:${x + 8}px 106px">
-      <path d="M${x} 104 L${x} 136 Q${x} 144 ${x + 8} 144 Q${x + 16} 144 ${x + 16} 136 L${x + 16} 104 Z" fill="${C.body}" stroke="${C.line}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <path d="M${x} 133 L${x + 16} 133 L${x + 16} 136 Q${x + 16} 144 ${x + 8} 144 Q${x} 144 ${x} 136 Z" fill="${hoof}" stroke="${C.line}" stroke-width="${sw}" stroke-linejoin="round"/>
-    </g>`;
+  const puffs = [];
+  for (let i = 0; i < 14; i++) { const a = (Math.PI * 2 * i) / 14; puffs.push([110 + Math.cos(a) * 58, 78 + Math.sin(a) * 32, 21]); }
+  puffs.push([110, 78, 44]);
+  const wool = (fill, stroke) => puffs.map(([x, y, r]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}" ${stroke ? `stroke="${I}" stroke-width="${sw * 2}"` : ''}/>`).join('');
+  const leg = (x, cls) => `<g class="leg ${cls}" style="transform-origin:${x + 6}px 104px"><path d="M${x} 100 L${x} 136 Q${x} 142 ${x + 6} 142 Q${x + 12} 142 ${x + 12} 136 L${x + 12} 100 Z" fill="${I}"/></g>`;
   const eye = v === 'sleep'
-    ? `<path d="M174 37 Q178 41 183 37" fill="none" stroke="${C.line}" stroke-width="3" stroke-linecap="round"/>`
-    : `<circle cx="178" cy="36" r="3.4" fill="${C.line}"/><circle cx="179.2" cy="34.8" r="1" fill="#fff"/><path d="M181 31 l3 -3" stroke="${C.line}" stroke-width="2.4" stroke-linecap="round"/>`;
-  const pattern = `
-    <g clip-path="url(#${id}c)">
-      <path d="${starPath(92, 76, 9)}" fill="${C.butter}" stroke="${C.line}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="${starPath(120, 96, 6)}" fill="${C.lav}" stroke="${C.line}" stroke-width="2.2" stroke-linejoin="round"/>
-      <circle cx="72" cy="94" r="4.5" fill="${C.pink}" stroke="${C.line}" stroke-width="2"/>
-      <circle cx="108" cy="64" r="3.6" fill="${C.pink}" stroke="${C.line}" stroke-width="2"/>
-      <circle cx="136" cy="76" r="3.2" fill="${C.butter}" stroke="${C.line}" stroke-width="2"/>
-      <circle cx="98" cy="102" r="3" fill="${C.lav}" stroke="${C.line}" stroke-width="2"/>
-    </g>`;
+    ? `<path d="M179 60 Q183 64 188 60" fill="none" stroke="#FFF7EC" stroke-width="3" stroke-linecap="round"/>`
+    : `<circle cx="183" cy="59" r="4.6" fill="#FFF7EC"/><circle cx="184.4" cy="59" r="2.3" fill="${I}"/>`;
+  const curls = [[86, 66], [112, 60], [138, 70], [96, 92], [124, 92], [70, 84]].map(([x, y]) => `<path d="M${x - 6} ${y} q6 -8 12 0" fill="none" stroke="${C.lav}" stroke-width="3" stroke-linecap="round"/>`).join('');
   let extra = '';
-  if (v === 'race') {
-    extra += `<g transform="rotate(-4 104 90)"><rect x="88" y="78" width="34" height="24" rx="4" fill="#fff" stroke="${C.line}" stroke-width="3"/><text x="105" y="95" font-size="13" font-weight="800" text-anchor="middle" fill="${C.violet}" font-family="system-ui">42</text></g>`;
-  }
-  if (v === 'medal') {
-    extra += `<path d="M150 60 L160 86 M168 58 L160 86" stroke="${C.violet}" stroke-width="4" stroke-linecap="round"/><circle cx="160" cy="92" r="9" fill="${C.butter}" stroke="${C.line}" stroke-width="3"/><path d="${starPath(160, 92, 4.5)}" fill="${C.butterDeep}"/>`;
-  }
-  if (v === 'hike') {
-    extra += `<path d="M156 22 Q168 6 182 18 L186 24 Q170 20 156 26 Z" fill="${C.lav}" stroke="${C.line}" stroke-width="3" stroke-linejoin="round"/><circle cx="168" cy="11" r="3.4" fill="${C.pink}" stroke="${C.line}" stroke-width="2"/>`;
-  }
-  let zzz = '';
-  if (v === 'sleep') {
-    zzz = `<g class="zzz" fill="${C.violet}" font-family="system-ui" font-weight="800"><text x="196" y="20" font-size="14">z</text><text x="206" y="8" font-size="11">z</text></g>`;
-  }
-  const trail = (o.trail && animated) ? `
-    <g class="trail">
-      <path class="tw t1" d="${starPath(22, 60, 7)}" fill="${C.butter}" stroke="${C.line}" stroke-width="2"/>
-      <path class="tw t2" d="${starPath(10, 90, 5)}" fill="${C.pink}" stroke="${C.line}" stroke-width="2"/>
-      <path class="tw t3" d="${starPath(26, 118, 4.5)}" fill="${C.lav}" stroke="${C.line}" stroke-width="2"/>
-    </g>` : '';
-  const ground = o.ground ? `<path class="ground" d="M0 152 Q55 147 110 152 T220 152" fill="none" stroke="${C.lav}" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 10"/>` : '';
+  if (v === 'race') extra += `<g transform="rotate(-4 108 84)"><rect x="90" y="70" width="36" height="26" rx="4" fill="#fff" stroke="${I}" stroke-width="3"/><text x="108" y="89" font-size="14" font-weight="800" text-anchor="middle" fill="#E8502E" font-family="system-ui">42</text></g>`;
+  if (v === 'medal') extra += `<path d="M160 70 L170 96 M178 70 L170 96" stroke="#E8502E" stroke-width="4" stroke-linecap="round"/><circle cx="170" cy="100" r="10" fill="${C.butter}" stroke="${I}" stroke-width="3"/><path d="${starPath(170, 100, 5)}" fill="${C.butterDeep}"/>`;
+  if (v === 'hike') extra += `<path d="M160 36 Q174 18 190 32 L194 38 Q176 34 160 40 Z" fill="#3FA37A" stroke="${I}" stroke-width="3" stroke-linejoin="round"/><circle cx="175" cy="24" r="3.6" fill="${C.pink}" stroke="${I}" stroke-width="2"/>`;
+  const zzz = v === 'sleep' ? `<g class="zzz" fill="${C.violet}" font-family="system-ui" font-weight="800"><text x="198" y="30" font-size="14">z</text><text x="208" y="18" font-size="11">z</text></g>` : '';
+  const hp = (x, y, s, f) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 6 C-9 0 -8 -7 -3 -7 C-1 -7 0 -5 0 -4 C0 -5 1 -7 3 -7 C8 -7 9 0 0 6 Z" fill="${f}" stroke="${I}" stroke-width="${2 / s}" stroke-linejoin="round"/>`;
+  const trail = (o.trail && animated) ? `<g class="trail"><g class="tw t1">${hp(26, 60, 1.4, C.pink)}</g><g class="tw t2">${hp(12, 88, 1.1, '#E8502E')}</g><g class="tw t3">${hp(28, 116, 1, C.butter)}</g></g>` : '';
+  const ground = o.ground ? `<path class="ground" d="M0 150 Q55 145 110 150 T220 150" fill="none" stroke="${C.lav}" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 10"/>` : '';
   return `
-<svg class="unicorn u-${v} ${o.cls}" viewBox="0 -4 220 160" width="${o.size}" height="${Math.round(o.size * 160 / 220)}" role="img" aria-label="獨角獸" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <clipPath id="${id}c"><path d="${silhouette}"/></clipPath>
-    <filter id="${id}w" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="2.4"/></filter>
-  </defs>
+<svg class="unicorn sheep u-${v} ${o.cls}" viewBox="0 -4 220 160" width="${o.size}" height="${Math.round(o.size * 160 / 220)}" role="img" aria-label="小咩" xmlns="http://www.w3.org/2000/svg">
+  <defs><filter id="${id}w" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter></defs>
   ${ground}${trail}
-  <g filter="url(#${id}w)">
-   <g class="bob">
-    <path class="tail" d="M64 80 C48 68 34 74 28 90 C38 86 46 92 40 106 C54 102 60 94 64 88 Z" fill="${C.pink}" stroke="${C.line}" stroke-width="${sw}" stroke-linejoin="round"/>
-    <path d="M58 84 C48 82 42 88 40 96" fill="none" stroke="${C.lav}" stroke-width="3" stroke-linecap="round"/>
-    ${leg(66, 'lb2', C.lav)}${leg(124, 'lf2', C.lav)}
-    ${leg(86, 'lb1', C.pink)}${leg(138, 'lf1', C.pink)}
-    <path d="M160 26 L163 8 L172 22 Z" fill="${C.body}" stroke="${C.line}" stroke-width="${sw}" stroke-linejoin="round"/>
-    <path d="M164 22 L166 14 L169 21 Z" fill="${C.pinkLight}"/>
-    <path d="M167 24 Q181 6 196 -6 Q190 12 187 29 Z" fill="${C.butter}" stroke="${C.line}" stroke-width="${sw * 0.85}" stroke-linejoin="round"/>
-    <path d="M174 18 Q181 19 187 15 M180 10 Q186 11 191 6" fill="none" stroke="${C.butterDeep}" stroke-width="2.6" stroke-linecap="round"/>
-    <path d="${silhouette}" fill="${C.body}" stroke="${C.line}" stroke-width="${sw}" stroke-linejoin="round"/>
-    ${pattern}
-    <path class="mane" d="M150 24 C140 26 134 36 132 44 C128 52 130 60 120 66 C134 68 140 60 142 52 C146 60 152 62 158 58 C150 52 150 44 154 38 C158 34 161 29 159 24 Z" fill="${C.pink}" stroke="${C.line}" stroke-width="${sw}" stroke-linejoin="round"/>
-    <path d="M141 40 C138 46 138 52 134 58" fill="none" stroke="${C.lav}" stroke-width="3" stroke-linecap="round"/>
-    <path d="M158 22 C164 14 174 16 177 23 C171 23 167 27 164 32 Z" fill="${C.lav}" stroke="${C.line}" stroke-width="3" stroke-linejoin="round"/>
+  <g filter="url(#${id}w)"><g class="bob">
+    ${leg(72, 'lb2')}${leg(134, 'lf2')}${leg(90, 'lb1')}${leg(152, 'lf1')}
+    <circle cx="50" cy="70" r="13" fill="${C.body}" stroke="${I}" stroke-width="${sw}"/>
+    ${wool('none', true)}${wool(C.body, false)}${curls}
+    <ellipse cx="163" cy="48" rx="15" ry="7" transform="rotate(-25 163 48)" fill="${I}"/>
+    <ellipse cx="163" cy="48" rx="8" ry="3" transform="rotate(-25 163 48)" fill="${C.pink}"/>
+    <ellipse cx="180" cy="66" rx="21" ry="26" transform="rotate(18 180 66)" fill="${I}"/>
+    <circle cx="170" cy="40" r="11" fill="${C.body}" stroke="${I}" stroke-width="3.4"/><circle cx="183" cy="38" r="9" fill="${C.body}" stroke="${I}" stroke-width="3.4"/>
     ${eye}
-    <ellipse cx="184" cy="46" rx="6" ry="4" fill="${C.blush}" opacity=".75"/>
-    <circle cx="194" cy="47" r="1.6" fill="${C.line}"/>
+    <ellipse cx="190" cy="74" rx="5" ry="3.4" fill="${C.pink}"/>
     ${extra}
-   </g>
-  </g>
+  </g></g>
   ${zzz}
 </svg>`;
 }
 
-// App 圖示：獨角獸頭特寫（粉紫背景）
+// App 圖示：小咩頭特寫（粉紫背景）
 function iconSVG(size) {
   const s = size || 512;
   const inner = unicornSVG({ variant: 'idle', trail: false, size: 400 })
     .replace(/<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 512 512">
   <defs><linearGradient id="ibg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBD3E4"/><stop offset=".55" stop-color="#E4D6FB"/><stop offset="1" stop-color="#C9B3F5"/></linearGradient></defs>
-  <rect width="512" height="512" fill="url(#ibg)"/>
+  <rect width="512" height="512" fill="#F6D86B"/>
   <path d="${starPath(92, 96, 26)}" fill="#FFE68A" stroke="#4A3358" stroke-width="6" stroke-linejoin="round"/>
   <path d="${starPath(420, 420, 20)}" fill="#FFFDF8" stroke="#4A3358" stroke-width="5" stroke-linejoin="round"/>
   <circle cx="440" cy="110" r="10" fill="#F7A9CB" stroke="#4A3358" stroke-width="4"/>
   <circle cx="80" cy="410" r="9" fill="#FFFDF8" stroke="#4A3358" stroke-width="4"/>
-  <g transform="translate(-520 110) scale(4.6)">${inner}</g>
+  <g transform="translate(-470 -30) scale(4.3)">${inner}</g>
 </svg>`;
 }
 
@@ -119,7 +83,7 @@ function iconSVG(size) {
 const L = '#4A2A1F', Y = '#F6D86B', P = '#F4A6C8', V = '#B9A3E8', M = '#BFE6E8', G = '#3FA37A', R = '#E8502E', W = '#FFFDF8';
 const ST = (cx, cy, r, f) => `<path d="${starPath(cx, cy, r)}" fill="${f || Y}"/>`;
 const ICONS = {
-  uni: `<path d="M12 40 Q6 22 20 14 Q34 8 40 20 Q46 34 34 40 Z" fill="${W}"/><path d="M26 12 L34 1 L33 15 Z" fill="${Y}"/><path d="M20 14 Q10 18 12 30 Q8 36 12 40 Q16 28 22 22 Z" fill="${V}"/><circle cx="31" cy="25" r="2.2" fill="${L}" stroke="none"/><circle cx="36" cy="31" r="3" fill="${P}" stroke="none"/>`,
+  uni: `<circle cx="14" cy="14" r="8" fill="${W}"/><circle cx="26" cy="10" r="8" fill="${W}"/><circle cx="36" cy="16" r="7" fill="${W}"/><ellipse cx="8" cy="24" rx="7" ry="4" fill="${L}" transform="rotate(-25 8 24)"/><ellipse cx="40" cy="24" rx="7" ry="4" fill="${L}" transform="rotate(25 40 24)"/><ellipse cx="24" cy="30" rx="13" ry="15" fill="${L}"/><circle cx="19" cy="28" r="2.6" fill="${W}" stroke="none"/><circle cx="29" cy="28" r="2.6" fill="${W}" stroke="none"/><ellipse cx="24" cy="37" rx="4" ry="2.4" fill="${P}" stroke="none"/>`,
   cal: `<rect x="6" y="10" width="36" height="32" rx="6" fill="${M}"/><path d="M6 19 H42 M15 5 V14 M33 5 V14" fill="none"/>${ST(24, 31, 7)}`,
   onsen: `<path d="M4 28 H44 Q44 44 24 44 Q4 44 4 28 Z" fill="${P}"/><path d="M14 22 Q10 16 14 11 Q18 6 14 2 M24 22 Q20 16 24 11 Q28 6 24 2 M34 22 Q30 16 34 11 Q38 6 34 2" fill="none"/>`,
   castle: `<path d="M8 44 V20 H4 V12 H10 V16 H14 V12 H20 V20 H28 V12 H34 V16 H38 V12 H44 V20 H40 V44 Z" fill="${V}"/><path d="M20 44 V34 Q24 28 28 34 V44" fill="${Y}"/><path d="M24 20 V4 L34 8 L24 11" fill="${P}"/>`,
@@ -190,7 +154,7 @@ function scene(kind) {
       ${u('run', 24, 40, 0.5)}${ST(150, 26, 8)}${ST(180, 60, 5, W)}${ST(20, 24, 6, W)}`;
   } else if (kind === 'onsen') {
     bg = '#BFE6E8'; body = `<path d="M150 18 Q142 10 150 2 M170 22 Q162 12 170 4 M190 18 Q182 10 190 2" fill="none"/>
-      ${u('sleep', 104, 26, 0.55)}
+      ${u('sleep', 104, 12, 0.55)}
       <path d="M40 78 Q60 66 100 70 Q170 62 250 70 Q300 68 310 80 Q320 124 170 126 Q30 126 40 78 Z" fill="${P}"/>
       <path d="M70 92 Q120 84 170 92 T270 92" fill="none" stroke="${W}" stroke-width="3"/>
       <circle cx="30" cy="104" r="12" fill="#B8B2A8"/><circle cx="318" cy="100" r="14" fill="#B8B2A8"/><circle cx="300" cy="120" r="9" fill="#B8B2A8"/>${ST(40, 24, 7)}${ST(300, 30, 6, W)}`;

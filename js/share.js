@@ -1,291 +1,284 @@
-// 分享成果圖：多種配色、英文字體、效果與仙子裝飾，輸出透明 PNG 貼紙或卡片
+// 分享成果圖：簡潔活潑的手繪色塊風（平塗色塊＋網點＋深咖啡線條），羊咩咩＋各種愛心，可自由選要放哪些元素
 'use strict';
 
 const Share = (() => {
+  const INK = '#4A2A1F', PAPER = '#FFF7EC';
   const CJK = '"PingFang TC", "Noto Sans TC", -apple-system, sans-serif';
 
-  // 數字／英文字體（都用 iPhone 內建字體，離線也能用）
+  // 數字字體（iPhone 內建，離線可用）；大小全部統一，只換字型
   const FONTS = {
-    round:  { name: '圓圓可愛', css: 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", sans-serif', w: 900 },
-    snell:  { name: '仙子草寫', css: '"Snell Roundhand", "Brush Script MT", cursive', w: 900, scale: 1.12 },
-    bradley:{ name: '手寫筆記', css: '"Bradley Hand", "Segoe Print", cursive', w: 700 },
-    note:   { name: '俏皮手寫', css: 'Noteworthy, "Comic Sans MS", cursive', w: 700 },
-    chalk:  { name: '粉筆童趣', css: '"Chalkboard SE", "Comic Sans MS", cursive', w: 700 },
-    futura: { name: '俐落運動', css: 'Futura, "Century Gothic", "Avenir Next", sans-serif', w: 800, italic: true },
-    didot:  { name: '優雅時尚', css: 'Didot, "Bodoni 72", "Playfair Display", serif', w: 700 },
-    avenir: { name: '經典粗體', css: '"Avenir Next", Avenir, "Helvetica Neue", sans-serif', w: 900 },
+    round: { name: '圓圓可愛', css: 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", sans-serif', w: 900 },
+    hand:  { name: '手寫塗鴉', css: '"Chalkboard SE", Noteworthy, "Comic Sans MS", cursive', w: 700 },
+    sport: { name: '俐落運動', css: 'Futura, "Avenir Next", "Century Gothic", sans-serif', w: 800 },
   };
 
-  // 配色：路線漸層、光暈、亮粉、文字
+  // 配色：bg 中間底色、top 上方色塊、bottom 下方色塊、route 路線、wool 羊毛色
   const THEMES = {
-    fairy:   { name: '粉紫仙子', route: ['#F7A9CB', '#C9A8F2', '#8B6BD6'], glow: '#F29BC1', dust: ['#FFFFFF', '#FFE9A6', '#F5D77A', '#E4E1F0', '#FBD3E4'], text: ['#FFFFFF', '#F2E8FF', '#FFFFFF', '#D9C8F5', '#FBE3B0'], edge: '#8B6BD6' },
-    rainbow: { name: '棉花糖彩虹', route: ['#FFB3C7', '#FFD3A5', '#FFF1A8', '#B8F0D0', '#B5D8FF', '#D7B8FF'], glow: '#FFC6E0', dust: ['#FFFFFF', '#FFE9A6', '#B8F0D0', '#B5D8FF', '#FFB3C7'], text: ['#FFFFFF', '#FFE3F0', '#FFFFFF', '#D8E9FF', '#FFF1A8'], edge: '#C28FE0' },
-    night:   { name: '星夜銀河', route: ['#A9B8FF', '#8B7BE8', '#5B4FC4'], glow: '#8FA0FF', dust: ['#FFFFFF', '#DDE3FF', '#C4CBE8', '#FFF6D6'], text: ['#FFFFFF', '#E3E7FF', '#FFFFFF', '#B9C0E8', '#FFFFFF'], edge: '#5B4FC4' },
-    peach:   { name: '蜜桃奶油', route: ['#FFC2B0', '#FFB8C8', '#FFD98A'], glow: '#FFB8A0', dust: ['#FFFFFF', '#FFE9A6', '#F5CF4F', '#FFD6C8'], text: ['#FFFFFF', '#FFEFE3', '#FFFFFF', '#FFD9C2', '#FFE08A'], edge: '#E88B7A' },
-    mermaid: { name: '薄荷人魚', route: ['#9FF0E0', '#8FD3F5', '#B8A6F5'], glow: '#8FE3E8', dust: ['#FFFFFF', '#D6FFF6', '#C8E8FF', '#E8DDFF', '#FFF6D6'], text: ['#FFFFFF', '#DDFBF5', '#FFFFFF', '#C8E0FF', '#E8DDFF'], edge: '#5FAFC4' },
-    pearl:   { name: '珍珠貝殼', route: ['#FFFFFF', '#F6E6FF', '#E6F4FF', '#FFF0F5'], glow: '#E8D8FF', dust: ['#FFFFFF', '#F7EFFF', '#E6F4FF', '#FFE9F2'], text: ['#FFFFFF', '#F3ECFF', '#FFFFFF', '#E3EEFF', '#FFE9F2'], edge: '#B9A2E0' },
-    gold:    { name: '金色閃耀', route: ['#FFF0B3', '#F5CF4F', '#E0A93A'], glow: '#F5CF4F', dust: ['#FFFFFF', '#FFF6D6', '#FFE08A', '#F5CF4F', '#E8E8E8'], text: ['#FFFBEA', '#FFE9A6', '#FFFFFF', '#E8B94A', '#FFF3C4'], edge: '#B88420' },
+    berry:  { name: '莓果紫', bg: '#E9C6E0', top: '#F6D86B', bottom: '#BFE6E8', route: '#E8502E', dots: 'rgba(74,42,31,.16)', wool: ['#FFFDF8', '#F4A6C8', '#F6D86B'] },
+    mint:   { name: '薄荷綠', bg: '#BFE6E8', top: '#F4A6C8', bottom: '#3FA37A', route: '#E8502E', dots: 'rgba(46,154,142,.35)', wool: ['#FFFDF8', '#F6D86B', '#E9C6E0'] },
+    butter: { name: '奶油黃', bg: '#F6D86B', top: '#E8502E', bottom: '#E9C6E0', route: '#C0507E', dots: 'rgba(74,42,31,.14)', wool: ['#FFFDF8', '#BFE6E8', '#F4A6C8'] },
+    grass:  { name: '草地綠', bg: '#9ED6A8', top: '#FFF7EC', bottom: '#F6D86B', route: '#E8502E', dots: 'rgba(63,163,122,.4)', wool: ['#FFFDF8', '#F4A6C8', '#E9C6E0'] },
+    tomato: { name: '番茄紅', bg: '#F4A6C8', top: '#E8502E', bottom: '#F6D86B', route: '#4A2A1F', dots: 'rgba(232,80,46,.3)', wool: ['#FFFDF8', '#BFE6E8', '#F6D86B'] },
   };
 
-  const EFFECTS = { glitter: '✨ 亮粉', glass: '🫧 透明立體', glow: '🌟 夢幻發光' };
-  const DECOS = { fairy: '🧚 仙子', stars: '⭐ 星星', hearts: '💗 愛心', none: '無' };
+  // 可以自由勾選的元素
+  const PARTS = { route: '路線', dist: '距離', time: '時間', pace: '配速', hr: '心率', date: '日期', title: '課表名稱' };
+  const MASCOTS = { flock: '一群羊', one: '一隻羊', none: '不要' };
 
   function rand(seed) { let s = seed || 1; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
-  const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+  const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function dots(ctx, x, y, w, h, color) {
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.fillStyle = color;
+    for (let yy = y + 8; yy < y + h; yy += 22) for (let xx = x + 8 + ((yy / 22) % 2) * 11; xx < x + w; xx += 22) { ctx.beginPath(); ctx.arc(xx, yy, 3.2, 0, 7); ctx.fill(); }
+    ctx.restore();
+  }
+  function heartPath(ctx, x, y, s) { // 中心 x,y，寬約 s
+    const h = s / 2;
+    ctx.beginPath(); ctx.moveTo(x, y + h * 0.9);
+    ctx.bezierCurveTo(x - h * 1.25, y + h * 0.05, x - h * 1.05, y - h * 1.05, x - h * 0.45, y - h * 0.95);
+    ctx.bezierCurveTo(x - h * 0.12, y - h * 0.9, x, y - h * 0.6, x, y - h * 0.45);
+    ctx.bezierCurveTo(x, y - h * 0.6, x + h * 0.12, y - h * 0.9, x + h * 0.45, y - h * 0.95);
+    ctx.bezierCurveTo(x + h * 1.05, y - h * 1.05, x + h * 1.25, y + h * 0.05, x, y + h * 0.9);
+    ctx.closePath();
+  }
+  // 各種愛心：kind 0 實心、1 笑臉、2 空心、3 雙心、4 帶光芒（怦怦跳）
+  function heart(ctx, x, y, s, fill, kind, rot) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0);
+    const lw = Math.max(3, s * 0.08);
+    ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK;
+    if (kind === 3) { heartPath(ctx, s * 0.32, -s * 0.18, s * 0.6); ctx.fillStyle = PAPER; ctx.fill(); ctx.stroke(); }
+    heartPath(ctx, 0, 0, s);
+    if (kind !== 2) { ctx.fillStyle = fill; ctx.fill(); }
+    ctx.stroke();
+    if (kind === 1) {
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-s * 0.16, -s * 0.06, s * 0.05, 0, 7); ctx.arc(s * 0.16, -s * 0.06, s * 0.05, 0, 7); ctx.fill();
+      ctx.lineWidth = lw * 0.7; ctx.beginPath(); ctx.arc(0, s * 0.04, s * 0.09, 0.2, Math.PI - 0.2); ctx.stroke();
+    }
+    if (kind === 2) { ctx.lineWidth = lw * 0.7; ctx.beginPath(); ctx.moveTo(-s * 0.2, -s * 0.2); ctx.quadraticCurveTo(-s * 0.3, 0, -s * 0.12, s * 0.15); ctx.stroke(); }
+    if (kind === 4) {
+      ctx.lineWidth = lw * 0.8;
+      [[-0.75, -0.5, -0.95, -0.7], [0.75, -0.5, 0.95, -0.7], [-0.82, 0.05, -1.05, 0.05], [0.82, 0.05, 1.05, 0.05]].forEach(([a, b, c, d]) => {
+        ctx.beginPath(); ctx.moveTo(a * s, b * s); ctx.lineTo(c * s, d * s); ctx.stroke();
+      });
+    }
+    if (kind === 0) { ctx.fillStyle = PAPER; ctx.beginPath(); ctx.ellipse(-s * 0.2, -s * 0.18, s * 0.07, s * 0.11, -0.6, 0, 7); ctx.fill(); }
+    ctx.restore();
+  }
+  // 心電圖：心臟怦怦跳的線
+  function ecg(ctx, x1, x2, y, amp, color) {
+    const mid = (x1 + x2) / 2;
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const path = () => {
+      ctx.beginPath(); ctx.moveTo(x1, y);
+      [[-150, 0], [-120, 0], [-108, -0.35], [-96, 0], [-70, 0], [-58, 0.35], [-44, -1], [-28, 0.55], [-16, 0], [16, 0], [28, 0.55], [44, -1], [58, 0.35], [70, 0], [96, 0], [108, -0.35], [120, 0]]
+        .forEach(([dx, k]) => ctx.lineTo(mid + dx * amp / 40 * 3, y + k * amp));
+      ctx.lineTo(x2, y);
+    };
+    path(); ctx.strokeStyle = INK; ctx.lineWidth = 12; ctx.stroke();
+    path(); ctx.strokeStyle = color; ctx.lineWidth = 5; ctx.stroke();
+    ctx.restore();
+  }
+
+  // 羊咩咩：一團捲捲的毛＋深色臉＋小短腿，毛有條紋／格子／點點
+  function sheep(ctx, x, y, s, wool, pat, flip, R) {
+    ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK;
+    const lw = Math.max(3.5, s * 0.045);
+    ctx.lineWidth = s * 0.075;
+    [[-0.28, 0], [-0.12, 0.02], [0.12, 0.02], [0.28, 0]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.moveTo(dx * s, 0.12 * s); ctx.lineTo(dx * s, (0.36 + dy) * s); ctx.stroke(); });
+    const puffs = [];
+    for (let i = 0; i < 12; i++) { const a = (Math.PI * 2 * i) / 12; puffs.push([Math.cos(a) * 0.36 * s, Math.sin(a) * 0.2 * s, 0.13 * s]); }
+    puffs.push([0, 0, 0.26 * s]);
+    const blob = () => { ctx.beginPath(); puffs.forEach(([px, py, r]) => { ctx.moveTo(px + r, py); ctx.arc(px, py, r, 0, 7); }); };
+    blob(); ctx.lineWidth = lw * 2; ctx.stroke();
+    blob(); ctx.fillStyle = wool; ctx.fill();
+    ctx.save(); blob(); ctx.clip();
+    ctx.strokeStyle = 'rgba(74,42,31,.28)'; ctx.fillStyle = 'rgba(74,42,31,.22)'; ctx.lineWidth = s * 0.035;
+    if (pat === 0) for (let i = -6; i < 7; i++) { ctx.beginPath(); ctx.moveTo(i * s * 0.09, -0.4 * s); ctx.lineTo(i * s * 0.09 + 0.2 * s, 0.4 * s); ctx.stroke(); }
+    if (pat === 1) { for (let i = -5; i < 6; i++) { ctx.beginPath(); ctx.moveTo(i * s * 0.1, -0.4 * s); ctx.lineTo(i * s * 0.1, 0.4 * s); ctx.moveTo(-0.6 * s, i * s * 0.1); ctx.lineTo(0.6 * s, i * s * 0.1); ctx.stroke(); } }
+    if (pat === 2) for (let i = 0; i < 14; i++) { ctx.beginPath(); ctx.arc((R() - 0.5) * 0.8 * s, (R() - 0.5) * 0.45 * s, s * 0.03, 0, 7); ctx.fill(); }
+    if (pat === 3) for (let i = 0; i < 8; i++) { ctx.beginPath(); ctx.arc((R() - 0.5) * 0.7 * s, (R() - 0.5) * 0.4 * s, s * 0.06, 0, Math.PI); ctx.stroke(); }
+    ctx.restore();
+    ctx.lineWidth = lw;
+    ctx.fillStyle = INK;
+    ctx.beginPath(); ctx.ellipse(0.43 * s, -0.12 * s, 0.11 * s, 0.05 * s, -0.5, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0.42 * s, -0.02 * s, 0.13 * s, 0.16 * s, 0.25, 0, 7); ctx.fill();
+    ctx.fillStyle = PAPER; ctx.beginPath(); ctx.arc(0.46 * s, -0.05 * s, s * 0.026, 0, 7); ctx.fill();
+    ctx.fillStyle = '#F4A6C8'; ctx.beginPath(); ctx.arc(0.5 * s, 0.04 * s, s * 0.03, 0, 7); ctx.fill();
+    ctx.fillStyle = wool; ctx.lineWidth = lw * 0.8;
+    ctx.beginPath(); ctx.arc(0.36 * s, -0.17 * s, 0.07 * s, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
 
   function project(points, box) {
-    const lat0 = points.reduce((a, p) => a + p[0], 0) / points.length;
-    const k = Math.cos(lat0 * Math.PI / 180);
+    const lat0 = points.reduce((a, p) => a + p[0], 0) / points.length, k = Math.cos(lat0 * Math.PI / 180);
     const xy = points.map(p => [p[1] * k, -p[0]]);
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    for (const [x, y] of xy) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
-    const w = maxX - minX || 1e-6, h = maxY - minY || 1e-6;
-    const s = Math.min(box.w / w, box.h / h);
-    const ox = box.x + (box.w - w * s) / 2, oy = box.y + (box.h - h * s) / 2;
-    return xy.map(([x, y]) => [ox + (x - minX) * s, oy + (y - minY) * s]);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    xy.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+    const sc = Math.min(box.w / ((x1 - x0) || 1e-9), box.h / ((y1 - y0) || 1e-9));
+    const ox = box.x + (box.w - (x1 - x0) * sc) / 2, oy = box.y + (box.h - (y1 - y0) * sc) / 2;
+    const step = Math.max(1, Math.floor(xy.length / 1500));
+    return xy.filter((_, i) => i % step === 0 || i === xy.length - 1).map(([x, y]) => [ox + (x - x0) * sc, oy + (y - y0) * sc]);
   }
-
-  function pathOf(ctx, pts) { ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); }
-  function grad(ctx, stops, x0, y0, x1, y1) { const g = ctx.createLinearGradient(x0, y0, x1, y1); stops.forEach((c, i) => g.addColorStop(i / (stops.length - 1), c)); return g; }
-
-  /* ---------- 小裝飾 ---------- */
-  function sparkle(ctx, x, y, r, color, glow) {
-    ctx.save(); ctx.translate(x, y); ctx.fillStyle = color;
-    if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = r * 1.4; }
-    ctx.beginPath();
-    for (let i = 0; i < 8; i++) { const a = (Math.PI / 4) * i - Math.PI / 2; const rr = i % 2 ? r * 0.22 : r; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
-    ctx.closePath(); ctx.fill(); ctx.restore();
-  }
-  function star5(ctx, x, y, r, fill, stroke, rot = 0) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.beginPath();
-    for (let i = 0; i < 10; i++) { const a = Math.PI / 5 * i - Math.PI / 2; const rr = i % 2 ? r * 0.45 : r; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
-    ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
-    if (stroke) { ctx.lineWidth = Math.max(2, r / 6); ctx.strokeStyle = stroke; ctx.lineJoin = 'round'; ctx.stroke(); }
+  function drawRoute(ctx, pts, color) {
+    const line = () => { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); };
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    line(); ctx.strokeStyle = INK; ctx.lineWidth = 34; ctx.stroke();
+    line(); ctx.strokeStyle = PAPER; ctx.lineWidth = 22; ctx.stroke();
+    line(); ctx.strokeStyle = color; ctx.lineWidth = 11; ctx.stroke();
+    const [sx, sy] = pts[0];
+    ctx.fillStyle = PAPER; ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(sx, sy, 20, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(sx, sy, 8, 0, 7); ctx.fill();
     ctx.restore();
-  }
-  function heart(ctx, x, y, r, fill, rot = 0) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(r / 16, r / 16); ctx.beginPath();
-    ctx.moveTo(0, 6); ctx.bezierCurveTo(-16, -6, -8, -18, 0, -9); ctx.bezierCurveTo(8, -18, 16, -6, 0, 6);
-    ctx.fillStyle = fill; ctx.fill(); ctx.restore();
-  }
-  function moon(ctx, x, y, r, fill) {
-    ctx.save(); ctx.shadowColor = fill; ctx.shadowBlur = r * 0.8; ctx.fillStyle = fill;
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.arc(x + r * 0.45, y - r * 0.25, r * 0.85, 0, Math.PI * 2, true); ctx.fill('evenodd'); ctx.restore();
-  }
-  function butterfly(ctx, x, y, s, c1, c2, rot = 0) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s / 30, s / 30);
-    ctx.globalAlpha = 0.9;
-    const wing = (dir) => {
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(dir * 30, -34, dir * 40, -4, dir * 6, 2); ctx.fillStyle = c1; ctx.fill();
-      ctx.beginPath(); ctx.moveTo(0, 2); ctx.bezierCurveTo(dir * 26, 8, dir * 20, 28, dir * 4, 10); ctx.fillStyle = c2; ctx.fill();
-    };
-    wing(1); wing(-1);
-    ctx.globalAlpha = 1; ctx.fillStyle = '#4A3358'; ctx.beginPath(); ctx.ellipse(0, 4, 2.4, 10, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#4A3358'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-1, -5); ctx.quadraticCurveTo(-6, -14, -9, -15); ctx.moveTo(1, -5); ctx.quadraticCurveTo(6, -14, 9, -15); ctx.stroke();
-    ctx.restore();
-  }
-  function bokeh(ctx, R, W, H, colors, n) {
-    for (let i = 0; i < n; i++) {
-      const x = R() * W, y = R() * H, r = 10 + R() * 34, c = colors[Math.floor(R() * colors.length)];
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(c, 0.45)); g.addColorStop(1, rgba(c, 0));
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-    }
-  }
-  // 仙子棒灑出的星塵弧線
-  function fairyDust(ctx, R, x0, y0, x1, y1, th) {
-    const cx = (x0 + x1) / 2 + (R() - 0.5) * 200, cy = Math.min(y0, y1) - 120;
-    for (let i = 0; i < 70; i++) {
-      const t = i / 70, it = 1 - t;
-      const x = it * it * x0 + 2 * it * t * cx + t * t * x1 + (R() - 0.5) * 30 * t;
-      const y = it * it * y0 + 2 * it * t * cy + t * t * y1 + (R() - 0.5) * 30 * t;
-      ctx.globalAlpha = 0.9 - t * 0.6;
-      if (i % 9 === 0) sparkle(ctx, x, y, 10 - t * 5, '#FFFFFF', th.glow);
-      else { ctx.fillStyle = th.dust[i % th.dust.length]; ctx.beginPath(); ctx.arc(x, y, 1.5 + R() * 3 * (1 - t), 0, Math.PI * 2); ctx.fill(); }
-    }
-    ctx.globalAlpha = 1;
+    const [ex, ey] = pts[pts.length - 1];
+    heart(ctx, ex, ey - 6, 62, '#F4A6C8', 1, 0);
   }
 
-  function decorate(ctx, deco, th, W, H, avoid, seed) {
-    if (deco === 'none') return;
-    const R = rand(seed);
-    const free = (x, y, pad = 40) => !avoid.some(b => x > b.x - pad && x < b.x + b.w + pad && y > b.y - pad && y < b.y + b.h + pad);
-    const spots = (n) => { const out = []; let guard = 0; while (out.length < n && guard++ < 400) { const x = 40 + R() * (W - 80), y = 40 + R() * (H - 80); if (free(x, y)) out.push([x, y]); } return out; };
-    if (deco === 'fairy') {
-      bokeh(ctx, R, W, H, th.route, 14);
-      spots(16).forEach(([x, y], i) => sparkle(ctx, x, y, 8 + R() * 22, i % 3 ? '#FFFFFF' : th.dust[1], th.glow));
-      spots(3).forEach(([x, y]) => butterfly(ctx, x, y, 34 + R() * 26, rgba(th.route[0], 0.85), rgba(th.route[th.route.length - 1], 0.75), (R() - 0.5) * 0.8));
-      const m = spots(1)[0]; if (m) moon(ctx, m[0], m[1], 26, '#FFF1B8');
-      spots(40).forEach(([x, y]) => { ctx.globalAlpha = 0.5 + R() * 0.5; ctx.fillStyle = th.dust[Math.floor(R() * th.dust.length)]; ctx.beginPath(); ctx.arc(x, y, 1 + R() * 2.5, 0, Math.PI * 2); ctx.fill(); });
-      ctx.globalAlpha = 1;
-    } else if (deco === 'stars') {
-      spots(12).forEach(([x, y], i) => star5(ctx, x, y, 12 + R() * 20, i % 2 ? '#FFE68A' : '#FFFFFF', '#4A3358', (R() - 0.5) * 0.6));
-      spots(14).forEach(([x, y]) => sparkle(ctx, x, y, 6 + R() * 14, '#FFFFFF', th.glow));
-    } else if (deco === 'hearts') {
-      spots(14).forEach(([x, y], i) => heart(ctx, x, y, 12 + R() * 18, i % 3 === 0 ? '#FFFFFF' : rgba(th.route[i % th.route.length], 0.95), (R() - 0.5) * 0.7));
-      spots(12).forEach(([x, y]) => sparkle(ctx, x, y, 6 + R() * 12, '#FFFFFF', th.glow));
-    }
-  }
-
-  /* ---------- 路線 ---------- */
-  function drawRoute(ctx, pts, th, effect, box) {
-    if (!pts || pts.length < 2) return;
-    const g = grad(ctx, th.route, box.x, box.y, box.x + box.w, box.y + box.h);
-    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    const R = rand(pts.length * 7 + 3);
-    if (effect === 'glass') {
-      ctx.save(); ctx.shadowColor = rgba(th.edge, 0.55); ctx.shadowBlur = 26; ctx.shadowOffsetY = 8;
-      pathOf(ctx, pts); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 22; ctx.stroke(); ctx.restore();
-      ctx.globalAlpha = 0.85; pathOf(ctx, pts); ctx.strokeStyle = g; ctx.lineWidth = 11; ctx.stroke(); ctx.globalAlpha = 1;
-      ctx.save(); ctx.translate(-2, -3); pathOf(ctx, pts); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
-    } else {
-      const neon = effect === 'glow';
-      ctx.save(); ctx.shadowColor = th.glow; ctx.shadowBlur = neon ? 60 : 34;
-      pathOf(ctx, pts); ctx.strokeStyle = rgba(th.glow, neon ? 0.75 : 0.55); ctx.lineWidth = neon ? 26 : 22; ctx.stroke();
-      if (neon) { pathOf(ctx, pts); ctx.stroke(); }
-      ctx.restore();
-      pathOf(ctx, pts); ctx.strokeStyle = g; ctx.lineWidth = 12; ctx.stroke();
-      pathOf(ctx, pts); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = neon ? 5 : 3; ctx.stroke();
-      if (!neon) {
-        for (let i = 1; i < pts.length; i++) {
-          const [x1, y1] = pts[i - 1], [x2, y2] = pts[i];
-          const n = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) / 7));
-          for (let j = 0; j < n; j++) {
-            if (R() > 0.7) continue;
-            const t = R(); const x = x1 + (x2 - x1) * t + (R() - 0.5) * 26; const y = y1 + (y2 - y1) * t + (R() - 0.5) * 26;
-            ctx.fillStyle = th.dust[Math.floor(R() * th.dust.length)]; ctx.globalAlpha = 0.6 + R() * 0.4;
-            ctx.beginPath(); ctx.arc(x, y, 1.2 + R() * 3.4, 0, Math.PI * 2); ctx.fill();
-          }
-        }
-        ctx.globalAlpha = 1;
-      }
-      const step = Math.max(1, Math.floor(pts.length / 14));
-      for (let i = 0; i < pts.length; i += step) sparkle(ctx, pts[i][0] + (R() - 0.5) * 30, pts[i][1] + (R() - 0.5) * 30, 7 + R() * 9, R() > 0.5 ? '#FFFFFF' : th.dust[1], 'rgba(255,255,255,.95)');
-    }
-    const [sx, sy] = pts[0], [ex, ey] = pts[pts.length - 1];
-    ctx.save(); ctx.lineWidth = 5; ctx.strokeStyle = th.edge; ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(sx, sy, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
-    ctx.save(); ctx.shadowColor = 'rgba(245,207,79,.9)'; ctx.shadowBlur = 16; star5(ctx, ex, ey, 18, '#FFE68A', '#4A3358'); ctx.restore();
-  }
-
-  /* ---------- 文字 ---------- */
-  function fontOf(key, size) { const f = FONTS[key] || FONTS.round; return `${f.italic ? 'italic ' : ''}${f.w} ${Math.round(size * (f.scale || 1))}px ${f.css}`; }
-
-  function bigText(ctx, text, x, y, size, th, effect, fontKey) {
-    ctx.save();
-    ctx.font = fontOf(fontKey, size); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    // 太寬就縮
-    const maxW = 330; const w = ctx.measureText(text).width;
-    if (w > maxW) ctx.font = fontOf(fontKey, size * maxW / w);
-    const top = y - size * 0.82;
-    if (effect === 'glass') {
-      for (let i = 9; i >= 1; i--) { ctx.fillStyle = rgba(th.edge, 0.05 + i * 0.012); ctx.fillText(text, x + i * 0.9, y + i * 1.1); }
-      ctx.shadowColor = rgba(th.edge, 0.35); ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
-      ctx.fillStyle = grad(ctx, ['rgba(255,255,255,.95)', rgba(th.text[1], 0.7), rgba(th.route[0], 0.6)], 0, top, 0, y);
-      ctx.fillText(text, x, y); ctx.shadowColor = 'transparent';
-      ctx.lineWidth = Math.max(2, size / 36); ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.strokeText(text, x, y);
-    } else if (effect === 'glow') {
-      ctx.shadowColor = th.glow; ctx.shadowBlur = 30; ctx.fillStyle = '#FFFFFF';
-      ctx.fillText(text, x, y); ctx.fillText(text, x, y);
-      ctx.shadowBlur = 0; ctx.lineWidth = Math.max(2, size / 34); ctx.strokeStyle = rgba(th.route[th.route.length - 1], 0.9); ctx.strokeText(text, x, y);
-      ctx.fillStyle = '#FFFFFF'; ctx.fillText(text, x, y);
-    } else {
-      ctx.shadowColor = 'rgba(74,51,88,.45)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4;
-      ctx.fillStyle = grad(ctx, th.text, 0, top, 0, y + size * 0.1); ctx.fillText(text, x, y);
-      ctx.shadowColor = 'transparent';
-      ctx.lineWidth = Math.max(2, size / 40); ctx.strokeStyle = rgba(th.edge, 0.6); ctx.strokeText(text, x, y);
-      // 字上的亮片
-      const R = rand(text.length * 31 + Math.round(x));
-      const tw = ctx.measureText(text).width;
-      for (let i = 0; i < 26; i++) { ctx.globalAlpha = 0.5 + R() * 0.5; ctx.fillStyle = R() > 0.5 ? '#FFFFFF' : th.dust[1]; ctx.beginPath(); ctx.arc(x - tw / 2 + R() * tw, top + R() * size * 0.85, 0.8 + R() * 2, 0, Math.PI * 2); ctx.fill(); }
-      ctx.globalAlpha = 1;
-    }
+  // 小圖示：距離旗子、時間時鐘、配速閃電、心率愛心
+  function statIcon(ctx, k, x, y, s, th) {
+    if (k === 'hr') { heart(ctx, x, y, s * 1.05, '#E8502E', 4, 0); return; }
+    ctx.save(); ctx.translate(x, y); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 4.5;
+    if (k === 'dist') { ctx.beginPath(); ctx.moveTo(-s * 0.3, s * 0.5); ctx.lineTo(-s * 0.3, -s * 0.5); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-s * 0.3, -s * 0.48); ctx.lineTo(s * 0.45, -s * 0.28); ctx.lineTo(-s * 0.3, -s * 0.05); ctx.closePath(); ctx.fillStyle = th.route; ctx.fill(); ctx.stroke(); }
+    if (k === 'time') { ctx.beginPath(); ctx.arc(0, 0, s * 0.45, 0, 7); ctx.fillStyle = '#BFE6E8'; ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, -s * 0.25); ctx.lineTo(0, 0); ctx.lineTo(s * 0.18, s * 0.12); ctx.stroke(); }
+    if (k === 'pace') { ctx.beginPath(); ctx.moveTo(s * 0.12, -s * 0.5); ctx.lineTo(-s * 0.3, s * 0.06); ctx.lineTo(0, s * 0.06); ctx.lineTo(-s * 0.1, s * 0.5); ctx.lineTo(s * 0.32, -s * 0.08); ctx.lineTo(s * 0.02, -s * 0.08); ctx.closePath(); ctx.fillStyle = '#F6D86B'; ctx.fill(); ctx.stroke(); }
     ctx.restore();
   }
 
-  function label(ctx, text, x, y, size, align, fontKey) {
-    ctx.save(); ctx.font = `800 ${size}px ${fontKey ? (FONTS[fontKey] || FONTS.round).css + ',' : ''}${CJK}`; ctx.textAlign = align || 'left';
-    ctx.fillStyle = '#FFFFFF'; ctx.shadowColor = 'rgba(74,51,88,.55)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
-    ctx.fillText(text, x, y); ctx.restore();
+  function txt(ctx, s, x, y, size, font, align, color, weight) {
+    ctx.save(); ctx.font = `${weight || 800} ${size}px ${font}, ${CJK}`; ctx.textAlign = align || 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = color || INK; ctx.fillText(s, x, y); ctx.restore();
+  }
+  function fitSize(ctx, list, font, weight, max, maxW) { // 所有數字共用同一個字級
+    let size = max;
+    list.forEach(s => { ctx.font = `${weight} ${size}px ${font}, ${CJK}`; const w = ctx.measureText(s).width; if (w > maxW) size = Math.floor(size * maxW / w); });
+    return size;
   }
 
-  function svgImage(svg) {
-    return new Promise((res, rej) => {
-      const img = new Image();
-      img.onload = () => res(img); img.onerror = rej;
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.trim());
-    });
-  }
-
-  function wings(ctx, x, y, s, th) {
-    ctx.save(); ctx.translate(x, y);
-    for (const [dx, rot, sc] of [[-6, -0.5, 1], [10, -0.2, 0.85]]) {
-      ctx.save(); ctx.translate(dx, 0); ctx.rotate(rot); ctx.scale(sc * s / 100, sc * s / 100);
-      const g = ctx.createLinearGradient(0, -100, 0, 0);
-      g.addColorStop(0, rgba(th.route[th.route.length - 1], 0.55)); g.addColorStop(0.6, 'rgba(255,255,255,.7)'); g.addColorStop(1, rgba(th.route[0], 0.6));
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(-20, -60, 10, -110, 60, -100); ctx.bezierCurveTo(50, -60, 30, -20, 0, 0);
-      ctx.fillStyle = g; ctx.shadowColor = 'rgba(255,255,255,.9)'; ctx.shadowBlur = 16; ctx.fill();
-      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.stroke();
-      ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(4, -6); ctx.quadraticCurveTo(20, -50, 52, -94); ctx.stroke();
-      ctx.restore();
-    }
-    ctx.restore();
-  }
-
-  async function render(canvas, o) {
-    const W = 1080, H = o.layout === 'card' ? 1350 : 1080;
+  function render(canvas, o) {
+    const card = o.layout !== 'sticker';
+    const W = 1080, H = card ? 1350 : 1080;
     canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, W, H);
-    const th = THEMES[o.theme] || THEMES.fairy, effect = o.effect || 'glitter', deco = o.deco || 'fairy', fk = o.font || 'round';
-    const card = o.layout === 'card';
-    if (card) {
-      ctx.fillStyle = grad(ctx, ['#2E2142', '#4B3470', rgba(th.edge, 1)], 0, 0, W, H); ctx.fillRect(0, 0, W, H);
-      ctx.globalAlpha = 0.35; ctx.fillStyle = grad(ctx, [rgba(th.route[0], 0), rgba(th.route[0], 0.6)], 0, H * 0.4, 0, H); ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
-      const R = rand(42);
-      for (let i = 0; i < 120; i++) { ctx.globalAlpha = 0.25 + R() * 0.6; ctx.fillStyle = R() > 0.7 ? '#FFE9A6' : '#FFFFFF'; ctx.beginPath(); ctx.arc(R() * W, R() * H, R() * 2.2, 0, Math.PI * 2); ctx.fill(); }
-      ctx.globalAlpha = 1;
-    }
-    const hasTrack = o.points && o.points.length > 1;
-    const routeBox = card ? { x: 110, y: 200, w: 860, h: 660 } : { x: 90, y: 70, w: 900, h: 620 };
-    const uSize = hasTrack ? 260 : 480;
-    const uBox = { x: hasTrack ? W - uSize - 40 : (W - uSize) / 2, y: hasTrack ? (card ? 70 : 50) : (card ? 320 : 180), w: uSize, h: uSize * 160 / 220 };
-    const baseY = card ? 1060 : 870;
-    const textBox = { x: 0, y: baseY - 130, w: W, h: 230 };
-    const avoid = [textBox, { x: W / 2 - 260, y: H - 80, w: 520, h: 70 }, ...(o.unicorn || !hasTrack ? [uBox] : []), ...(card ? [{ x: 60, y: 50, w: 520, h: 130 }] : [])];
-    if (!hasTrack) avoid.push({ x: W / 2 - 200, y: uBox.y, w: 400, h: uBox.h });
+    const th = THEMES[o.theme] || THEMES.berry, F = FONTS[o.font] || FONTS.round, show = o.show || {};
+    const R = rand((o.seed || 1) * 97 + 11);
+    const pad = 56, LABEL = 30, BIG = 88; // 統一字級
 
-    decorate(ctx, deco, th, W, H, hasTrack ? [...avoid, routeBox].map(b => b === routeBox ? { x: b.x + 60, y: b.y + 60, w: b.w - 120, h: b.h - 120 } : b) : avoid, (o.seed || 7) * 13);
-    if (hasTrack) drawRoute(ctx, project(o.points, routeBox), th, effect, routeBox);
+    const stats = [
+      ['dist', '距離 km', o.km ? (+o.km).toFixed(2) : ''],
+      ['time', '時間', o.time || ''],
+      ['pace', '配速 /km', o.pace || ''],
+      ['hr', '平均心率', o.hr ? String(o.hr) : ''],
+    ].filter(([k, , v]) => show[k] && v);
+    const hasRoute = show.route && o.points && o.points.length > 1;
+    const header = (show.date && o.dateLabel) || (show.title && o.title);
 
-    if (o.unicorn || !hasTrack) {
-      try {
-        const img = await svgImage(unicornSVG({ variant: o.variant || 'run', trail: false, size: 440 }));
-        if (deco === 'fairy') wings(ctx, uBox.x + uBox.w * 0.42, uBox.y + uBox.h * 0.5, uBox.w * 0.42, th);
-        ctx.drawImage(img, uBox.x, uBox.y, uBox.w, uBox.h);
-        if (deco === 'fairy') fairyDust(ctx, rand(99), uBox.x + uBox.w * 0.86, uBox.y + 28, hasTrack ? uBox.x - 260 : uBox.x - 120, uBox.y + uBox.h * 0.3, th);
-      } catch (e) { /* 圖片失敗就略過 */ }
-    }
+    const headH = header ? 190 : 0;
+    const cols = stats.length === 4 ? 2 : Math.max(1, stats.length), rows = stats.length === 4 ? 2 : (stats.length ? 1 : 0);
+    const pillH = 200, gap = 22;
+    const footH = 96;
+    const statsH = rows ? rows * pillH + (rows - 1) * gap + 2 * 36 : 0;
+    const botH = statsH + footH;
+    const mid = { x: 0, y: headH, w: W, h: H - headH - botH };
 
     if (card) {
-      label(ctx, o.dateLabel, 90, 110, 44, 'left', fk);
-      label(ctx, o.title, 90, 164, 34, 'left');
+      ctx.fillStyle = th.bg; ctx.fillRect(0, 0, W, H); dots(ctx, 0, mid.y, W, mid.h, th.dots);
+      if (headH) { ctx.fillStyle = th.top; ctx.fillRect(0, 0, W, headH); }
+      ctx.fillStyle = th.bottom; ctx.fillRect(0, H - botH, W, botH);
+      ctx.strokeStyle = INK; ctx.lineWidth = 7;
+      [headH, H - botH].forEach(y => { if (y > 0 && y < H) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); } });
+      ctx.lineWidth = 14; ctx.strokeRect(7, 7, W - 14, H - 14);
     }
-    const cols = [
-      { k: '距離 km', v: o.km != null && o.km !== '' ? (+o.km).toFixed(2) : '–' },
-      { k: '配速 /km', v: o.pace || '–' },
-      { k: '時間', v: o.time || '–' },
-    ];
-    const colW = W / 3;
-    cols.forEach((c, i) => {
-      const cx = colW * i + colW / 2;
-      bigText(ctx, c.v, cx, baseY, 108, th, effect, fk);
-      label(ctx, c.k, cx, baseY + 58, 32, 'center');
+
+    const avoid = [];
+    if (header) {
+      const hb = { x: pad, y: 40, w: W - pad * 2, h: headH - 70 };
+      if (!card) { ctx.fillStyle = PAPER; rr(ctx, hb.x, hb.y, hb.w, hb.h, 40); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.stroke(); }
+      const two = show.date && o.dateLabel && show.title && o.title;
+      if (show.title && o.title) txt(ctx, o.title, hb.x + 40, hb.y + (two ? 62 : 82), 50, F.css, 'left', INK, 900);
+      if (show.date && o.dateLabel) txt(ctx, o.dateLabel, hb.x + 40, hb.y + (two ? 104 : 82), two ? LABEL : 50, F.css, 'left', INK, 700);
+      heart(ctx, hb.x + hb.w - 70, hb.y + hb.h / 2, 66, '#F4A6C8', 1, 0.15);
+      heart(ctx, hb.x + hb.w - 150, hb.y + hb.h / 2 + 6, 40, th.route === INK ? '#E8502E' : th.route, 0, -0.2);
+      avoid.push({ x: 0, y: 0, w: W, h: headH + 10 });
+    }
+
+    const statBoxes = [];
+    if (stats.length) {
+      const top = H - botH + 36, bw = (W - pad * 2 - gap * (cols - 1)) / cols;
+      stats.forEach((s, i) => { const r = Math.floor(i / cols), c = i % cols; statBoxes.push({ x: pad + c * (bw + gap), y: top + r * (pillH + gap), w: bw, h: pillH, s }); });
+      const size = fitSize(ctx, stats.map(s => s[2]), F.css, F.w, BIG, bw - 60);
+      statBoxes.forEach(b => {
+        ctx.fillStyle = PAPER; rr(ctx, b.x, b.y, b.w, b.h, 36); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.stroke();
+        const [k, label, v] = b.s;
+        statIcon(ctx, k, b.x + 50, b.y + 52, 46, th);
+        txt(ctx, label, b.x + 86, b.y + 63, LABEL, CJK, 'left', INK, 700);
+        txt(ctx, v, b.x + b.w / 2, b.y + b.h - 40, size, F.css, 'center', k === 'hr' ? '#E8502E' : INK, F.w);
+      });
+      avoid.push({ x: 0, y: H - botH - 10, w: W, h: botH });
+    }
+
+    const fy = H - footH / 2 - (card ? 6 : 0);
+    if (card) {
+      ecg(ctx, 60, W - 60, fy, 26, th.route === INK ? '#E8502E' : th.route);
+      ctx.fillStyle = th.bottom; rr(ctx, W / 2 - 200, fy - 34, 400, 68, 34); ctx.fill();
+    } else {
+      ctx.fillStyle = PAPER; rr(ctx, W / 2 - 220, fy - 38, 440, 76, 38); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.stroke();
+      avoid.push({ x: 0, y: H - footH, w: W, h: footH });
+    }
+    heart(ctx, W / 2 - 150, fy, 42, '#E8502E', 4, 0);
+    txt(ctx, 'Run Run Baa', W / 2 + 30, fy + 13, 38, F.css, 'center', INK, 900);
+
+    const mascot = MASCOTS[o.mascot] ? o.mascot : 'flock';
+    const inner = { x: mid.x + 90, y: mid.y + 70, w: mid.w - 180, h: mid.h - 140 };
+    let pts = [];
+    if (hasRoute) { pts = project(o.points, inner); drawRoute(ctx, pts, th.route); }
+
+    const big = !hasRoute;
+    let pos = big
+      ? [[W * 0.4, mid.y + mid.h * 0.56, Math.min(380, mid.h * 0.75), false], [W * 0.78, mid.y + mid.h * 0.32, 180, true], [W * 0.8, mid.y + mid.h * 0.8, 140, true]]
+      : [];
+    if (mascot === 'one' && big) pos = [[W / 2, mid.y + mid.h * 0.55, Math.min(460, mid.h * 0.8), false]];
+    if (mascot === 'none') pos = [];
+    if (!big && mascot !== 'none') { // 有路線：自動找不會壓到路線的空位
+      const want = mascot === 'one' ? [200] : [200, 150, 120];
+      const free = (b) => !avoid.some(a => hit(a, b)) && !pts.some(([px, py]) => px > b.x - 24 && px < b.x + b.w + 24 && py > b.y - 24 && py < b.y + b.h + 24)
+        && !pos.some(([x, y, s]) => hit(b, { x: x - s * 0.55, y: y - s * 0.4, w: s * 1.1, h: s * 0.85 }));
+      want.forEach(s0 => {
+        for (let s = s0; s >= 90; s -= 20) {
+          const cands = [];
+          for (let gy = mid.y + mid.h - s * 0.5 - 20; gy > mid.y + s * 0.4 + 10; gy -= 24)
+            for (let gx = mid.x + s * 0.6 + 20; gx < mid.x + mid.w - s * 0.6 - 20; gx += 24) cands.push([gx, gy]);
+          const hitPos = cands.find(([x, y]) => free({ x: x - s * 0.55, y: y - s * 0.4, w: s * 1.1, h: s * 0.85 }));
+          if (hitPos) { pos.push([hitPos[0], hitPos[1], s, hitPos[0] > W / 2]); break; }
+        }
+      });
+    }
+    pos.forEach(([x, y, s, f], i) => {
+      sheep(ctx, x, y, s, th.wool[i % th.wool.length], (i + (o.seed || 1)) % 4, f, R);
+      avoid.push({ x: x - s * 0.55, y: y - s * 0.4, w: s * 1.1, h: s * 0.85 });
     });
-    if (o.extra) label(ctx, o.extra, W / 2, baseY + 116, 32, 'center');
-    label(ctx, '🦄 Unicorn Run' + (card ? '' : '  ·  ' + o.dateLabel), W / 2, H - 36, 30, 'center', fk);
+
+    // 愛心散落在空白處（避開路線、文字和角色）
+    const near = (x, y, r) => pts.some(([px, py]) => (px - x) ** 2 + (py - y) ** 2 < r * r);
+    const colors = ['#F4A6C8', '#E8502E', '#FFFDF8', '#F6D86B', '#E9C6E0'];
+    let placed = 0;
+    for (let t = 0; t < 500 && placed < (big ? 9 : 11); t++) {
+      const s = 34 + R() * 46, x = mid.x + 40 + R() * (mid.w - 80), y = mid.y + 40 + R() * (mid.h - 80);
+      const box = { x: x - s * 0.7, y: y - s * 0.7, w: s * 1.4, h: s * 1.4 };
+      if (avoid.some(b => hit(box, b)) || near(x, y, s + 26)) continue;
+      const c = colors[placed % colors.length];
+      heart(ctx, x, y, s, c === th.bg ? '#FFFDF8' : c, placed % 5, (R() - 0.5) * 0.6);
+      avoid.push(box); placed++;
+    }
   }
 
   async function toBlob(canvas) { return new Promise(res => canvas.toBlob(res, 'image/png')); }
 
-  return { render, toBlob, FONTS, THEMES, EFFECTS, DECOS };
+  return { render, toBlob, FONTS, THEMES, PARTS, MASCOTS };
 })();

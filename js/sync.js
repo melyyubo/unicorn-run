@@ -114,7 +114,7 @@ const Cloud = {
     for (const key of pushed) delete Store.data.meta.dirty[key];
     Store.data.meta.lastPull = newest;
     Store.save();
-    // 請雲端的獨角獸教練去抓 COROS 資料並寫回饋（幾分鐘後再同步一次就會出現）
+    // 請雲端的小咩教練去抓 COROS 資料並寫回饋（幾分鐘後再同步一次就會出現）
     let requested = false;
     try {
       const r = await fetch(c.url.replace(/\/$/, '') + '/functions/v1/request-sync', {
