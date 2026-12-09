@@ -1,6 +1,6 @@
 // 獨角獸全馬 App 主程式
 'use strict';
-const APP_VERSION = '1.1';
+const APP_VERSION = '1.2';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -74,6 +74,7 @@ const App = {
     this.seed();
     document.getElementById('splashArt').innerHTML = unicornSVG({ variant: 'run', size: 220, ground: true });
     document.getElementById('brand').innerHTML = unicornSVG({ variant: 'idle', size: 44, trail: false }) + '<span>獨角獸全馬</span>';
+    ['tabbar', 'settingsBtn'].forEach(id => { const n = document.getElementById(id); if (n) n.innerHTML = ICO(n.innerHTML); });
     document.getElementById('tabbar').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) this.go(b.dataset.tab); });
     document.getElementById('syncBtn').addEventListener('click', () => this.doSync());
     document.getElementById('settingsBtn').addEventListener('click', () => this.openSettings());
@@ -229,7 +230,7 @@ const App = {
     // 今日建議動作＋影片
     h += this.movesCard(d, p);
 
-    el.innerHTML = h;
+    el.innerHTML = ICO(h);
   },
 
   openAdjust() {
@@ -407,7 +408,7 @@ const App = {
     const art = document.querySelector('.plan-art .unicorn'); if (art) { art.classList.remove('jump'); void art.offsetWidth; art.classList.add('jump'); }
     const em = ['⭐', '✨', '💜', '🌟', '💗'];
     for (let i = 0; i < 12; i++) {
-      const s = document.createElement('div'); s.className = 'sparkle-burst'; s.textContent = em[i % em.length];
+      const s = document.createElement('div'); s.className = 'sparkle-burst'; s.innerHTML = ICO(em[i % em.length]);
       s.style.left = (window.innerWidth / 2 - 11) + 'px'; s.style.top = (window.innerHeight / 2 - 40) + 'px';
       const a = Math.PI * 2 * i / 12; s.style.setProperty('--dx', Math.cos(a) * 140 + 'px'); s.style.setProperty('--dy', Math.sin(a) * 140 + 'px');
       document.body.appendChild(s); setTimeout(() => s.remove(), 950);
@@ -532,7 +533,7 @@ const App = {
   renderPlan() {
     const recs = Store.all('record');
     const t = todayTW();
-    let h = '';
+    let h = `<div class="scene-card">${scene('mtn')}</div>`;
     // 每週預估 vs 實際（D1 低壓力版）
     h += `<div class="card"><h2>📊 每週跑量</h2><div class="bars">`;
     let maxKm = 1;
@@ -583,7 +584,7 @@ const App = {
     }
     h += `</div></div>`;
 
-    document.getElementById('tab-plan').innerHTML = h;
+    document.getElementById('tab-plan').innerHTML = ICO(h);
   },
 
   summaryTable() {
@@ -669,7 +670,7 @@ const App = {
   renderZone() {
     const d = todayTW(), p = eff(d);
     const zs = this.todaysZones(p);
-    let h = `<div class="banner lav"><span class="b-emoji">🦄</span><div><b>今天（${mdw(d)}・${esc(p.title)}）建議：</b>${zs.map(z => ZONE_ROUTINES[z].emoji + ' ' + ZONE_ROUTINES[z].name).join('＋')}</div></div>`;
+    let h = `<div class="scene-card">${scene('onsen')}</div><div class="banner lav"><span class="b-emoji">🦄</span><div><b>今天（${mdw(d)}・${esc(p.title)}）建議：</b>${zs.map(z => ZONE_ROUTINES[z].emoji + ' ' + ZONE_ROUTINES[z].name).join('＋')}</div></div>`;
     h += `<div class="seg-tabs">${[['all', '全部影片'], ['zh', '中文'], ['en', 'English']].map(([k, l]) => `<button data-act="vlang" data-l="${k}" class="${this.vidLang === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
     const favIds = Object.keys(Store.all('fav')).filter(id => Store.get('fav', id));
     if (favIds.length) {
@@ -686,7 +687,7 @@ const App = {
       h += vids.length ? vids.map(v => this.videoRow(v)).join('') : `<div class="muted">這個分類目前沒有${this.vidLang === 'zh' ? '中文' : '英文'}影片。</div>`;
       h += `</div></details>`;
     }
-    document.getElementById('tab-zone').innerHTML = h;
+    document.getElementById('tab-zone').innerHTML = ICO(h);
   },
 
   /* ---------- 配速與補給 ---------- */
@@ -697,7 +698,7 @@ const App = {
     const startT = Store.pref('raceStart', '07:00');
     const [sh, sm] = startT.split(':').map(Number);
     const clock = sec => { const m = sh * 60 + sm + Math.round(sec / 60); return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
-    let h = `<div class="card"><h2>🎯 全馬目標</h2><div class="goal-seg">${RACE_GOALS.map(x => `<button data-act="goal" data-g="${x.id}" class="${x.id === gid ? 'on' : ''}">${x.name}</button>`).join('')}</div>
+    let h = `<div class="scene-card">${scene('castle')}</div><div class="card"><h2>🎯 全馬目標</h2><div class="goal-seg">${RACE_GOALS.map(x => `<button data-act="goal" data-g="${x.id}" class="${x.id === gid ? 'on' : ''}">${x.name}</button>`).join('')}</div>
       <div class="big-pace"><b>${fmtPace(pace)}</b><div class="muted">平均配速 / km（${g.name.replace('Sub ', '')} 完賽）</div></div>
       <table class="sum-table"><tr><th>距離</th><th>累計時間</th><th>預估時刻</th></tr>
       ${[5, 10, 15, 20, 21.0975, 25, 30, 35, 40, 42.195].map(k => `<tr><td>${k === 21.0975 ? '半馬' : k === 42.195 ? '終點' : k + ' km'}</td><td><b>${fmtTime(pace * k)}</b></td><td>${clock(pace * k)}</td></tr>`).join('')}
@@ -712,7 +713,7 @@ const App = {
 
     h += `<div class="card"><h2>🌙 減量期重點（12/28 起）</h2>${TAPER_TIPS.slice(0, 7).map(t => `<div class="move">${esc(t)}</div>`).join('')}
       <div class="move"><b>碳水超補（01/07–01/09）</b>每天每公斤體重 8–10g 碳水；白飯、麵、吐司、香蕉為主，少油少纖維。</div></div>`;
-    document.getElementById('tab-pace').innerHTML = h;
+    document.getElementById('tab-pace').innerHTML = ICO(h);
   },
 
   /* ---------- 分享圖 ---------- */
@@ -869,7 +870,7 @@ const App = {
         this.doSwap(s.a, s.b); Store.set('coach', el.dataset.d, Object.assign({}, c, { applied: true })); this.renderAll(); break;
       }
       case 'coach-dismiss': { const c = Store.get('coach', el.dataset.d); Store.set('coach', el.dataset.d, Object.assign({}, c, { applied: true })); this.renderToday(); break; }
-      case 'fav': { const id = el.dataset.id; Store.set('fav', id, Store.get('fav', id) ? null : true); el.textContent = Store.get('fav', id) ? '⭐' : '☆'; if (this.tab === 'zone') this.renderZone(); break; }
+      case 'fav': { const id = el.dataset.id; Store.set('fav', id, Store.get('fav', id) ? null : true); el.innerHTML = ICO(Store.get('fav', id) ? '⭐' : '☆'); if (this.tab === 'zone') this.renderZone(); break; }
       case 'vlang': this.vidLang = el.dataset.l; this.renderZone(); break;
       case 'pf': this.planFilter = el.dataset.f; this.renderPlan(); break;
       case 'sum': this.sumMode = el.dataset.m; this.renderPlan(); break;
@@ -914,12 +915,12 @@ const App = {
   /* ---------- UI 小工具 ---------- */
   sheet(html, handler, change) {
     const root = document.getElementById('sheetRoot');
-    root.innerHTML = `<div class="sheet-wrap" data-act="sheet-bg"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
+    root.innerHTML = `<div class="sheet-wrap" data-act="sheet-bg"><div class="sheet" role="dialog" aria-modal="true">${ICO(html)}</div></div>`;
     this._sheetHandler = handler || (() => false);
     this._sheetChange = change || null;
     root.querySelector('.sheet-wrap').addEventListener('click', ev => { if (ev.target.classList.contains('sheet-wrap')) this.closeSheet(); });
   },
-  sheetUpdate(html) { const s = document.querySelector('#sheetRoot .sheet'); if (s) s.innerHTML = html; },
+  sheetUpdate(html) { const s = document.querySelector('#sheetRoot .sheet'); if (s) s.innerHTML = ICO(html); },
   closeSheet() { document.getElementById('sheetRoot').innerHTML = ''; this._sheetHandler = null; this._sheetChange = null; },
   loading(msg, sub) {
     const root = document.getElementById('loadingRoot');
@@ -931,7 +932,7 @@ const App = {
   },
   toast(msg) {
     const root = document.getElementById('toastRoot');
-    root.innerHTML = `<div class="toast">${esc(msg)}</div>`;
+    root.innerHTML = `<div class="toast">${ICO(esc(msg))}</div>`;
     clearTimeout(this._tt); this._tt = setTimeout(() => { root.innerHTML = ''; }, 2600);
   },
 };

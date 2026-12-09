@@ -2,7 +2,7 @@
 'use strict';
 
 const ART_COLORS = {
-  line: '#4A3358', body: '#FFFDF8', pink: '#F7A9CB', pinkLight: '#FBD3E4',
+  line: '#4A2A1F', body: '#FFFDF8', pink: '#F7A9CB', pinkLight: '#FBD3E4',
   lav: '#C9B3F5', violet: '#8B6BD6', butter: '#FFE68A', butterDeep: '#F5CF4F', blush: '#F6A3C4',
 };
 
@@ -26,11 +26,11 @@ function unicornSVG(opts) {
   const v = o.variant;
   const sw = 4;
   const animated = (v === 'run' || v === 'walk' || v === 'race');
-  const silhouette = 'M62 72 C70 56 100 54 124 58 C132 50 138 38 146 30 C154 20 172 16 186 26 C196 33 200 46 192 53 C186 58 176 56 170 58 C162 62 158 74 152 84 C152 102 140 112 112 112 L84 112 C64 112 56 98 58 86 C58 80 60 76 62 72 Z';
+  const silhouette = 'M56 84 C54 56 94 50 124 54 C132 46 138 36 146 28 C156 16 176 14 188 26 C198 36 198 50 190 56 C184 60 174 58 168 60 C162 66 162 80 158 90 C156 112 136 122 106 122 L86 122 C62 122 52 108 56 84 Z';
   const leg = (x, cls, hoof) => `
-    <g class="leg ${cls}" style="transform-origin:${x + 6.5}px 100px">
-      <path d="M${x} 98 L${x} 140 Q${x} 146 ${x + 6.5} 146 Q${x + 13} 146 ${x + 13} 140 L${x + 13} 98 Z" fill="${C.body}" stroke="${C.line}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <path d="M${x} 136 L${x + 13} 136 L${x + 13} 140 Q${x + 13} 146 ${x + 6.5} 146 Q${x} 146 ${x} 140 Z" fill="${hoof}" stroke="${C.line}" stroke-width="${sw}" stroke-linejoin="round"/>
+    <g class="leg ${cls}" style="transform-origin:${x + 8}px 106px">
+      <path d="M${x} 104 L${x} 136 Q${x} 144 ${x + 8} 144 Q${x + 16} 144 ${x + 16} 136 L${x + 16} 104 Z" fill="${C.body}" stroke="${C.line}" stroke-width="${sw}" stroke-linejoin="round"/>
+      <path d="M${x} 133 L${x + 16} 133 L${x + 16} 136 Q${x + 16} 144 ${x + 8} 144 Q${x} 144 ${x} 136 Z" fill="${hoof}" stroke="${C.line}" stroke-width="${sw}" stroke-linejoin="round"/>
     </g>`;
   const eye = v === 'sleep'
     ? `<path d="M174 37 Q178 41 183 37" fill="none" stroke="${C.line}" stroke-width="3" stroke-linecap="round"/>`
@@ -76,8 +76,8 @@ function unicornSVG(opts) {
    <g class="bob">
     <path class="tail" d="M64 80 C48 68 34 74 28 90 C38 86 46 92 40 106 C54 102 60 94 64 88 Z" fill="${C.pink}" stroke="${C.line}" stroke-width="${sw}" stroke-linejoin="round"/>
     <path d="M58 84 C48 82 42 88 40 96" fill="none" stroke="${C.lav}" stroke-width="3" stroke-linecap="round"/>
-    ${leg(68, 'lb2', C.lav)}${leg(124, 'lf2', C.lav)}
-    ${leg(84, 'lb1', C.pink)}${leg(140, 'lf1', C.pink)}
+    ${leg(66, 'lb2', C.lav)}${leg(124, 'lf2', C.lav)}
+    ${leg(86, 'lb1', C.pink)}${leg(138, 'lf1', C.pink)}
     <path d="M160 26 L163 8 L172 22 Z" fill="${C.body}" stroke="${C.line}" stroke-width="${sw}" stroke-linejoin="round"/>
     <path d="M164 22 L166 14 L169 21 Z" fill="${C.pinkLight}"/>
     <path d="M167 24 Q181 6 196 -6 Q190 12 187 29 Z" fill="${C.butter}" stroke="${C.line}" stroke-width="${sw * 0.85}" stroke-linejoin="round"/>
@@ -88,7 +88,7 @@ function unicornSVG(opts) {
     <path d="M141 40 C138 46 138 52 134 58" fill="none" stroke="${C.lav}" stroke-width="3" stroke-linecap="round"/>
     <path d="M158 22 C164 14 174 16 177 23 C171 23 167 27 164 32 Z" fill="${C.lav}" stroke="${C.line}" stroke-width="3" stroke-linejoin="round"/>
     ${eye}
-    <ellipse cx="185" cy="46" rx="5" ry="3.2" fill="${C.blush}" opacity=".75"/>
+    <ellipse cx="184" cy="46" rx="6" ry="4" fill="${C.blush}" opacity=".75"/>
     <circle cx="194" cy="47" r="1.6" fill="${C.line}"/>
     ${extra}
    </g>
@@ -113,4 +113,96 @@ function iconSVG(size) {
 </svg>`;
 }
 
-if (typeof module !== 'undefined') module.exports = { unicornSVG, iconSVG, starPath };
+
+
+// ===== 手繪小圖示（取代 emoji）：深咖啡線條＋平塗色塊 =====
+const L = '#4A2A1F', Y = '#F6D86B', P = '#F4A6C8', V = '#B9A3E8', M = '#BFE6E8', G = '#3FA37A', R = '#E8502E', W = '#FFFDF8';
+const ST = (cx, cy, r, f) => `<path d="${starPath(cx, cy, r)}" fill="${f || Y}"/>`;
+const ICONS = {
+  uni: `<path d="M12 40 Q6 22 20 14 Q34 8 40 20 Q46 34 34 40 Z" fill="${W}"/><path d="M26 12 L34 1 L33 15 Z" fill="${Y}"/><path d="M20 14 Q10 18 12 30 Q8 36 12 40 Q16 28 22 22 Z" fill="${V}"/><circle cx="31" cy="25" r="2.2" fill="${L}" stroke="none"/><circle cx="36" cy="31" r="3" fill="${P}" stroke="none"/>`,
+  cal: `<rect x="6" y="10" width="36" height="32" rx="6" fill="${M}"/><path d="M6 19 H42 M15 5 V14 M33 5 V14" fill="none"/>${ST(24, 31, 7)}`,
+  onsen: `<path d="M4 28 H44 Q44 44 24 44 Q4 44 4 28 Z" fill="${P}"/><path d="M14 22 Q10 16 14 11 Q18 6 14 2 M24 22 Q20 16 24 11 Q28 6 24 2 M34 22 Q30 16 34 11 Q38 6 34 2" fill="none"/>`,
+  castle: `<path d="M8 44 V20 H4 V12 H10 V16 H14 V12 H20 V20 H28 V12 H34 V16 H38 V12 H44 V20 H40 V44 Z" fill="${V}"/><path d="M20 44 V34 Q24 28 28 34 V44" fill="${Y}"/><path d="M24 20 V4 L34 8 L24 11" fill="${P}"/>`,
+  mtn: `<path d="M2 42 L18 14 L26 26 L32 18 L46 42 Z" fill="${G}"/><path d="M13 23 L18 14 L23 22 L20 20 L17 24 Z" fill="${W}"/>${ST(38, 9, 5)}`,
+  star: ST(24, 25, 20), star0: ST(24, 25, 20, W),
+  spark: `<path d="M24 3 Q26 20 44 24 Q26 28 24 45 Q22 28 4 24 Q22 20 24 3 Z" fill="${Y}"/>`,
+  pencil: `<path d="M8 40 L10 30 L34 6 L42 14 L18 38 Z" fill="${Y}"/><path d="M28 12 L36 20" fill="none"/><path d="M8 40 L10 30 L18 38 Z" fill="${P}"/>`,
+  note: `<rect x="9" y="5" width="30" height="38" rx="5" fill="${W}"/><path d="M16 16 H32 M16 24 H32 M16 32 H26" fill="none"/>`,
+  check: `<circle cx="24" cy="24" r="19" fill="${G}"/><path d="M14 24 L21 31 L34 17" fill="none" stroke="${W}" stroke-width="5"/>`,
+  wrench: `<circle cx="24" cy="24" r="19" fill="${Y}"/><path d="M14 30 H34 M14 18 H34" fill="none"/><circle cx="20" cy="18" r="4" fill="${W}"/><circle cx="29" cy="30" r="4" fill="${W}"/>`,
+  zzz: `<path d="M30 6 Q14 10 14 26 Q14 42 32 42 Q42 40 44 32 Q26 36 24 22 Q22 12 30 6 Z" fill="${V}"/><path d="M34 12 H42 L34 20 H42" fill="none" stroke-width="2.6"/>`,
+  moon: `<path d="M30 4 Q10 8 10 26 Q10 44 30 44 Q40 42 44 34 Q24 36 22 22 Q20 10 30 4 Z" fill="${Y}"/>`,
+  medal: `<path d="M14 2 L22 20 M34 2 L26 20" fill="none" stroke="${R}" stroke-width="5"/><circle cx="24" cy="30" r="14" fill="${Y}"/>${ST(24, 30, 7, W)}`,
+  bell: `<path d="M10 36 Q12 32 12 22 Q12 10 24 10 Q36 10 36 22 Q36 32 38 36 Z" fill="${Y}"/><circle cx="24" cy="41" r="4" fill="${P}"/><path d="M24 4 V10" fill="none"/>`,
+  save: `<path d="M6 8 Q6 6 8 6 H36 L42 12 V40 Q42 42 40 42 H8 Q6 42 6 40 Z" fill="${M}"/><rect x="14" y="6" width="18" height="11" fill="${W}"/><rect x="13" y="26" width="22" height="16" fill="${W}"/>`,
+  trash: `<path d="M10 14 H38 L35 43 H13 Z" fill="${P}"/><path d="M6 13 H42 M18 13 V7 H30 V13 M20 21 V36 M28 21 V36" fill="none"/>`,
+  share: `<path d="M10 20 V42 H38 V20" fill="${M}"/><path d="M24 30 V4 M15 12 L24 3 L33 12" fill="none"/>`,
+  clip: `<rect x="9" y="8" width="30" height="36" rx="5" fill="${W}"/><rect x="17" y="4" width="14" height="8" rx="3" fill="${V}"/><path d="M16 22 H32 M16 30 H28" fill="none"/>`,
+  chart: `<rect x="6" y="26" width="9" height="16" fill="${P}"/><rect x="20" y="14" width="9" height="28" fill="${V}"/><rect x="34" y="6" width="9" height="36" fill="${Y}"/><path d="M3 43 H46" fill="none"/>`,
+  target: `<circle cx="24" cy="24" r="20" fill="${R}"/><circle cx="24" cy="24" r="13" fill="${W}"/><circle cx="24" cy="24" r="6" fill="${R}"/>`,
+  film: `<rect x="4" y="9" width="40" height="30" rx="7" fill="${V}"/><path d="M19 17 L32 24 L19 31 Z" fill="${W}"/>`,
+  fire: `<path d="M24 4 V16 M24 32 V44 M4 24 H16 M32 24 H44 M10 10 L18 18 M30 30 L38 38 M38 10 L30 18 M18 30 L10 38" fill="none" stroke="${R}" stroke-width="4"/>${ST(24, 24, 7)}`,
+  honey: `<path d="M12 16 H36 Q42 26 38 40 Q36 44 30 44 H18 Q12 44 10 40 Q6 26 12 16 Z" fill="${Y}"/><rect x="14" y="8" width="20" height="8" rx="2" fill="${P}"/>`,
+  candy: `<circle cx="24" cy="24" r="11" fill="${P}"/><path d="M13 24 L3 16 V32 Z M35 24 L45 16 V32 Z" fill="${V}"/><path d="M18 18 Q24 24 30 30" fill="none" stroke="${W}" stroke-width="3"/>`,
+  drop: `<path d="M24 4 Q38 22 38 30 Q38 44 24 44 Q10 44 10 30 Q10 22 24 4 Z" fill="${M}"/><path d="M17 30 Q17 36 22 38" fill="none" stroke="${W}" stroke-width="3"/>`,
+  bulb: `<path d="M14 24 Q10 6 24 5 Q38 6 34 24 Q30 30 30 34 H18 Q18 30 14 24 Z" fill="${Y}"/><path d="M18 39 H30 M20 44 H28" fill="none"/>`,
+  heart: `<path d="M24 42 Q4 28 6 16 Q8 6 17 6 Q22 6 24 12 Q26 6 31 6 Q40 6 42 16 Q44 28 24 42 Z" fill="${P}"/>`,
+  dice: `<rect x="6" y="6" width="36" height="36" rx="8" fill="${W}"/><circle cx="16" cy="16" r="3" fill="${L}"/><circle cx="24" cy="24" r="3" fill="${L}"/><circle cx="32" cy="32" r="3" fill="${L}"/>`,
+  stop: `<circle cx="24" cy="24" r="19" fill="${R}"/><path d="M14 24 H34" fill="none" stroke="${W}" stroke-width="5"/>`,
+  warn: `<path d="M24 4 L45 42 H3 Z" fill="${Y}"/><path d="M24 17 V29" fill="none"/><circle cx="24" cy="35" r="2" fill="${L}"/>`,
+  gear: `<path d="M24 3 L28 10 L36 8 L36 16 L44 20 L38 26 L42 34 L34 35 L32 43 L24 39 L16 43 L14 35 L6 34 L10 26 L4 20 L12 16 L12 8 L20 10 Z" fill="${V}"/><circle cx="24" cy="24" r="7" fill="${W}"/>`,
+  cloud: `<path d="M12 38 Q2 38 3 29 Q4 21 13 22 Q14 10 26 10 Q37 10 38 22 Q46 22 45 30 Q44 38 36 38 Z" fill="${M}"/>`,
+  sleep: `<circle cx="24" cy="24" r="19" fill="${Y}"/><path d="M14 22 Q17 25 20 22 M28 22 Q31 25 34 22 M20 32 Q24 34 28 32" fill="none"/>`,
+  smile: `<circle cx="24" cy="24" r="19" fill="${Y}"/><circle cx="17" cy="21" r="2.4" fill="${L}"/><circle cx="31" cy="21" r="2.4" fill="${L}"/><path d="M16 29 Q24 36 32 29" fill="none"/>`,
+  yawn: `<circle cx="24" cy="24" r="19" fill="${V}"/><path d="M14 20 H20 M28 20 H34" fill="none"/><ellipse cx="24" cy="32" rx="5" ry="4" fill="${L}"/>`,
+  watch: `<rect x="16" y="2" width="16" height="44" rx="5" fill="${V}"/><circle cx="24" cy="24" r="12" fill="${W}"/><path d="M24 17 V24 L29 27" fill="none"/>`,
+  rainbow: `<path d="M4 38 Q4 12 24 12 Q44 12 44 38" fill="none" stroke="${R}" stroke-width="5"/><path d="M11 38 Q11 19 24 19 Q37 19 37 38" fill="none" stroke="${Y}" stroke-width="5"/><path d="M18 38 Q18 26 24 26 Q30 26 30 38" fill="none" stroke="${M}" stroke-width="5"/><path d="M2 40 H46" fill="none"/>`,
+  bolt: `<path d="M28 3 L10 27 H22 L18 45 L38 19 H26 Z" fill="${Y}"/>`,
+  flame: `<path d="M24 45 Q8 43 9 29 Q10 18 20 10 Q20 20 26 22 Q26 10 32 4 Q40 18 39 30 Q38 43 24 45 Z" fill="${R}"/><path d="M24 44 Q17 42 18 35 Q19 29 24 26 Q30 31 30 36 Q30 42 24 44 Z" fill="${Y}"/>`,
+  leaf: `<path d="M8 40 Q6 12 40 6 Q44 36 14 40 Z" fill="${G}"/><path d="M8 40 Q20 26 32 16" fill="none"/>`,
+  bandage: `<rect x="3" y="16" width="42" height="16" rx="8" fill="${P}" transform="rotate(-30 24 24)"/><rect x="16" y="17" width="16" height="14" fill="${W}" transform="rotate(-30 24 24)"/>`,
+  bow: `<path d="M24 24 L6 12 V36 Z M24 24 L42 12 V36 Z" fill="${P}"/><circle cx="24" cy="24" r="5" fill="${R}"/>`,
+  bubble: `<circle cx="18" cy="28" r="12" fill="${M}"/><circle cx="34" cy="14" r="8" fill="${P}"/><circle cx="38" cy="36" r="5" fill="${W}"/>`,
+};
+const EMOJI_ICON = {
+  '🦄': 'uni', '📅': 'cal', '🌸': 'onsen', '🏰': 'castle', '⭐': 'star', '🌟': 'star', '☆': 'star0', '✨': 'spark', '✏': 'pencil',
+  '📝': 'note', '✅': 'check', '🔧': 'wrench', '💤': 'zzz', '🌙': 'moon', '⛰': 'mtn', '🏅': 'medal', '🔔': 'bell', '💾': 'save',
+  '🗑': 'trash', '📤': 'share', '📋': 'clip', '📊': 'chart', '🎯': 'target', '🎬': 'film', '🎆': 'fire', '🍯': 'honey', '🍬': 'candy',
+  '💧': 'drop', '💡': 'bulb', '💜': 'heart', '💗': 'heart', '♥': 'heart', '🎲': 'dice', '⛔': 'stop', '⚠': 'warn', '⚙': 'gear',
+  '☁': 'cloud', '😴': 'sleep', '🙂': 'smile', '🥱': 'yawn', '⌚': 'watch', '🫧': 'bubble', '🌈': 'rainbow', '⚡': 'bolt', '🔥': 'flame', '🍃': 'leaf', '🩹': 'bandage', '🎀': 'bow', '🧾': 'note',
+};
+function ic(name, cls) {
+  const b = ICONS[name]; if (!b) return '';
+  return `<svg class="ic ${cls || ''}" viewBox="0 0 48 48" aria-hidden="true"><g stroke="${L}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">${b}</g></svg>`;
+}
+const EMOJI_RE = new RegExp('(' + Object.keys(EMOJI_ICON).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')[\\uFE0E\\uFE0F]?', 'gu');
+// 把畫面上的 emoji 全換成手繪圖示
+function ICO(html) { return String(html).replace(/⚙︎/g, '⚙').replace(EMOJI_RE, (m, e) => ic(EMOJI_ICON[e])); }
+
+// ===== 場景插圖：城堡 / 泡溫泉 / 爬山 =====
+function scene(kind) {
+  const dots = (c) => `<pattern id="sd${kind}" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.5" fill="${c}"/></pattern>`;
+  const u = (v, x, y, s) => `<g stroke="none" transform="translate(${x} ${y}) scale(${s})">${unicornSVG({ variant: v, size: 220, trail: false }).replace(/<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '')}</g>`;
+  let bg, body;
+  if (kind === 'castle') {
+    bg = '#E9C6E0'; body = `<path d="M0 118 Q80 104 160 116 T340 112 V140 H0 Z" fill="${G}"/>
+      <g transform="translate(206 20)"><path d="M10 100 V44 H2 V28 H14 V36 H22 V28 H34 V44 H54 V28 H66 V36 H74 V28 H86 V44 H78 V100 Z" fill="${W}"/><path d="M34 100 V78 Q44 64 54 78 V100" fill="${Y}"/><path d="M44 28 V2 L62 9 L44 15" fill="${P}"/><path d="M14 28 L8 14 L20 14 Z M72 28 L66 14 L78 14 Z" fill="${V}"/>${ST(22, 60, 6)}${ST(66, 60, 6)}</g>
+      ${u('run', 24, 40, 0.5)}${ST(150, 26, 8)}${ST(180, 60, 5, W)}${ST(20, 24, 6, W)}`;
+  } else if (kind === 'onsen') {
+    bg = '#BFE6E8'; body = `<path d="M150 18 Q142 10 150 2 M170 22 Q162 12 170 4 M190 18 Q182 10 190 2" fill="none"/>
+      ${u('sleep', 104, 26, 0.55)}
+      <path d="M40 78 Q60 66 100 70 Q170 62 250 70 Q300 68 310 80 Q320 124 170 126 Q30 126 40 78 Z" fill="${P}"/>
+      <path d="M70 92 Q120 84 170 92 T270 92" fill="none" stroke="${W}" stroke-width="3"/>
+      <circle cx="30" cy="104" r="12" fill="#B8B2A8"/><circle cx="318" cy="100" r="14" fill="#B8B2A8"/><circle cx="300" cy="120" r="9" fill="#B8B2A8"/>${ST(40, 24, 7)}${ST(300, 30, 6, W)}`;
+  } else {
+    bg = '#F6D86B'; body = `<path d="M0 130 L90 38 L140 86 L190 30 L300 130 Z" fill="${G}"/><path d="M76 52 L90 38 L104 52 L96 48 L90 56 L84 48 Z M176 44 L190 30 L204 44 L196 40 L190 48 L184 40 Z" fill="${W}"/>
+      <path d="M190 30 V8 L206 13 L190 18" fill="${R}"/>
+      <path d="M30 130 Q120 100 150 112 Q200 120 260 96" fill="none" stroke="${W}" stroke-width="3" stroke-dasharray="4 8"/>
+      ${u('hike', 196, 58, 0.36)}${ST(300, 24, 7, W)}${ST(30, 30, 6)}`;
+  }
+  return `<svg class="scene" viewBox="0 0 340 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>${dots('rgba(74,42,31,.18)')}</defs>
+    <rect width="340" height="140" fill="${bg}"/><rect width="340" height="140" fill="url(#sd${kind})"/>
+    <g stroke="${L}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${body}</g></svg>`;
+}
+
+if (typeof module !== 'undefined') module.exports = { unicornSVG, iconSVG, starPath, ic, ICO, scene };
