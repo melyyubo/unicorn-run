@@ -360,3 +360,41 @@ details.zone .zbody { padding: 0 16px 14px; }
 .pick-list.big button { padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; box-shadow: 2px 2px 0 var(--lav2); }
 .pick-list.big b { font-size: 16px; }
 .pick-list.big small { color: var(--muted); font-size: 12px; }
+
+/* ===== v1.2 手繪色塊風：平塗色塊＋網點＋深咖啡線條，不用漸層與 emoji ===== */
+:root {
+  --bg: #FFF7EC; --line: #4A2A1F; --text: #4A2A1F; --muted: #8A6A5C;
+  --lav: #E9C6E0; --lav2: #4A2A1F; --violet: #C0507E; --violet-d: #B0412A;
+  --pink: #F4A6C8; --pink2: #4A2A1F; --butter: #F6D86B; --butter2: #4A2A1F;
+  --mint: #BFE6E8; --green: #3FA37A; --tomato: #E8502E;
+  --dots: radial-gradient(rgba(74,42,31,.16) 1.4px, transparent 1.6px) 0 0 / 10px 10px;
+}
+body { background: var(--bg); }
+.top { background: var(--lav); border-bottom: 3px solid var(--line); }
+.top::before { content: ''; position: absolute; inset: 0; background: var(--dots); pointer-events: none; }
+.top > * { position: relative; }
+.card, details.zone { border: 3px solid var(--line); box-shadow: none; border-radius: 20px; }
+.card.pinkish { background: var(--lav); }
+.card.butterish { background: var(--butter); }
+.card.pinkish, .card.butterish { background-image: var(--dots); background-color: var(--lav); }
+.card.butterish { background-color: var(--butter); }
+.card.pinkish .card, .card.butterish .card, .card.pinkish .move, .card.butterish .move { background: #FFFDF8; }
+.coach { background: var(--mint); background-image: var(--dots); }
+.btn, .btn.small, .big-choice, .icon-btn, .stat, .tabbar button.on, .swatches button.on, .pick-list.big button { box-shadow: none; }
+.btn { border-width: 3px; }
+.btn.primary { background: var(--tomato); color: #FFF7EC; border-color: var(--line); }
+.btn.pink { background: var(--pink); }
+.btn:active, .icon-btn:active, .big-choice:active { transform: translate(1px, 2px); box-shadow: none; }
+.big-choice.on { background: var(--mint); box-shadow: none; }
+.bar.one i.low, .bar.one i.ok, .bar.one i.over { background: var(--tomato); }
+.loading.splash { background: var(--lav); background-image: var(--dots); }
+.share-preview.checker { background: #9C8FB0; }
+.tabbar { background: #FFF7EC; border-top: 3px solid var(--line); }
+.tabbar button.on { background: var(--butter); }
+.ic { width: 1.25em; height: 1.25em; vertical-align: -0.28em; display: inline-block; flex: none; }
+.tabbar .ti .ic { width: 28px; height: 28px; }
+.banner .b-emoji .ic, .big-choice .e .ic { width: 30px; height: 30px; }
+.icon-btn .ic { width: 22px; height: 22px; }
+.sparkle-burst .ic { width: 26px; height: 26px; }
+.scene-card { border: 3px solid var(--line); border-radius: 20px; overflow: hidden; margin: 14px 0 4px; line-height: 0; }
+.scene { width: 100%; height: auto; aspect-ratio: 340 / 140; display: block; }
