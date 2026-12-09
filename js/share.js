@@ -237,7 +237,7 @@ const Share = (() => {
     } else if (style === 'crayon') {
       const rays = ['#F6D86B', '#9ED6A8', '#BFE6E8', '#F4A6C8'];
       ctx.lineWidth = Math.max(2, s * 0.03);
-      for (let i = 0; i < 18; i++) { const a = (Math.PI * 2 * i) / 18; ctx.strokeStyle = rays[i % 4]; ctx.beginPath(); ctx.moveTo(Math.cos(a) * s * 0.62, Math.sin(a) * s * 0.58); ctx.lineTo(Math.cos(a) * s * 0.8, Math.sin(a) * s * 0.76); ctx.stroke(); }
+      if (withText !== true) for (let i = 0; i < 18; i++) { const a = (Math.PI * 2 * i) / 18; ctx.strokeStyle = rays[i % 4]; ctx.beginPath(); ctx.moveTo(Math.cos(a) * s * 0.62, Math.sin(a) * s * 0.58); ctx.lineTo(Math.cos(a) * s * 0.8, Math.sin(a) * s * 0.76); ctx.stroke(); }
       hp(ctx, 0, 0, s); ctx.fillStyle = c; ctx.fill();
       ctx.save(); hp(ctx, 0, 0, s); ctx.clip(); ctx.strokeStyle = shade(c, 0.8); ctx.lineWidth = Math.max(1.5, s * 0.018);
       ctx.beginPath(); for (let i = -14; i < 14; i++) { ctx.moveTo(i * s * 0.05, -s * 0.6); ctx.lineTo(i * s * 0.05 + s * 0.25, s * 0.6); } ctx.stroke(); ctx.restore();
@@ -383,7 +383,8 @@ const Share = (() => {
     if (hasRow) {
       if (hrOn) {
         const hSize = rowH;
-        fh(c, rowY, hSize, null, 0, true);
+        const solo = mascot === 'none' && !n && !bubbleH;
+        fh(c, rowY, hSize, null, 0, solo ? 'solo' : true);
         const lum = (h => { const v = parseInt(h.slice(1), 16); return ((v >> 16) * 0.3 + ((v >> 8) & 255) * 0.59 + (v & 255) * 0.11) / 255; })(th.heart);
         const numC = hs === 'button' ? (lum < 0.45 ? '#FFFFFF' : th.line === '#FFFFFF' ? INK0 : th.line) : hs === 'lace' ? (th.line === '#FFFFFF' ? INK0 : th.line) : '#FFFFFF';
         const ny = hs === 'cat' ? rowY + hSize * 0.3 : rowY + hSize * (hs === 'button' ? 0.02 : 0.05);
@@ -392,7 +393,8 @@ const Share = (() => {
         txt(ctx, String(o.hr), c, ny, ns, F.css, 'center', numC, F.w);
         if (hs !== 'cat' && hs !== 'button') spaced(ctx, 'BPM', c, ny + hSize * 0.1, Math.round(hSize * 0.06), F.css, 800, numC, 'center', 4);
         if (mascot !== 'none') { let ss = Math.min(240, 210 * k); const room = c - 36 - hSize / 2, need = (fc[0] || fc[1] ? 0.78 : 0.56) + 0.62; if (ss * need > room) ss = room / need; const dx = hSize / 2 + ss * (fc[0] || fc[1] ? 0.78 : 0.56); sheepAt.push([c - dx, rowY + 30 * k, ss, false], [c + dx, rowY + 30 * k, ss, true]); }
-        avoid.push({ x: c - hSize / 2, y: rowY - hSize / 2, w: hSize, h: hSize });
+        const padH = hSize * (hs === 'crayon' && solo ? 0.36 : 0.12);
+        avoid.push({ x: c - hSize / 2 - padH, y: rowY - hSize / 2 - padH, w: hSize + padH * 2, h: hSize + padH * 2 });
       } else {
         const big = (fc[0] ? 280 : 260) * k, sm = (fc[1] || fc[2] ? 170 : 160) * k;
         const ext = fc[0] ? 0.86 : 0.62, cx0 = c - big * (ext - 0.5) / 2;
@@ -437,13 +439,17 @@ const Share = (() => {
       avoid.push({ x: 0, y: statsTop - 10, w: W, h: statsH + 20 });
     }
     const midTop = top0, midBot = bot0;
+    // 主角範圍：小愛心只圍繞主角，不散滿整張
+    const heroTop = hasRoute ? routeTop : hasRow ? rowY - rowH / 2 - bubbleH : statsTop;
+    const heroBot = hasRoute ? routeTop + routeH : hasRow ? rowY + rowH / 2 : statsTop + statsH;
 
     // 小愛心：左右鏡射成對
     const near = (x, y, r) => pts.some(([px, py]) => (px - x) ** 2 + (py - y) ** 2 < r * r);
-    const base = { s: 26, m: 44, l: 72 }[o.heartSize] || 44, pairs = { s: 5, m: 4, l: 2 }[o.heartSize] || 4;
+    const base = { s: 26, m: 40, l: 64 }[o.heartSize] || 40, pairs = { s: 4, m: 3, l: 2 }[o.heartSize] || 3;
+    const yA = Math.max(midTop, heroTop - 40), yB = Math.min(midBot, heroBot + 40);
     let placed = 0;
-    for (let t = 0; t < 800 && placed < pairs; t++) {
-      const sz = base * (0.75 + R() * 0.6), x = 40 + R() * (c - 120), y = midTop + R() * (midBot - midTop);
+    for (let t = 0; t < 900 && placed < pairs; t++) {
+      const sz = base * (0.8 + R() * 0.5), x = pad + R() * (c - pad - 100), y = yA + R() * (yB - yA);
       const box = { x: x - sz * 0.8, y: y - sz * 0.8, w: sz * 1.6, h: sz * 1.6 }, mbox = Object.assign({}, box, { x: W - x - sz * 0.8 });
       if (avoid.some(b => hit(box, b) || hit(mbox, b)) || near(x, y, sz + 30) || near(W - x, y, sz + 30)) continue;
       const col = placed % 3 === 2 ? th.hearts[placed % th.hearts.length] : null, rot = (R() - 0.5) * 0.5;
