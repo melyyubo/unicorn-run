@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '2.3';
+const APP_VERSION = '2.4';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -453,7 +453,7 @@ const App = {
     zones.forEach((z, zi) => {
       const r = ZONE_ROUTINES[z];
       h += `<h3>${r.emoji} ${r.name} <span class="muted">・${esc(r.when)}</span></h3>`;
-      h += r.items.map(it => `<div class="move row" style="justify-content:space-between"><span>${esc(it.n.replace(/\s*\(.*\)$/, ''))}</span><span class="chip white">${esc(it.reps)}</span></div>`).join('');
+      h += `<ol class="tmoves">` + r.items.map((it, i) => `<li><b class="tm-n">${i + 1}</b><span class="tm-txt"><span class="tm-name">${esc(it.n.replace(/\s*\(.*\)$/, ''))}</span><span class="tm-reps">${esc(it.reps)}</span></span></li>`).join('') + `</ol>`;
       const v = this.pickVideo(z, d, zi * 3);
       if (v) h += `<div style="margin-top:6px">${this.videoRow(v)}</div>`;
     });
