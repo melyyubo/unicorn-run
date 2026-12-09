@@ -1,6 +1,6 @@
 // 跑跑小咩 App 主程式
 'use strict';
-const APP_VERSION = '1.4';
+const APP_VERSION = '1.5';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -107,6 +107,7 @@ const App = {
   },
 
   go(tab) {
+    if (tab === 'pace') tab = 'plan';
     this.tab = tab;
     document.querySelectorAll('.tab-page').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tab));
     document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
@@ -119,7 +120,6 @@ const App = {
     if (this.tab === 'today') this.renderToday();
     if (this.tab === 'plan') this.renderPlan();
     if (this.tab === 'zone') this.renderZone();
-    if (this.tab === 'pace') this.renderPace();
   },
 
   /* ---------- Header ---------- */
@@ -552,10 +552,7 @@ const App = {
         <div class="bar one"><i class="goal" style="width:${(r.plan / maxKm * 100).toFixed(1)}%"></i><i class="${started ? cls : ''}" style="width:${(Math.min(r.act, maxKm) / maxKm * 100).toFixed(1)}%"></i></div>
         ${running ? `<div class="muted">${note}</div>` : ''}</div>`;
     }
-    h += `</div><div class="legend"><span style="--c:var(--lav)">計畫</span><span style="--c:var(--lav2)">實際跑的</span></div></div>`;
-
-    // 小結（週／月／年）
-    h += `<div class="card butterish"><h2>🧾 小結</h2><div class="seg-tabs">${[['week', '每週'], ['month', '每月'], ['year', '每年']].map(([k, l]) => `<button data-act="sum" data-m="${k}" class="${this.sumMode === k ? 'on' : ''}">${l}</button>`).join('')}</div>${this.summaryTable()}</div>`;
+    h += `</div><div class="legend"><span style="--c:var(--lav)">計畫</span><span style="--c:var(--tomato)">實際跑的</span></div></div>`;
 
     // 完賽總結
     const race = recs[RACE_DATE] && recs[RACE_DATE].race;
@@ -584,7 +581,7 @@ const App = {
     }
     h += `</div></div>`;
 
-    document.getElementById('tab-plan').innerHTML = ICO(h);
+    document.getElementById('tab-plan').innerHTML = ICO(h + this.paceHTML());
   },
 
   summaryTable() {
@@ -691,29 +688,29 @@ const App = {
   },
 
   /* ---------- 配速與補給 ---------- */
-  renderPace() {
+  paceHTML() { // 比賽日準備（併入課表頁，摺疊顯示）
     const gid = Store.pref('goal', 'sub400');
     const g = RACE_GOALS.find(x => x.id === gid) || RACE_GOALS[0];
     const pace = g.sec / 42.195;
     const startT = Store.pref('raceStart', '07:00');
     const [sh, sm] = startT.split(':').map(Number);
     const clock = sec => { const m = sh * 60 + sm + Math.round(sec / 60); return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
-    let h = `<div class="scene-card">${scene('castle')}</div><div class="card"><h2>🎯 全馬目標</h2><div class="goal-seg">${RACE_GOALS.map(x => `<button data-act="goal" data-g="${x.id}" class="${x.id === gid ? 'on' : ''}">${x.name}</button>`).join('')}</div>
+    let h = `<details class="card fold"><summary><h2>🎯 全馬目標</h2></summary><div class="goal-seg">${RACE_GOALS.map(x => `<button data-act="goal" data-g="${x.id}" class="${x.id === gid ? 'on' : ''}">${x.name}</button>`).join('')}</div>
       <div class="big-pace"><b>${fmtPace(pace)}</b><div class="muted">平均配速 / km（${g.name.replace('Sub ', '')} 完賽）</div></div>
       <table class="sum-table"><tr><th>距離</th><th>累計時間</th><th>預估時刻</th></tr>
       ${[5, 10, 15, 20, 21.0975, 25, 30, 35, 40, 42.195].map(k => `<tr><td>${k === 21.0975 ? '半馬' : k === 42.195 ? '終點' : k + ' km'}</td><td><b>${fmtTime(pace * k)}</b></td><td>${clock(pace * k)}</td></tr>`).join('')}
       </table><div class="field" style="margin-top:10px"><label>起跑時間</label><input type="time" data-pref="raceStart" value="${startT}"></div>
-      <p class="muted">策略：前 10K 比目標慢 5–10 秒，中段穩定在目標配速，30K 後還有力再加速。</p></div>`;
+      <p class="muted">策略：前 10K 比目標慢 5–10 秒，中段穩定在目標配速，30K 後還有力再加速。</p></details>`;
 
-    h += `<div class="card butterish"><h2>🍯 全馬補給時間表</h2><div class="tl">` +
+    h += `<details class="card fold butterish"><summary><h2>🍯 全馬補給時間表</h2></summary><div class="tl">` +
       RACE_FUEL.map(f => `<div class="pt"><b>${f.km ? f.km + ' km' : '起跑前'}</b>${f.km ? `<span class="muted">・約 ${fmtTime(pace * f.km)}（${clock(pace * f.km)}）</span>` : ''}<div>${esc(f.what)}</div></div>`).join('') +
-      `</div><p class="muted">每個水站都喝幾口，不要一次灌太多。12/31 的 27K 就是演練：用一樣的能量膠和時間點。</p></div>`;
+      `</div><p class="muted">每個水站都喝幾口，不要一次灌太多。12/31 的 27K 就是演練：用一樣的能量膠和時間點。</p></details>`;
 
-    h += `<div class="card pinkish"><h2>🎆 12/31 跨年 27K 分段</h2>` + PEAK_27K.map(s => `<div class="move"><b>${s.seg}　<span style="color:var(--violet-d)">${s.pace}</span></b><span class="chip white rep">${esc(s.hr)}</span><div>${esc(s.note)}</div><div class="muted">🍬 ${esc(s.gel)}　💧 ${esc(s.water)}</div></div>`).join('') + `</div>`;
+    h += `<details class="card fold pinkish"><summary><h2>🎆 12/31 跨年 27K 分段</h2></summary>` + PEAK_27K.map(s => `<div class="move"><b>${s.seg}　<span style="color:var(--violet-d)">${s.pace}</span></b><span class="chip white rep">${esc(s.hr)}</span><div>${esc(s.note)}</div><div class="muted">🍬 ${esc(s.gel)}　💧 ${esc(s.water)}</div></div>`).join('') + `</details>`;
 
-    h += `<div class="card"><h2>🌙 減量期重點（12/28 起）</h2>${TAPER_TIPS.slice(0, 7).map(t => `<div class="move">${esc(t)}</div>`).join('')}
-      <div class="move"><b>碳水超補（01/07–01/09）</b>每天每公斤體重 8–10g 碳水；白飯、麵、吐司、香蕉為主，少油少纖維。</div></div>`;
-    document.getElementById('tab-pace').innerHTML = ICO(h);
+    h += `<details class="card fold"><summary><h2>🌙 減量期重點（12/28 起）</h2></summary>${TAPER_TIPS.slice(0, 7).map(t => `<div class="move">${esc(t)}</div>`).join('')}
+      <div class="move"><b>碳水超補（01/07–01/09）</b>每天每公斤體重 8–10g 碳水；白飯、麵、吐司、香蕉為主，少油少纖維。</div></details>`;
+    return `<h3 class="sec-title">🏰 比賽日準備</h3>` + h;
   },
 
   /* ---------- 分享圖 ---------- */
@@ -725,11 +722,11 @@ const App = {
     const defShow = { route: true, dist: true, time: true, pace: true, hr: true, date: true, title: true };
     const o = {
       theme: Store.pref('shareTheme3', 'cocoa'), font: Store.pref('shareFont3', 'round'),
-      mascot: Store.pref('shareMascot', 'flock'), show: Object.assign({}, defShow, Store.pref('shareShow', {})), seed: 1,
+      mascot: Store.pref('shareMascot', 'flock'), heart: Store.pref('shareHeart', 'button'), heartSize: Store.pref('shareHeartSize', 'm'), show: Object.assign({}, defShow, Store.pref('shareShow', {})), seed: 1,
     };
     if (!Share.THEMES[o.theme]) o.theme = 'cocoa';
     if (!Share.FONTS[o.font]) o.font = 'round';
-    const PREF = { theme: 'shareTheme3', font: 'shareFont3', mascot: 'shareMascot' };
+    const PREF = { theme: 'shareTheme3', font: 'shareFont3', mascot: 'shareMascot', heart: 'shareHeart', heartSize: 'shareHeartSize' };
     const opt = (k, v, inner) => `<button data-act="sh" data-k="${k}" data-v="${v}" class="${o[k] === v ? 'on' : ''}">${inner}</button>`;
     const part = (k, n) => `<button data-act="sh-part" data-k="${k}" class="part ${o.show[k] && data[k] ? 'on' : ''} ${data[k] ? '' : 'nodata'}">${n}${data[k] ? '' : '<small>沒資料</small>'}</button>`;
     const cur = { canvas: null, blob: null, file: null };
@@ -742,6 +739,8 @@ const App = {
         opt('theme', k, `<i style="background:${t.ink};box-shadow:inset 0 0 0 7px ${t.route}"></i><span>${t.name}</span>`)).join('')}</div>
       <div class="lab">字體</div><div class="swatches fonts">${Object.entries(Share.FONTS).map(([k, f]) =>
         opt('font', k, `<b style="font-family:${f.css.replace(/"/g, "'")};font-weight:${f.w}">6'38"</b><span>${f.name}</span>`)).join('')}</div>
+      <div class="lab">愛心風格</div><div class="swatches hearts">${Object.entries(Share.HEARTS).map(([k, n]) => opt('heart', k, `<canvas class="hsw" data-h="${k}" width="76" height="76"></canvas><span>${n}</span>`)).join('')}</div>
+      <div class="lab">裝飾愛心大小</div><div class="seg-tabs">${Object.entries(Share.SIZES).map(([k, n]) => opt('heartSize', k, n)).join('')}</div>
       <div class="lab">小羊</div><div class="seg-tabs">${Object.entries(Share.MASCOTS).map(([k, n]) => opt('mascot', k, n)).join('')}<button data-act="sh-shuffle">🎲 換花色</button></div>`;
     const paint = () => {
       const off = document.createElement('canvas');
@@ -782,6 +781,7 @@ const App = {
         return true;
       }
     });
+    document.querySelectorAll('canvas.hsw').forEach(c => Share.drawHeart(c.getContext('2d'), 38, 40, 52, c.dataset.h));
     paint();
   },
 
