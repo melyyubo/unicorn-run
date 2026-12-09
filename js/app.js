@@ -1,6 +1,6 @@
 // 跑跑小咩 App 主程式
 'use strict';
-const APP_VERSION = '1.5';
+const APP_VERSION = '1.6';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -722,31 +722,36 @@ const App = {
     const defShow = { route: true, dist: true, time: true, pace: true, hr: true, date: true, title: true };
     const o = {
       theme: Store.pref('shareTheme3', 'cocoa'), font: Store.pref('shareFont3', 'round'),
-      mascot: Store.pref('shareMascot', 'flock'), heart: Store.pref('shareHeart', 'button'), heartSize: Store.pref('shareHeartSize', 'm'), show: Object.assign({}, defShow, Store.pref('shareShow', {})), seed: 1,
+      mascot: Store.pref('shareMascot', 'flock'), heart: Store.pref('shareHeart', 'button'), heartSize: Store.pref('shareHeartSize', 'm'), sticker: Store.pref('shareSticker', 'none'), show: Object.assign({}, defShow, Store.pref('shareShow', {})), seed: 1,
     };
     if (!Share.THEMES[o.theme]) o.theme = 'cocoa';
     if (!Share.FONTS[o.font]) o.font = 'round';
-    const PREF = { theme: 'shareTheme3', font: 'shareFont3', mascot: 'shareMascot', heart: 'shareHeart', heartSize: 'shareHeartSize' };
+    if (!Share.MASCOTS[o.mascot]) o.mascot = 'flock';
+    if (!Share.STICKERS[o.sticker]) o.sticker = 'none';
+    const PREF = { theme: 'shareTheme3', font: 'shareFont3', mascot: 'shareMascot', heart: 'shareHeart', heartSize: 'shareHeartSize', sticker: 'shareSticker' };
     const opt = (k, v, inner) => `<button data-act="sh" data-k="${k}" data-v="${v}" class="${o[k] === v ? 'on' : ''}">${inner}</button>`;
     const part = (k, n) => `<button data-act="sh-part" data-k="${k}" class="part ${o.show[k] && data[k] ? 'on' : ''} ${data[k] ? '' : 'nodata'}">${n}${data[k] ? '' : '<small>沒資料</small>'}</button>`;
-    const cur = { canvas: null, blob: null, file: null };
+    const cur = { canvas: null, blob: null, file: null, faces: [null, null, null] };
     const html = `<h2>分享成果圖<button class="icon-btn close" data-act="sheet-close" aria-label="關閉">✕</button></h2>
       <img class="share-preview checker" id="shareImg" alt="分享圖預覽">
       <p class="share-hint">長按圖片可「拷貝」或「加入照片」</p>
       <div class="row share-actions"><button class="btn primary" style="flex:1" data-act="share-go">📤 分享／存到照片</button><button class="btn" data-act="share-copy">📋 複製</button></div>
       <div class="lab">要放什麼（點一下開關）</div><div class="parts">${Object.entries(Share.PARTS).map(([k, n]) => part(k, n)).join('')}</div>
-      <div class="lab">配色</div><div class="swatches">${Object.entries(Share.THEMES).map(([k, t]) =>
-        opt('theme', k, `<i style="background:${t.ink};box-shadow:inset 0 0 0 7px ${t.route}"></i><span>${t.name}</span>`)).join('')}</div>
-      <div class="lab">字體</div><div class="swatches fonts">${Object.entries(Share.FONTS).map(([k, f]) =>
-        opt('font', k, `<b style="font-family:${f.css.replace(/"/g, "'")};font-weight:${f.w}">6'38"</b><span>${f.name}</span>`)).join('')}</div>
+      <div class="lab">小羊</div><div class="seg-tabs">${Object.entries(Share.MASCOTS).map(([k, n]) => opt('mascot', k, n)).join('')}<button data-act="sh-shuffle">🎲 換花色</button></div>
+      <div class="lab">📷 放上人臉（每隻羊都可以，點圈圈選照片）</div><div class="face-slots">${[0, 1, 2].map(i => `<div class="face-slot"><label><img id="faceImg${i}" alt="" hidden><span>＋</span><input type="file" accept="image/*" data-slot="${i}" hidden></label><small>${['羊 1', '羊 2', '羊 3'][i]}</small><button class="x" data-act="face-clear" data-slot="${i}" hidden aria-label="移除">✕</button></div>`).join('')}</div>
+      <p class="muted small-note">有心率時是兩隻羊（羊 1 左、羊 2 右）；沒有心率時三隻（羊 1 在中間）。</p>
+      <div class="lab">💬 對話框</div><div class="seg-tabs wrap">${Object.entries(Share.STICKERS).map(([k, t]) => opt('sticker', k, t.name)).join('')}</div>
       <div class="lab">愛心風格</div><div class="swatches hearts">${Object.entries(Share.HEARTS).map(([k, n]) => opt('heart', k, `<canvas class="hsw" data-h="${k}" width="76" height="76"></canvas><span>${n}</span>`)).join('')}</div>
       <div class="lab">裝飾愛心大小</div><div class="seg-tabs">${Object.entries(Share.SIZES).map(([k, n]) => opt('heartSize', k, n)).join('')}</div>
-      <div class="lab">小羊</div><div class="seg-tabs">${Object.entries(Share.MASCOTS).map(([k, n]) => opt('mascot', k, n)).join('')}<button data-act="sh-shuffle">🎲 換花色</button></div>`;
+      <div class="lab">配色</div><div class="swatches">${Object.entries(Share.THEMES).map(([k, t]) =>
+        opt('theme', k, `<i style="background:linear-gradient(135deg, ${t.route} 0 38%, ${t.heart} 38% 66%, ${t.wool[2]} 66%);${k === 'white' ? 'outline:3px solid #333;outline-offset:-3px;' : ''}"></i><span>${t.name}</span>`)).join('')}</div>
+      <div class="lab">字體</div><div class="swatches fonts">${Object.entries(Share.FONTS).map(([k, f]) =>
+        opt('font', k, `<b style="font-family:${f.css.replace(/"/g, "'")};font-weight:${f.w}">6'38"</b><span>${f.name}</span>`)).join('')}</div>`;
     const paint = () => {
       const off = document.createElement('canvas');
       Share.render(off, {
         ...o, points: pts, km: rec.km, pace: rec.paceSec ? fmtPace(rec.paceSec) : '', time, hr: rec.hr,
-        dateLabel: d, title: p.title, tType: p.t,
+        dateLabel: d, title: p.title, tType: p.t, faces: cur.faces,
       });
       cur.canvas = off; cur.blob = null; cur.file = null;
       const img = document.getElementById('shareImg');
@@ -764,6 +769,7 @@ const App = {
         if (!data[k]) { this.toast(k === 'route' ? '這天還沒有路線：匯入手錶檔或同步 COROS 後就有' : '這天的紀錄沒有這項資料'); return true; }
         o.show[k] = !o.show[k]; Store.setPref('shareShow', o.show); el.classList.toggle('on', o.show[k]); paint(); return true;
       }
+      if (act === 'face-clear') { setFace(+el.dataset.slot, null); return true; }
       if (act === 'sh-shuffle') { o.seed = (o.seed % 50) + 1; paint(); return true; }
       if (act === 'share-copy') { // 必須在點擊當下就呼叫，iPhone 才允許複製
         try {
@@ -782,6 +788,33 @@ const App = {
       }
     });
     document.querySelectorAll('canvas.hsw').forEach(c => Share.drawHeart(c.getContext('2d'), 38, 40, 52, c.dataset.h));
+    const saveFaces = () => { try { Store.setPref('shareFaces', cur.faces.map(im => im ? im.src : '')); } catch (e) { this.toast('照片太多存不下，這次還是可以用'); } };
+    const setFace = (slot, url, save = true) => {
+      const box = document.getElementById('faceImg' + slot), x = document.querySelector(`[data-act=face-clear][data-slot="${slot}"]`);
+      if (!url) { cur.faces[slot] = null; box.hidden = true; x.hidden = true; if (save) saveFaces(); paint(); return; }
+      const im = new Image();
+      im.onload = () => {
+        cur.faces[slot] = im; box.src = url; box.hidden = false; x.hidden = false; if (save) saveFaces();
+        if (o.mascot === 'none') { o.mascot = 'flock'; Store.setPref('shareMascot', 'flock'); document.querySelectorAll('[data-act=sh][data-k=mascot]').forEach(b => b.classList.toggle('on', b.dataset.v === 'flock')); }
+        paint();
+      };
+      im.src = url;
+    };
+    const old = Store.pref('shareFace', ''); // 舊版只有一張
+    const savedFaces = Store.pref('shareFaces', old ? [old, '', ''] : ['', '', '']);
+    savedFaces.forEach((u, i) => { if (u) setFace(i, u, false); });
+    document.querySelectorAll('.face-slot input').forEach(inp => inp.addEventListener('change', e => {
+      const f = e.target.files && e.target.files[0], slot = +inp.dataset.slot; if (!f) return;
+      const src = new Image(), u = URL.createObjectURL(f);
+      src.onload = () => { // 裁成正方形（偏上，臉通常在上半）縮到 360px
+        const side = Math.min(src.width, src.height), sx = (src.width - side) / 2, sy = Math.max(0, (src.height - side) * 0.3);
+        const cv = document.createElement('canvas'); cv.width = cv.height = 360;
+        cv.getContext('2d').drawImage(src, sx, sy, side, side, 0, 0, 360, 360);
+        URL.revokeObjectURL(u); setFace(slot, cv.toDataURL('image/jpeg', 0.85)); inp.value = '';
+        this.toast(`羊 ${slot + 1} 戴上臉了`);
+      };
+      src.src = u;
+    }));
     paint();
   },
 

@@ -126,13 +126,15 @@ const ICONS = {
   leaf: `<path d="M8 40 Q6 12 40 6 Q44 36 14 40 Z" fill="${G}"/><path d="M8 40 Q20 26 32 16" fill="none"/>`,
   bandage: `<rect x="3" y="16" width="42" height="16" rx="8" fill="${P}" transform="rotate(-30 24 24)"/><rect x="16" y="17" width="16" height="14" fill="${W}" transform="rotate(-30 24 24)"/>`,
   bow: `<path d="M24 24 L6 12 V36 Z M24 24 L42 12 V36 Z" fill="${P}"/><circle cx="24" cy="24" r="5" fill="${R}"/>`,
+  camera: `<rect x="5" y="14" width="38" height="26" rx="6" fill="${V}"/><rect x="15" y="8" width="14" height="8" rx="3" fill="${V}"/><circle cx="24" cy="27" r="8" fill="${W}"/><circle cx="24" cy="27" r="3.5" fill="${L}"/><circle cx="37" cy="20" r="2" fill="${Y}" stroke="none"/>`,
+  speech: `<path d="M8 10 H40 Q44 10 44 14 V30 Q44 34 40 34 H22 L13 42 L15 34 H8 Q4 34 4 30 V14 Q4 10 8 10 Z" fill="${W}"/><circle cx="16" cy="22" r="2.5" fill="${L}" stroke="none"/><circle cx="24" cy="22" r="2.5" fill="${L}" stroke="none"/><circle cx="32" cy="22" r="2.5" fill="${L}" stroke="none"/>`,
   bubble: `<circle cx="18" cy="28" r="12" fill="${M}"/><circle cx="34" cy="14" r="8" fill="${P}"/><circle cx="38" cy="36" r="5" fill="${W}"/>`,
 };
 const EMOJI_ICON = {
   '🦄': 'uni', '📅': 'cal', '🌸': 'onsen', '🏰': 'castle', '⭐': 'star', '🌟': 'star', '☆': 'star0', '✨': 'spark', '✏': 'pencil',
   '📝': 'note', '✅': 'check', '🔧': 'wrench', '💤': 'zzz', '🌙': 'moon', '⛰': 'mtn', '🏅': 'medal', '🔔': 'bell', '💾': 'save',
   '🗑': 'trash', '📤': 'share', '📋': 'clip', '📊': 'chart', '🎯': 'target', '🎬': 'film', '🎆': 'fire', '🍯': 'honey', '🍬': 'candy',
-  '💧': 'drop', '💡': 'bulb', '💜': 'heart', '💗': 'heart', '♥': 'heart', '🎲': 'dice', '⛔': 'stop', '⚠': 'warn', '⚙': 'gear',
+  '💧': 'drop', '💡': 'bulb', '💜': 'heart', '💗': 'heart', '♥': 'heart', '🎲': 'dice', '📷': 'camera', '📸': 'camera', '💬': 'speech', '⛔': 'stop', '⚠': 'warn', '⚙': 'gear',
   '☁': 'cloud', '😴': 'sleep', '🙂': 'smile', '🥱': 'yawn', '⌚': 'watch', '🫧': 'bubble', '🌈': 'rainbow', '⚡': 'bolt', '🔥': 'flame', '🍃': 'leaf', '🩹': 'bandage', '🎀': 'bow', '🧾': 'note',
 };
 function ic(name, cls) {

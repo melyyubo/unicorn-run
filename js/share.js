@@ -2,7 +2,8 @@
 'use strict';
 
 const Share = (() => {
-  const INK = '#4A2A1F', PAPER = '#FFF7EC';
+  const INK0 = '#4A2A1F', PAPER = '#FFF7EC';
+  let INK = INK0; // 隨配色改變的線條色
   const CJK = '"PingFang TC", "Noto Sans TC", -apple-system, sans-serif';
 
   // 數字字體（iPhone 內建，離線可用）；大小全部統一，只換字型
@@ -14,16 +15,21 @@ const Share = (() => {
   };
 
   // 配色：bg 中間底色、top 上方色塊、bottom 下方色塊、route 路線、wool 羊毛色
-  const THEMES = { // 文字色、次要文字、路線、路線外圈、愛心、羊毛
-    cocoa:  { name: '可可', ink: '#4A2A1F', soft: 'rgba(74,42,31,.62)', accent: '#E8502E', route: '#E8502E', halo: '#FFFFFF', hearts: ['#F4A6C8', '#E8502E', '#F6D86B'], wool: ['#FFFDF8', '#F4A6C8', '#F6D86B'] },
-    berry:  { name: '莓果', ink: '#8E2F5B', soft: 'rgba(142,47,91,.62)', accent: '#E8502E', route: '#F07AA8', halo: '#FFFFFF', hearts: ['#F4A6C8', '#F07AA8', '#FFFDF8'], wool: ['#FFFDF8', '#F4A6C8', '#E9C6E0'] },
-    mint:   { name: '薄荷', ink: '#1F6F67', soft: 'rgba(31,111,103,.62)', accent: '#E8502E', route: '#3FB8A0', halo: '#FFFFFF', hearts: ['#F4A6C8', '#3FB8A0', '#F6D86B'], wool: ['#FFFDF8', '#BFE6E8', '#F6D86B'] },
-    white:  { name: '白字', ink: '#FFFFFF', soft: 'rgba(255,255,255,.8)', accent: '#FFB3CC', route: '#F4A6C8', halo: 'rgba(74,42,31,.85)', hearts: ['#F4A6C8', '#FF8FB1', '#FFFDF8'], wool: ['#FFFDF8', '#F4A6C8', '#F6D86B'] },
+  const THEMES = { // 一個配色同時改：文字、路線、愛心、羊毛、線條
+    cocoa: { name: '可可', ink: '#4A2A1F', soft: '#4A2A1FA0', route: '#E8502E', halo: '#FFFFFF', heart: '#E8502E', hearts: ['#F4A6C8', '#E8502E', '#F6D86B'], wool: ['#FFFDF8', '#F4A6C8', '#F6D86B'], line: '#4A2A1F' },
+    berry: { name: '莓果', ink: '#7A1F4E', soft: '#7A1F4EA0', route: '#E0408A', halo: '#FFFFFF', heart: '#FF5C9A', hearts: ['#FFB3D1', '#E0408A', '#FFFFFF'], wool: ['#FFD6E8', '#F9A8C9', '#FFFDF8'], line: '#7A1F4E' },
+    ocean: { name: '海洋', ink: '#183A6E', soft: '#183A6EA0', route: '#2F7BE0', halo: '#FFFFFF', heart: '#FF6B6B', hearts: ['#9CC4FF', '#2F7BE0', '#FF6B6B'], wool: ['#D6E7FF', '#FFFDF8', '#9CC4FF'], line: '#183A6E' },
+    mint: { name: '薄荷', ink: '#1B5048', soft: '#1B5048A0', route: '#22A88A', halo: '#FFFFFF', heart: '#FF7A7A', hearts: ['#9EE3CF', '#22A88A', '#FFB0A8'], wool: ['#D8F3EA', '#FFFDF8', '#A8E0D0'], line: '#1B5048' },
+    lemon: { name: '檸檬', ink: '#4A3A0A', soft: '#4A3A0AA0', route: '#F2B705', halo: '#FFFFFF', heart: '#FF8A3D', hearts: ['#FFE066', '#FF8A3D', '#FFFFFF'], wool: ['#FFF3B0', '#FFFDF8', '#FFD966'], line: '#4A3A0A' },
+    lilac: { name: '薰衣草', ink: '#3B2668', soft: '#3B2668A0', route: '#8A63D2', halo: '#FFFFFF', heart: '#C45BE0', hearts: ['#D7C6FF', '#8A63D2', '#F4A6C8'], wool: ['#E6DCFF', '#FFFDF8', '#CDB8F5'], line: '#3B2668' },
+    forest: { name: '森林', ink: '#1F3A1C', soft: '#1F3A1CA0', route: '#4F9A3A', halo: '#FFFFFF', heart: '#E8502E', hearts: ['#B8DE9A', '#4F9A3A', '#F6D86B'], wool: ['#E3F0D0', '#FFFDF8', '#B8D99A'], line: '#1F3A1C' },
+    mono: { name: '黑白', ink: '#111111', soft: '#111111A0', route: '#111111', halo: '#FFFFFF', heart: '#111111', hearts: ['#111111', '#888888', '#FFFFFF'], wool: ['#FFFFFF', '#E2E2E2', '#C8C8C8'], line: '#111111' },
+    white: { name: '白字', ink: '#FFFFFF', soft: 'rgba(255,255,255,.85)', route: '#FFFFFF', halo: 'rgba(0,0,0,.28)', heart: '#FF6B9A', hearts: ['#FFFFFF', '#FF6B9A', '#FFD3E2'], wool: ['#FFFDF8', '#FFD3E2', '#FFF3B0'], line: '#4A2A1F' },
   };
 
   // 可以自由勾選的元素
   const PARTS = { route: '路線', dist: '距離', time: '時間', pace: '配速', hr: '心率', date: '日期', title: '課表類型' };
-  const MASCOTS = { flock: '一群羊', one: '一隻羊', none: '不要' };
+  const MASCOTS = { flock: '要', none: '不要' };
 
   function rand(seed) { let s = seed || 1; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
   const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -85,7 +91,7 @@ const Share = (() => {
   }
 
   // 羊咩咩：一團捲捲的毛＋深色臉＋小短腿，毛有條紋／格子／點點
-  function sheep(ctx, x, y, s, wool, pat, flip, R) {
+  function sheep(ctx, x, y, s, wool, pat, flip, R, face) {
     ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
     ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK;
     const lw = Math.max(3.5, s * 0.045);
@@ -105,6 +111,21 @@ const Share = (() => {
     if (pat === 3) for (let i = 0; i < 8; i++) { ctx.beginPath(); ctx.arc((R() - 0.5) * 0.7 * s, (R() - 0.5) * 0.4 * s, s * 0.06, 0, Math.PI); ctx.stroke(); }
     ctx.restore();
     ctx.lineWidth = lw;
+    if (face) { // 自拍頭套：照片臉＋羊毛帽＋耳朵
+      const hx = 0.46 * s, hy = -0.16 * s, r = 0.27 * s;
+      ctx.fillStyle = INK;
+      ctx.beginPath(); ctx.ellipse(hx - r * 1.05, hy - r * 0.1, r * 0.42, r * 0.18, 0.5, 0, 7); ctx.ellipse(hx + r * 1.05, hy - r * 0.1, r * 0.42, r * 0.18, -0.5, 0, 7); ctx.fill();
+      const ring = []; for (let i = 0; i < 11; i++) { const a = Math.PI * (0.92 + i * 0.116); ring.push([hx + Math.cos(a) * r * 1.02, hy + Math.sin(a) * r * 1.02, r * 0.3]); }
+      const hood = () => { ctx.beginPath(); ring.forEach(([px, py, rr]) => { ctx.moveTo(px + rr, py); ctx.arc(px, py, rr, 0, 7); }); ctx.moveTo(hx + r * 1.08, hy); ctx.arc(hx, hy, r * 1.08, 0, 7); };
+      hood(); ctx.lineWidth = lw * 2; ctx.stroke(); hood(); ctx.fillStyle = wool; ctx.fill();
+      ctx.save(); ctx.beginPath(); ctx.arc(hx, hy + r * 0.05, r * 0.9, 0, 7); ctx.clip();
+      if (flip) ctx.scale(-1, 1);
+      const fx = flip ? -hx : hx, d = r * 1.8;
+      ctx.drawImage(face, fx - d / 2, hy + r * 0.05 - d / 2, d, d); ctx.restore();
+      ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(hx, hy + r * 0.05, r * 0.9, 0, 7); ctx.stroke();
+      ctx.fillStyle = 'rgba(244,166,200,.75)'; ctx.beginPath(); ctx.arc(hx - r * 0.5, hy + r * 0.45, r * 0.13, 0, 7); ctx.arc(hx + r * 0.5, hy + r * 0.45, r * 0.13, 0, 7); ctx.fill();
+      ctx.restore(); return;
+    }
     ctx.fillStyle = INK;
     ctx.beginPath(); ctx.ellipse(0.43 * s, -0.12 * s, 0.11 * s, 0.05 * s, -0.5, 0, 7); ctx.fill();
     ctx.beginPath(); ctx.ellipse(0.42 * s, -0.02 * s, 0.13 * s, 0.16 * s, 0.25, 0, 7); ctx.fill();
@@ -162,6 +183,7 @@ const Share = (() => {
 
   // ===== 各種風格的愛心（全部手寫程式畫，不用圖片）=====
   const HEARTS = { button: '扣子', jelly: '果凍塑膠', paper: '剪紙', crayon: '蠟筆', lace: '蕾絲', cat: '貓咪', doodle: '手繪' };
+  const STICKERS = { none: { name: '不要', text: '' }, baa: { name: 'BAA!', text: 'BAA!' }, did: { name: 'I DID IT', text: 'I DID IT!' }, slow: { name: 'SLOW & HAPPY', text: 'SLOW & HAPPY' }, more: { name: 'ONE MORE KM?', text: 'ONE MORE KM?' } };
   const SIZES = { s: '小', m: '中', l: '大' };
   function hp(ctx, x, y, s, k) { // 參數式愛心，寬約 s
     const u = s / 34 * (k || 1);
@@ -195,7 +217,7 @@ const Share = (() => {
       ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(-s * 0.24, -s * 0.2, s * 0.09, s * 0.05, -0.7, 0, 7); ctx.fill();
     } else if (style === 'jelly') {
       const g = ctx.createLinearGradient(-s / 2, -s / 2, s / 2, s / 2);
-      g.addColorStop(0, '#FFD3E6'); g.addColorStop(0.45, c); g.addColorStop(1, '#B79CF0');
+      g.addColorStop(0, shade(c, 1.45)); g.addColorStop(0.45, c); g.addColorStop(1, shade(c, 0.7));
       hp(ctx, 0, 0, s); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = Math.max(2, s * 0.02); ctx.strokeStyle = 'rgba(74,42,31,.55)'; ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = s * 0.05;
       ctx.beginPath(); ctx.arc(-s * 0.18, -s * 0.12, s * 0.14, Math.PI * 1.05, Math.PI * 1.6); ctx.stroke();
@@ -233,7 +255,7 @@ const Share = (() => {
       ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-f * 0.42, f * 0.05, f * 0.1, 0, 7); ctx.arc(f * 0.42, f * 0.05, f * 0.1, 0, 7); ctx.fill();
       ctx.fillStyle = '#F4A6C8'; ctx.beginPath(); ctx.ellipse(-f * 0.6, f * 0.38, f * 0.15, f * 0.09, 0, 0, 7); ctx.ellipse(f * 0.6, f * 0.38, f * 0.15, f * 0.09, 0, 0, 7); ctx.fill();
     } else {
-      ctx.restore(); heart(ctx, x, y, s, c, 1, rot); return;
+      ctx.restore(); heart(ctx, x, y, s, c, withText ? 0 : 1, rot); return;
     }
     ctx.restore();
   }
@@ -256,10 +278,11 @@ const Share = (() => {
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, W, H);
     const th = THEMES[o.theme] || THEMES.cocoa, F = FONTS[o.font] || FONTS.round, show = o.show || {};
+    INK = th.line || INK0;
     const R = rand((o.seed || 1) * 97 + 11);
     const pad = 80, LABEL = 26, BIG = 100;
     const hs = HEARTS[o.heart] ? o.heart : 'button';
-    const HC = { button: '#F4A6C8', jelly: '#F07AA8', paper: '#E8502E', crayon: '#E8502E', lace: '#E8502E', cat: '#E8502E', doodle: '#F4A6C8' }[hs];
+    const HC = th.heart;
     const fh = (x, y, sz, col, rot, wt) => fancyHeart(ctx, x, y, sz, hs, col || HC, rot, R, wt);
 
     const stats = [
@@ -273,77 +296,71 @@ const Share = (() => {
     const date = show.date && o.dateLabel ? enDate(o.dateLabel) : '';
     const avoid = [];
 
-    // 上：課表名稱＋日期（英文）
-    let headB = 40;
+    // ===== 全部以中線對稱 =====
+    const c = W / 2;
+    // 上：課表名稱＋日期，置中，兩側對稱小愛心
+    let headB = 50;
     if (title || date) {
-      let y = 130;
+      let y = 128;
       if (title) {
-        const ts = fitSize(ctx, [title], F.css, F.w, 76, W - pad * 2 - 140);
-        txt(ctx, title, pad, y, ts, F.css, 'left', th.ink, F.w);
+        const ts = fitSize(ctx, [title], F.css, F.w, 74, W - pad * 2 - 200);
+        txt(ctx, title, c, y, ts, F.css, 'center', th.ink, F.w);
         ctx.font = `${F.w} ${ts}px ${F.css}`; const tw = ctx.measureText(title).width;
-        fh(pad + tw + 50, y - ts * 0.36, 58, null, 0.12);
-        y += 52;
+        fh(c - tw / 2 - 52, y - ts * 0.34, 50, null, -0.18);
+        fh(c + tw / 2 + 52, y - ts * 0.34, 50, null, 0.18);
+        y += 54;
       }
-      if (date) { spaced(ctx, date, pad + 2, title ? y : y, LABEL, F.css, 700, th.soft, 'left', 4); y += 10; }
-      headB = y + 30; avoid.push({ x: 0, y: 0, w: W, h: headB });
+      if (date) { spaced(ctx, date, c, y, LABEL, F.css, 700, th.soft, 'center', 4); y += 8; }
+      headB = y + 34; avoid.push({ x: 0, y: 0, w: W, h: headB });
     }
 
-    // 下：品牌＋心電圖
-    const brandY = H - 70;
-    const ecgY = brandY - 70;
+    // 下：心電圖＋品牌（本來就對稱）
+    const brandY = H - 70, ecgY = brandY - 70;
     ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = th.ink; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(pad, ecgY);
-    const c = W / 2;
-    [[-190, 0], [-170, -14], [-156, 0], [-120, 0], [-106, 18], [-92, -46], [-76, 24], [-62, 0]].forEach(([dx, dy]) => ctx.lineTo(c + dx, ecgY + dy));
-    ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(c + 62, ecgY);
-    [[76, 24], [92, -46], [106, 18], [120, 0], [156, 0], [170, -14], [190, 0]].forEach(([dx, dy]) => ctx.lineTo(c + dx, ecgY + dy));
-    ctx.lineTo(W - pad, ecgY); ctx.stroke(); ctx.restore();
+    const beat = [[62, 0], [76, 24], [92, -46], [106, 18], [120, 0], [156, 0], [170, -14], [190, 0]];
+    [-1, 1].forEach(sg => { ctx.beginPath(); ctx.moveTo(c + sg * 62, ecgY); beat.forEach(([dx, dy]) => ctx.lineTo(c + sg * dx, ecgY + dy)); ctx.lineTo(sg < 0 ? pad : W - pad, ecgY); ctx.stroke(); });
+    ctx.restore();
     fh(c, ecgY - 2, 80, null, 0);
     spaced(ctx, 'RUN RUN BAA', c, brandY, LABEL, F.css, 800, th.soft, 'center', 8);
     avoid.push({ x: 0, y: ecgY - 60, w: W, h: H - ecgY + 60 });
 
-    // 數據：大數字＋小標，不加框；心率變成超大愛心
-    let statsTop = ecgY - 60;
+    // 數據列：非心率的數據等寬置中
     const hrOn = stats.some(x => x[0] === 'hr'), others = stats.filter(x => x[0] !== 'hr');
-    const statBlock = (list, x0, top, cw, cols, rowH, size) => list.forEach(([k, label, v, unit], i) => {
-      const r = Math.floor(i / cols), x = x0 + (i % cols) * cw, y = top + r * rowH;
-      spaced(ctx, label, x, y + 44, LABEL, F.css, 800, th.soft, 'left', 5);
-      txt(ctx, v, x - 4, y + 44 + size * 0.95, size, F.css, 'left', th.ink, F.w);
-      if (unit) { ctx.font = `${F.w} ${size}px ${F.css}`; const vw = ctx.measureText(v).width; txt(ctx, unit, x + vw + 6, y + 44 + size * 0.95, LABEL + 4, F.css, 'left', th.soft, 700); }
-    });
-    if (hrOn) {
-      const hSize = others.length ? 380 : 440, rowH = 140;
-      const regionH = Math.max(hSize * 0.98, others.length * rowH + 10);
-      statsTop = ecgY - 70 - regionH;
-      const cx = others.length ? W - pad - hSize / 2 + 10 : W / 2, cy = statsTop + regionH / 2 + 10;
-      fh(cx, cy, hSize, null, others.length ? 0.06 : 0, true);
-      const numC = { button: '#8E2F5B', lace: '#E8502E', doodle: INK }[hs] || '#FFFFFF';
-      const ny = hs === 'cat' ? cy + hSize * 0.3 : cy + hSize * (hs === 'button' ? 0.02 : 0.05);
-      const ns = hs === 'cat' ? hSize * 0.16 : hSize * 0.27;
-      if (hs === 'jelly' || hs === 'paper' || hs === 'crayon' || hs === 'cat') { ctx.save(); ctx.lineJoin = 'round'; ctx.font = `${F.w} ${ns}px ${F.css}`; ctx.textAlign = 'center'; ctx.lineWidth = ns * 0.12; ctx.strokeStyle = 'rgba(74,42,31,.35)'; ctx.strokeText(o.hr, cx, ny); ctx.restore(); }
-      txt(ctx, String(o.hr), cx, ny, ns, F.css, 'center', numC, F.w);
-      if (hs !== 'cat' && hs !== 'button') spaced(ctx, 'BPM', cx, ny + hSize * 0.1, Math.round(hSize * 0.06), F.css, 800, numC, 'center', 4);
-      if (others.length) {
-        const cw = W - pad * 2 - hSize - 10;
-        const size = fitSize(ctx, others.map(x => x[2]), F.css, F.w, 92, cw - 30);
-        const top = statsTop + (regionH - others.length * rowH) / 2;
-        statBlock(others, pad, top, cw, 1, rowH, size);
-      }
-      avoid.push({ x: 0, y: statsTop - 20, w: W, h: ecgY - statsTop + 20 });
-    } else if (stats.length) {
-      const cols = stats.length, rowH = 176, cw = (W - pad * 2) / cols;
+    let statsTop = ecgY - 50;
+    if (others.length) {
+      const n = others.length, rowH = 170, cw = (W - pad * 2) / n;
       statsTop = ecgY - 60 - rowH;
-      statBlock(stats, pad, statsTop, cw, cols, rowH, fitSize(ctx, stats.map(x => x[2]), F.css, F.w, BIG, cw - 40));
+      const size = fitSize(ctx, others.map(x => x[2]), F.css, F.w, n === 1 ? 108 : BIG, cw - (n === 1 ? 200 : 70));
+      others.forEach(([k, label, v, unit], i) => {
+        const x = pad + cw * (i + 0.5), y = statsTop;
+        spaced(ctx, label, x, y + 40, LABEL, F.css, 800, th.soft, 'center', 5);
+        ctx.font = `${F.w} ${size}px ${F.css}`; const vw = ctx.measureText(v).width;
+        ctx.font = `700 ${LABEL + 4}px ${F.css}`; const uw = unit ? ctx.measureText(unit).width + 8 : 0;
+        const x0 = x - (vw + uw) / 2;
+        txt(ctx, v, x0, y + 40 + size * 0.98, size, F.css, 'left', th.ink, F.w);
+        if (unit) txt(ctx, unit, x0 + vw + 8, y + 40 + size * 0.98, LABEL + 4, F.css, 'left', th.soft, 700);
+      });
       avoid.push({ x: 0, y: statsTop - 10, w: W, h: ecgY - statsTop });
     }
 
-    // 中：路線
-    const mid = { x: pad, y: headB + 20, w: W - pad * 2, h: statsTop - headB - 50 };
+    // 中間主角列：［羊］［心率大愛心］［羊］
+    const mascot = o.mascot === 'none' ? 'none' : 'flock';
+    const fc = o.faces || [];
+    const hasRow = hrOn || mascot !== 'none';
+    const rowH = hrOn ? 330 : 280;
+    const say = STICKERS[o.sticker];
+    const bubbleH = say && say.text && mascot !== 'none' ? 104 : 0;
+    const midTop = headB + 10, midBot = statsTop - 24;
+    let rowY = midBot - rowH / 2;              // 主角列中心
+    const routeBot = midBot - (hasRow ? rowH : 0) - bubbleH - 16;
+    const sheepAt = [];
+    if (!hasRoute && hasRow) rowY = (midTop + bubbleH + midBot) / 2;
+
+    // 路線：置中
     let pts = [];
     if (hasRoute) {
-      const flockRoom = o.mascot === 'none' || mid.h < 620 ? 0 : (o.mascot === 'one' ? 150 : 170);
-      pts = project(o.points, { x: mid.x + 40, y: mid.y + 20, w: mid.w - 80, h: mid.h - 40 - flockRoom });
+      const bh = Math.max(160, routeBot - midTop - 20);
+      pts = project(o.points, { x: pad + 60, y: midTop + 10, w: W - pad * 2 - 120, h: bh });
       const line = () => { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); };
       ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
       line(); ctx.strokeStyle = th.halo; ctx.lineWidth = 30; ctx.stroke();
@@ -353,51 +370,64 @@ const Share = (() => {
       ctx.fillStyle = th.ink; ctx.beginPath(); ctx.arc(sx, sy, 10, 0, 7); ctx.fill();
       ctx.restore();
       const [ex, ey] = pts[pts.length - 1];
-      fh(ex, ey - 4, 70, null, 0);
+      fh(ex, ey - 4, 64, null, 0);
     }
 
-    // 小羊：有路線就找空位，沒路線就站中間
-    const mascot = MASCOTS[o.mascot] ? o.mascot : 'flock';
-    const pos = [];
-    if (mascot !== 'none') {
-      if (!hasRoute) {
-        const s = Math.min(mascot === 'one' ? 440 : 340, mid.h * 0.8);
-        pos.push([W / 2 - (mascot === 'one' ? 0 : 90), mid.y + mid.h * 0.55, s, false]);
-        if (mascot === 'flock') { pos.push([W / 2 + s * 0.62, mid.y + mid.h * 0.34, s * 0.5, true]); pos.push([W / 2 + s * 0.7, mid.y + mid.h * 0.82, s * 0.4, true]); }
-      } else {
-        const want = mascot === 'one' ? [170] : [150, 120, 100];
-        const free = (b) => !avoid.some(a => hit(a, b)) && !pts.some(([px, py]) => px > b.x - 24 && px < b.x + b.w + 24 && py > b.y - 24 && py < b.y + b.h + 24)
-          && !pos.some(([x, y, s]) => hit(b, { x: x - s * 0.55, y: y - s * 0.4, w: s * 1.1, h: s * 0.85 }));
-        want.forEach(s0 => {
-          for (let s = s0; s >= 80; s -= 20) {
-            let found = null;
-            for (let gy = mid.y + mid.h - s * 0.5; gy > mid.y + s * 0.4 && !found; gy -= 24)
-              for (let gx = s * 0.6 + 20; gx < W - s * 0.6 - 20 && !found; gx += 24) if (free({ x: gx - s * 0.55, y: gy - s * 0.4, w: s * 1.1, h: s * 0.85 })) found = [gx, gy];
-            if (found) { pos.push([found[0], found[1], s, found[0] > W / 2]); break; }
-          }
-        });
+    if (hasRow) {
+      if (hrOn) {
+        const hSize = rowH;
+        fh(c, rowY, hSize, null, 0, true);
+        const lum = (h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; })(th.heart);
+        const numC = hs === 'button' ? (lum < 0.45 ? '#FFFFFF' : th.line === '#FFFFFF' ? INK0 : th.line) : hs === 'lace' ? (th.line === '#FFFFFF' ? INK0 : th.line) : '#FFFFFF';
+        const ny = hs === 'cat' ? rowY + hSize * 0.3 : rowY + hSize * (hs === 'button' ? 0.02 : 0.05);
+        const ns = hs === 'cat' ? hSize * 0.16 : hSize * 0.27;
+        if (hs === 'jelly' || hs === 'paper' || hs === 'crayon' || hs === 'cat') { ctx.save(); ctx.lineJoin = 'round'; ctx.font = `${F.w} ${ns}px ${F.css}`; ctx.textAlign = 'center'; ctx.lineWidth = ns * 0.12; ctx.strokeStyle = 'rgba(74,42,31,.35)'; ctx.strokeText(o.hr, c, ny); ctx.restore(); }
+        txt(ctx, String(o.hr), c, ny, ns, F.css, 'center', numC, F.w);
+        if (hs !== 'cat' && hs !== 'button') spaced(ctx, 'BPM', c, ny + hSize * 0.1, Math.round(hSize * 0.06), F.css, 800, numC, 'center', 4);
+        if (mascot !== 'none') { const ss = 210, dx = hSize / 2 + ss * (fc[0] || fc[1] ? 0.78 : 0.56); sheepAt.push([c - dx, rowY + 30, ss, false], [c + dx, rowY + 30, ss, true]); }
+      } else if (mascot !== 'none') {
+        const big = fc[0] ? 280 : 260, sm = fc[1] || fc[2] ? 170 : 160;
+        const ext = fc[0] ? 0.86 : 0.62, cx0 = c - big * (ext - 0.5) / 2, side = cx0 + big * ext + sm * (fc[1] || fc[2] ? 0.86 : 0.62) + 12 - c;
+        sheepAt.push([c - side, rowY + 40, sm, false], [c + side, rowY + 40, sm, true], [cx0, rowY, big, false]);
       }
+      sheepAt.forEach(([x, y, ss, f], i) => {
+        const face = hrOn ? fc[i] : fc[[1, 2, 0][i]];
+        sheep(ctx, x, y, ss, th.wool[i % th.wool.length], (i < 2 ? (o.seed || 1) : (o.seed || 1) + 1) % 4, f, R, face || null);
+        avoid.push({ x: x - ss * 0.6, y: y - ss * 0.5, w: ss * 1.2, h: ss * 0.95 });
+      });
+      avoid.push({ x: c - rowH / 2, y: rowY - rowH / 2, w: rowH, h: rowH });
     }
-    pos.forEach(([x, y, s, f], i) => {
-      sheep(ctx, x, y, s, th.wool[i % th.wool.length], (i + (o.seed || 1)) % 4, f, R);
-      avoid.push({ x: x - s * 0.55, y: y - s * 0.4, w: s * 1.1, h: s * 0.85 });
-    });
 
-    // 小愛心點綴（少量、不擋字）
+    // 對話框貼紙：置中在主角列上方
+    if (bubbleH) {
+      const fs = 40; ctx.font = `${F.w} ${fs}px ${F.css}`;
+      const bw = ctx.measureText(say.text).width + 4 * say.text.length + 64, bh = fs + 40;
+      const bx = c - bw / 2, by = rowY - (hasRow ? rowH / 2 : 0) - bh - 34;
+      ctx.save(); ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.fillStyle = '#FFFDF8';
+      rr(ctx, bx, by, bw, bh, bh / 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(c - 15, by + bh - 3); ctx.lineTo(c, by + bh + 24); ctx.lineTo(c + 15, by + bh - 3); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(c - 15, by + bh); ctx.lineTo(c, by + bh + 24); ctx.lineTo(c + 15, by + bh); ctx.stroke();
+      ctx.restore();
+      spaced(ctx, say.text, c, by + bh / 2 + fs * 0.36, fs, F.css, F.w, INK, 'center', 4);
+      avoid.push({ x: bx, y: by, w: bw, h: bh + 26 });
+    }
+
+    // 小愛心：左右鏡射成對
     const near = (x, y, r) => pts.some(([px, py]) => (px - x) ** 2 + (py - y) ** 2 < r * r);
-    const base = { s: 26, m: 44, l: 72 }[o.heartSize] || 44, count = { s: 10, m: 7, l: 4 }[o.heartSize] || 7;
+    const base = { s: 26, m: 44, l: 72 }[o.heartSize] || 44, pairs = { s: 5, m: 4, l: 2 }[o.heartSize] || 4;
     let placed = 0;
-    for (let t = 0; t < 600 && placed < count; t++) {
-      const s = base * (0.75 + R() * 0.6), x = 40 + R() * (W - 80), y = mid.y + R() * mid.h;
-      const box = { x: x - s * 0.8, y: y - s * 0.8, w: s * 1.6, h: s * 1.6 };
-      if (avoid.some(b => hit(box, b)) || near(x, y, s + 30)) continue;
-      fh(x, y, s, placed % 3 === 2 ? th.hearts[placed % th.hearts.length] : null, (R() - 0.5) * 0.5);
-      avoid.push(box); placed++;
+    for (let t = 0; t < 800 && placed < pairs; t++) {
+      const sz = base * (0.75 + R() * 0.6), x = 40 + R() * (c - 120), y = midTop + R() * (midBot - midTop);
+      const box = { x: x - sz * 0.8, y: y - sz * 0.8, w: sz * 1.6, h: sz * 1.6 }, mbox = Object.assign({}, box, { x: W - x - sz * 0.8 });
+      if (avoid.some(b => hit(box, b) || hit(mbox, b)) || near(x, y, sz + 30) || near(W - x, y, sz + 30)) continue;
+      const col = placed % 3 === 2 ? th.hearts[placed % th.hearts.length] : null, rot = (R() - 0.5) * 0.5;
+      fh(x, y, sz, col, rot); fh(W - x, y, sz, col, -rot);
+      avoid.push(box, mbox); placed++;
     }
   }
 
   async function toBlob(canvas) { return new Promise(res => canvas.toBlob(res, 'image/png')); }
 
-  const drawHeart = (ctx, x, y, s, style) => fancyHeart(ctx, x, y, s, style, { button: '#F4A6C8', jelly: '#F07AA8', doodle: '#F4A6C8' }[style] || '#E8502E', 0, rand(3));
-  return { render, toBlob, drawHeart, FONTS, THEMES, PARTS, MASCOTS, HEARTS, SIZES };
+  const drawHeart = (ctx, x, y, s, style) => (INK = INK0, fancyHeart(ctx, x, y, s, style, { button: '#F4A6C8', jelly: '#F07AA8', doodle: '#F4A6C8' }[style] || '#E8502E', 0, rand(3)));
+  return { render, toBlob, drawHeart, FONTS, THEMES, PARTS, MASCOTS, HEARTS, SIZES, STICKERS };
 })();
