@@ -398,3 +398,19 @@ body { background: var(--bg); }
 .sparkle-burst .ic { width: 26px; height: 26px; }
 .scene-card { border: 3px solid var(--line); border-radius: 20px; overflow: hidden; margin: 14px 0 4px; line-height: 0; }
 .scene { width: 100%; height: auto; aspect-ratio: 340 / 140; display: block; }
+
+/* ===== v1.3 分享面板 ===== */
+.share-preview { width: auto; max-width: 100%; max-height: 46vh; border: 3px solid var(--line); background: #FFF7EC; -webkit-touch-callout: default; user-select: auto; position: static; box-shadow: none; }
+.share-preview.checker { background: #CFC3D6; background-image: linear-gradient(45deg, #E6DCEB 25%, transparent 25%, transparent 75%, #E6DCEB 75%), linear-gradient(45deg, #E6DCEB 25%, transparent 25%, transparent 75%, #E6DCEB 75%); background-size: 24px 24px; background-position: 0 0, 12px 12px; }
+.share-hint { text-align: center; font-size: 13px; color: var(--muted); margin: 8px 0 4px; }
+.parts { display: flex; flex-wrap: wrap; gap: 8px; }
+.parts .part { border: 2.5px solid var(--line); background: #FFFDF8; border-radius: 999px; padding: 7px 14px; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; gap: 4px; }
+.parts .part.on { background: var(--butter); }
+.parts .part.on::before { content: '✓'; font-weight: 900; }
+.parts .part.nodata { border-style: dashed; color: var(--muted); }
+.parts .part small { font-size: 11px; font-weight: 700; }
+.swatches button.on { background: var(--butter); border-color: var(--line); }
+.swatches i { border-width: 2.5px; }
+.swatches span, .swatches.fonts b { color: var(--line); }
+.seg-tabs button.on, .goal-seg button.on { background: var(--butter); color: var(--line); border-color: var(--line); }
+.sheet { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
