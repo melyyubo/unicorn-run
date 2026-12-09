@@ -128,13 +128,19 @@ const ICONS = {
   bow: `<path d="M24 24 L6 12 V36 Z M24 24 L42 12 V36 Z" fill="${P}"/><circle cx="24" cy="24" r="5" fill="${R}"/>`,
   camera: `<rect x="5" y="14" width="38" height="26" rx="6" fill="${V}"/><rect x="15" y="8" width="14" height="8" rx="3" fill="${V}"/><circle cx="24" cy="27" r="8" fill="${W}"/><circle cx="24" cy="27" r="3.5" fill="${L}"/><circle cx="37" cy="20" r="2" fill="${Y}" stroke="none"/>`,
   speech: `<path d="M8 10 H40 Q44 10 44 14 V30 Q44 34 40 34 H22 L13 42 L15 34 H8 Q4 34 4 30 V14 Q4 10 8 10 Z" fill="${W}"/><circle cx="16" cy="22" r="2.5" fill="${L}" stroke="none"/><circle cx="24" cy="22" r="2.5" fill="${L}" stroke="none"/><circle cx="32" cy="22" r="2.5" fill="${L}" stroke="none"/>`,
+  shoe: `<path d="M5 30 Q6 18 12 16 L20 22 Q26 26 34 26 Q43 27 44 34 V37 H5 Z" fill="${P}"/><path d="M5 37 H44" /><path d="M16 22 L19 19 M21 25 L24 22" /><rect x="5" y="37" width="39" height="5" rx="2.5" fill="${W}"/>`,
+  swim: `<circle cx="17" cy="15" r="7" fill="${Y}"/><path d="M11 13 H23" stroke-width="3"/><path d="M4 30 Q10 25 16 30 T28 30 T40 30 T46 29" fill="none"/><path d="M4 39 Q10 34 16 39 T28 39 T40 39 T46 38" fill="none" stroke="${V}"/><path d="M24 20 L34 26" />`,
+  climb: `<path d="M8 44 L16 6 H40 L44 44 Z" fill="${V}"/><circle cx="22" cy="16" r="4" fill="${Y}"/><circle cx="33" cy="24" r="4.5" fill="${P}"/><circle cx="20" cy="33" r="4" fill="${M}"/><circle cx="34" cy="38" r="3.5" fill="${R}"/>`,
+  bike: `<circle cx="12" cy="32" r="9" fill="${W}"/><circle cx="36" cy="32" r="9" fill="${W}"/><path d="M12 32 L20 18 H32 L36 32 M20 18 L26 32 H12 M30 13 H35 M18 15 H23" fill="none"/><circle cx="26" cy="32" r="2.5" fill="${L}"/>`,
+  gym: `<rect x="4" y="16" width="7" height="16" rx="2" fill="${P}"/><rect x="11" y="12" width="6" height="24" rx="2" fill="${R}"/><rect x="37" y="16" width="7" height="16" rx="2" fill="${P}"/><rect x="31" y="12" width="6" height="24" rx="2" fill="${R}"/><rect x="17" y="21" width="14" height="6" rx="2" fill="${W}"/>`,
+  crown: `<path d="M6 38 V16 L16 26 L24 8 L32 26 L42 16 V38 Z" fill="${Y}"/><circle cx="6" cy="14" r="3" fill="${Y}"/><circle cx="24" cy="7" r="3" fill="${Y}"/><circle cx="42" cy="14" r="3" fill="${Y}"/><circle cx="24" cy="30" r="3.5" fill="${P}"/>`,
   bubble: `<circle cx="18" cy="28" r="12" fill="${M}"/><circle cx="34" cy="14" r="8" fill="${P}"/><circle cx="38" cy="36" r="5" fill="${W}"/>`,
 };
 const EMOJI_ICON = {
   '🦄': 'uni', '📅': 'cal', '🌸': 'onsen', '🏰': 'castle', '⭐': 'star', '🌟': 'star', '☆': 'star0', '✨': 'spark', '✏': 'pencil',
   '📝': 'note', '✅': 'check', '🔧': 'wrench', '💤': 'zzz', '🌙': 'moon', '⛰': 'mtn', '🏅': 'medal', '🔔': 'bell', '💾': 'save',
   '🗑': 'trash', '📤': 'share', '📋': 'clip', '📊': 'chart', '🎯': 'target', '🎬': 'film', '🎆': 'fire', '🍯': 'honey', '🍬': 'candy',
-  '💧': 'drop', '💡': 'bulb', '💜': 'heart', '💗': 'heart', '♥': 'heart', '🎲': 'dice', '📷': 'camera', '📸': 'camera', '💬': 'speech', '⛔': 'stop', '⚠': 'warn', '⚙': 'gear',
+  '💧': 'drop', '💡': 'bulb', '💜': 'heart', '💗': 'heart', '♥': 'heart', '🎲': 'dice', '👑': 'crown', '👟': 'shoe', '🏊': 'swim', '🧗': 'climb', '🚴': 'bike', '🏋': 'gym', '📷': 'camera', '📸': 'camera', '💬': 'speech', '⛔': 'stop', '⚠': 'warn', '⚙': 'gear',
   '☁': 'cloud', '😴': 'sleep', '🙂': 'smile', '🥱': 'yawn', '⌚': 'watch', '🫧': 'bubble', '🌈': 'rainbow', '⚡': 'bolt', '🔥': 'flame', '🍃': 'leaf', '🩹': 'bandage', '🎀': 'bow', '🧾': 'note',
 };
 function ic(name, cls) {

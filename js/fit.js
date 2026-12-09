@@ -164,6 +164,7 @@ function summarize(records, session, kind) {
     avgHr: avgHr || null,
     ascent,
     points,
+    sport: session && session.sport != null ? ({ 1: 'run', 2: 'bike', 5: 'swim', 17: 'hike', 11: 'hike', 31: 'climb', 4: 'gym', 10: 'gym' }[session.sport] || null) : null,
   };
 }
 

@@ -4,6 +4,7 @@
 const Share = (() => {
   const INK0 = '#4A2A1F', PAPER = '#FFF7EC';
   let INK = INK0; // 隨配色改變的線條色
+  let SPORT = 'run', ACC = '#E8502E'; // 小羊配件：依運動
   const CJK = '"PingFang TC", "Noto Sans TC", -apple-system, sans-serif';
 
   // 數字字體（iPhone 內建，離線可用）；大小全部統一，只換字型
@@ -103,6 +104,89 @@ const Share = (() => {
   }
 
   // 羊咩咩：一團捲捲的毛＋深色臉＋小短腿，毛有條紋／格子／點點
+  // 小羊運動配件：跑步頭帶、爬山漁夫帽、游泳泳帽、攀岩頭盔、騎車安全帽、重訓汗帶
+  function gear(ctx, cx, topY, w, lw, flip) {
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.fillStyle = ACC;
+    const band = () => { ctx.beginPath(); ctx.ellipse(cx, topY + w * 0.2, w * 0.52, w * 0.13, 0, 0, 7); ctx.fill(); ctx.stroke(); };
+    const dome = (hh) => { ctx.beginPath(); ctx.ellipse(cx, topY + w * 0.14, w * 0.5, w * hh, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); };
+    if (SPORT === 'run' || SPORT === 'gym') {
+      band(); ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(cx - w * 0.5, topY + w * 0.2, w * 0.07, 0, 7); ctx.fill(); ctx.stroke();
+    } else if (SPORT === 'hike') {
+      dome(0.36); ctx.beginPath(); ctx.ellipse(cx, topY + w * 0.15, w * 0.72, w * 0.1, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx - w * 0.45, topY + w * 0.02); ctx.lineTo(cx + w * 0.45, topY + w * 0.02); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = lw * 1.4; ctx.stroke();
+    } else if (SPORT === 'swim') {
+      dome(0.42); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(cx - w * 0.18, topY - w * 0.08, w * 0.1, w * 0.05, -0.5, 0, 7); ctx.fill();
+      ctx.fillStyle = '#BFE6E8'; ctx.beginPath(); ctx.arc(cx + w * 0.12, topY + w * 0.34, w * 0.13, 0, 7); ctx.fill(); ctx.stroke();
+    } else if (SPORT === 'climb' || SPORT === 'bike') {
+      dome(0.4); ctx.beginPath(); ctx.moveTo(cx - w * 0.58, topY + w * 0.15); ctx.lineTo(cx + w * 0.58, topY + w * 0.15); ctx.lineWidth = lw * 1.6; ctx.stroke();
+      ctx.lineWidth = lw * 0.8; ctx.strokeStyle = 'rgba(255,255,255,.85)';
+      if (SPORT === 'bike') { for (const dx of [-0.18, 0, 0.18]) { ctx.beginPath(); ctx.moveTo(cx + dx * w, topY - w * 0.18); ctx.lineTo(cx + dx * w * 1.4, topY + w * 0.08); ctx.stroke(); } }
+      else { ctx.fillStyle = '#FFF6BF'; ctx.beginPath(); ctx.arc(cx + w * 0.3, topY + w * 0.02, w * 0.07, 0, 7); ctx.fill(); }
+    }
+    ctx.restore();
+  }
+
+  // 皇冠
+  function crown(ctx, x, y, w, col) { // (x,y) = 底部中心
+    const h = w * 0.62, b = y, t = y - h;
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(3, w * 0.07);
+    ctx.fillStyle = col || '#F6C744';
+    ctx.beginPath(); ctx.moveTo(x - w / 2, b); ctx.lineTo(x - w / 2, t + h * 0.25); ctx.lineTo(x - w * 0.25, t + h * 0.55); ctx.lineTo(x, t);
+    ctx.lineTo(x + w * 0.25, t + h * 0.55); ctx.lineTo(x + w / 2, t + h * 0.25); ctx.lineTo(x + w / 2, b); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = col || '#F6C744';
+    [[-0.5, 0.25], [0, 0], [0.5, 0.25]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.arc(x + dx * w, t + dy * h - w * 0.06, w * 0.075, 0, 7); ctx.fill(); ctx.stroke(); });
+    ctx.fillStyle = '#F4A6C8'; ctx.beginPath(); ctx.arc(x, b - h * 0.32, w * 0.08, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#BFE6E8'; [-0.28, 0.28].forEach(dx => { ctx.beginPath(); ctx.arc(x + dx * w, b - h * 0.28, w * 0.055, 0, 7); ctx.fill(); ctx.stroke(); });
+    ctx.restore();
+  }
+  // 路線：線條／毛線／攀岩繩，progress 0–1 可做動畫
+  function samples(pts, step) {
+    const out = []; let acc = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], d = Math.hypot(x1 - x0, y1 - y0); if (!d) continue;
+      const tx = (x1 - x0) / d, ty = (y1 - y0) / d;
+      while (acc <= d) { out.push([x0 + tx * acc, y0 + ty * acc, tx, ty]); acc += step; }
+      acc -= d;
+    }
+    return out;
+  }
+  function routeDraw(ctx, pts, style, th, lw) {
+    const line = () => { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); };
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const thick = style === 'line' ? lw : lw * 1.45;
+    line(); ctx.strokeStyle = th.halo; ctx.lineWidth = thick + lw * 1.1; ctx.stroke();
+    line(); ctx.strokeStyle = th.route; ctx.lineWidth = thick; ctx.stroke();
+    const isHex = /^#[0-9a-f]{6}$/i.test(th.route);
+    if (style === 'yarn') { // 毛線：斜向扭轉紋＋細亮線
+      const dark = isHex ? shade(th.route, th.route === '#FFFFFF' ? 0.8 : 0.7) : 'rgba(0,0,0,.25)', lite = 'rgba(255,255,255,.45)';
+      const sm = samples(pts, thick * 0.62);
+      ctx.lineWidth = thick * 0.2; ctx.strokeStyle = dark;
+      sm.forEach(([x, y, tx, ty]) => { const nx = -ty, ny = tx, a = thick * 0.42; ctx.beginPath(); ctx.moveTo(x + nx * a + tx * a * 0.7, y + ny * a + ty * a * 0.7); ctx.lineTo(x - nx * a - tx * a * 0.7, y - ny * a - ty * a * 0.7); ctx.stroke(); });
+      ctx.lineWidth = thick * 0.1; ctx.strokeStyle = lite;
+      sm.forEach(([x, y, tx, ty], i) => { if (i % 2) return; const nx = -ty, ny = tx, a = thick * 0.25; ctx.beginPath(); ctx.moveTo(x + nx * a, y + ny * a); ctx.lineTo(x + tx * a, y + ty * a); ctx.stroke(); });
+    } else if (style === 'rope') { // 攀岩繩：雙色編織
+      const b = th.heart !== th.route ? th.heart : (th.route === '#FFFFFF' ? '#FF4F9A' : '#FFFFFF');
+      const sm = samples(pts, thick * 0.55);
+      ctx.lineWidth = thick * 0.26;
+      sm.forEach(([x, y, tx, ty], i) => { const nx = -ty, ny = tx, a = thick * 0.4, sg = i % 2 ? 1 : -1; ctx.strokeStyle = i % 4 < 2 ? b : (isHex ? shade(th.route, 0.75) : th.route); ctx.beginPath(); ctx.moveTo(x + nx * a + tx * a * 0.6 * sg, y + ny * a + ty * a * 0.6 * sg); ctx.lineTo(x - nx * a - tx * a * 0.6 * sg, y - ny * a - ty * a * 0.6 * sg); ctx.stroke(); });
+    }
+    const [sx, sy] = pts[0];
+    if (style === 'yarn') { // 起點毛線球
+      const r = thick * 1.25; ctx.fillStyle = th.route; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(3, lw * 0.3);
+      ctx.beginPath(); ctx.arc(sx, sy, r, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = isHex ? shade(th.route, 0.68) : INK; ctx.lineWidth = Math.max(2, lw * 0.22);
+      [[-0.9, 0.5], [-0.3, 0.9], [0.4, 0.7]].forEach(([a0, k]) => { ctx.beginPath(); ctx.arc(sx, sy, r * k, a0, a0 + 2.2); ctx.stroke(); });
+    } else if (style === 'rope') { // 起點鉤環
+      ctx.save(); ctx.translate(sx, sy); ctx.rotate(-0.5); ctx.strokeStyle = INK; ctx.lineWidth = lw * 0.9; ctx.fillStyle = 'transparent';
+      rr(ctx, -lw * 0.9, -lw * 1.7, lw * 1.8, lw * 3.4, lw * 0.9); ctx.stroke();
+      ctx.strokeStyle = '#C9CDD3'; ctx.lineWidth = lw * 0.5; rr(ctx, -lw * 0.9, -lw * 1.7, lw * 1.8, lw * 3.4, lw * 0.9); ctx.stroke(); ctx.restore();
+    } else {
+      ctx.fillStyle = th.halo; ctx.beginPath(); ctx.arc(sx, sy, 20, 0, 7); ctx.fill();
+      ctx.fillStyle = th.ink; ctx.beginPath(); ctx.arc(sx, sy, 10, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function sheep(ctx, x, y, s, wool, pat, flip, R, face) {
     ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
     ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK;
@@ -136,6 +220,7 @@ const Share = (() => {
       ctx.drawImage(face, fx - d / 2, hy + r * 0.05 - d / 2, d, d); ctx.restore();
       ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(hx, hy + r * 0.05, r * 0.9, 0, 7); ctx.stroke();
       ctx.fillStyle = 'rgba(244,166,200,.75)'; ctx.beginPath(); ctx.arc(hx - r * 0.5, hy + r * 0.45, r * 0.13, 0, 7); ctx.arc(hx + r * 0.5, hy + r * 0.45, r * 0.13, 0, 7); ctx.fill();
+      if (SPORT !== 'swim') gear(ctx, hx, hy - r * 1.32, r * 1.5, lw, flip);
       ctx.restore(); return;
     }
     ctx.fillStyle = INK;
@@ -145,6 +230,7 @@ const Share = (() => {
     ctx.fillStyle = '#F4A6C8'; ctx.beginPath(); ctx.arc(0.5 * s, 0.04 * s, s * 0.03, 0, 7); ctx.fill();
     ctx.fillStyle = wool; ctx.lineWidth = lw * 0.8;
     ctx.beginPath(); ctx.arc(0.36 * s, -0.17 * s, 0.07 * s, 0, 7); ctx.fill(); ctx.stroke();
+    gear(ctx, 0.41 * s, -0.2 * s, 0.3 * s, lw * 0.9, flip);
     ctx.restore();
   }
 
@@ -196,6 +282,7 @@ const Share = (() => {
   // ===== 各種風格的愛心（全部手寫程式畫，不用圖片）=====
   const HEARTS = { button: '扣子', jelly: '果凍塑膠', paper: '剪紙', crayon: '蠟筆', lace: '蕾絲', cat: '貓咪', doodle: '手繪' };
   const STICKERS = { none: { name: '不要', text: '' }, baa: { name: 'BAA!', text: 'BAA!' }, did: { name: 'I DID IT', text: 'I DID IT!' }, slow: { name: 'SLOW & HAPPY', text: 'SLOW & HAPPY' }, more: { name: 'ONE MORE KM?', text: 'ONE MORE KM?' } };
+  const RSTYLES = { line: '線條', yarn: '毛線', rope: '攀岩繩' };
   const SIZES = { s: '小', m: '中', l: '大' };
   function hp(ctx, x, y, s, k) { // 參數式愛心，寬約 s
     const u = s / 34 * (k || 1);
@@ -290,7 +377,7 @@ const Share = (() => {
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, W, H);
     const th = THEMES[o.theme] || THEMES.cocoa, F = FONTS[o.font] || FONTS.round, show = o.show || {};
-    INK = th.line || INK0;
+    INK = th.line || INK0; SPORT = o.sport || 'run'; ACC = th.heart;
     const R = rand((o.seed || 1) * 97 + 11);
     const pad = 80, LABEL = 26, BIG = 100;
     const hs = HEARTS[o.heart] ? o.heart : 'button';
@@ -303,8 +390,10 @@ const Share = (() => {
       ['pace', 'PACE', o.pace || '', '/km'],
       ['hr', 'AVG HR', o.hr ? String(o.hr) : '', 'bpm'],
     ].filter(([k, , v]) => show[k] && v);
+    if (o.stats) { stats.length = 0; o.stats.filter(([k, , v]) => show[k] !== false && v).forEach(x => stats.push(x)); }
     const hasRoute = show.route && o.points && o.points.length > 1;
-    const title = show.title ? (EN_TITLE[o.tType] || 'RUN') : '';
+    const title = show.title ? (o.titleText || EN_TITLE[o.tType] || 'RUN') : '';
+    const place = show.place !== false && o.place ? o.place : '';
     const date = show.date && o.dateLabel ? enDate(o.dateLabel) : '';
     const avoid = [];
 
@@ -312,7 +401,7 @@ const Share = (() => {
     const c = W / 2;
     // 上：課表名稱＋日期，置中，兩側對稱小愛心
     let headB = 50;
-    if (title || date) {
+    if (title || date || place || o.crown) {
       let y = 128;
       if (title) {
         const ts = fitSize(ctx, [title], F.css, F.w, 74, W - pad * 2 - 200);
@@ -323,6 +412,12 @@ const Share = (() => {
         y += 54;
       }
       if (date) { spaced(ctx, date, c, y, LABEL, F.css, 700, th.soft, 'center', 4); y += 8; }
+      if (place) { y += 44; txt(ctx, place.slice(0, 18), c, y, 34, F.css, 'center', th.ink, 800); y += 4; }
+      if (o.crown) {
+        y += 52; ctx.font = `800 ${LABEL}px ${F.css}`; const cwid = ctx.measureText(o.crown).width + o.crown.length * 5;
+        spaced(ctx, o.crown, c, y, LABEL, F.css, 800, th.ink, 'center', 5);
+        crown(ctx, c - cwid / 2 - 34, y + 2, 40); crown(ctx, c + cwid / 2 + 34, y + 2, 40);
+      }
       headB = y + 34; avoid.push({ x: 0, y: 0, w: W, h: headB });
     }
 
@@ -347,7 +442,7 @@ const Share = (() => {
     // 數據：沒有路線也沒有主角列時，數字就是主角 → 放大
     const n = others.length, heroStats = n && !hasRoute && !hasRow;
     const cw = n ? (heroStats ? W - pad * 2 : (W - pad * 2) / n) : 0;   // 主角是數字時改成直排
-    const statSize = n ? fitSize(ctx, others.map(x => x[2]), F.css, F.w, heroStats ? [0, 230, 180, 150][n] : (n === 1 ? 112 : BIG), cw - (n === 1 || heroStats ? 160 : 64)) : 0;
+    const statSize = n ? fitSize(ctx, others.map(x => x[2] + (x[3] ? 'm'.repeat(Math.ceil(x[3].length * 0.45)) : '')), F.css, F.w, heroStats ? [0, 230, 180, 150][n] : (n === 1 ? 112 : BIG), cw - (n === 1 || heroStats ? 160 : 64)) : 0;
     const statRowH = 44 + statSize * 1.02, statsH = n ? (heroStats ? statRowH * n + 30 * (n - 1) : statRowH) : 0;
     const blocks = [hasRoute, hasRow || bubbleH, n].filter(Boolean).length;
     const gaps = GAP * Math.max(0, blocks - 1);
@@ -372,16 +467,11 @@ const Share = (() => {
     let pts = [];
     if (hasRoute) {
       pts = project(o.points, { x: pad + 60, y: routeTop, w: W - pad * 2 - 120, h: routeH });
-      const line = () => { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); };
-      ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-      const lw = routeH > 500 ? 16 : 14;
-      line(); ctx.strokeStyle = th.halo; ctx.lineWidth = lw * 2.1; ctx.stroke();
-      line(); ctx.strokeStyle = th.route; ctx.lineWidth = lw; ctx.stroke();
-      const [sx, sy] = pts[0];
-      ctx.fillStyle = th.halo; ctx.beginPath(); ctx.arc(sx, sy, 20, 0, 7); ctx.fill();
-      ctx.fillStyle = th.ink; ctx.beginPath(); ctx.arc(sx, sy, 10, 0, 7); ctx.fill();
-      ctx.restore();
-      const [ex, ey] = pts[pts.length - 1];
+      const prog = o.progress == null ? 1 : Math.max(0, Math.min(1, o.progress));
+      const shown = pts.slice(0, Math.max(2, Math.ceil(pts.length * prog)));
+      const rStyle = RSTYLES[o.routeStyle] ? o.routeStyle : 'line';
+      routeDraw(ctx, shown, rStyle, th, routeH > 500 ? 16 : 14);
+      const [ex, ey] = shown[shown.length - 1];
       fh(ex, ey - 4, 64, null, 0);
       const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), bx0 = Math.min(...xs), by0 = Math.min(...ys);
       avoid.push({ x: bx0 - 20, y: by0 - 20, w: Math.max(...xs) - bx0 + 40, h: Math.max(...ys) - by0 + 40 });
@@ -393,7 +483,7 @@ const Share = (() => {
       if (hrOn) {
         const hSize = rowH;
         const solo = mascot === 'none' && !n && !bubbleH;
-        fh(c, rowY, hSize, null, 0, solo ? 'solo' : true);
+        fh(c, rowY, hSize * (o.beat || 1), null, 0, solo ? 'solo' : true);
         const lum = (h => { const v = parseInt(h.slice(1), 16); return ((v >> 16) * 0.3 + ((v >> 8) & 255) * 0.59 + (v & 255) * 0.11) / 255; })(th.heart);
         const numC = hs === 'button' ? (lum < 0.45 ? '#FFFFFF' : th.line === '#FFFFFF' ? INK0 : th.line) : hs === 'lace' ? (th.line === '#FFFFFF' ? INK0 : th.line) : '#FFFFFF';
         const ny = hs === 'cat' ? rowY + hSize * 0.3 : rowY + hSize * (hs === 'button' ? 0.02 : 0.05);
@@ -401,7 +491,12 @@ const Share = (() => {
         if (hs === 'jelly' || hs === 'paper' || hs === 'crayon' || hs === 'cat') { ctx.save(); ctx.lineJoin = 'round'; ctx.font = `${F.w} ${ns}px ${F.css}`; ctx.textAlign = 'center'; ctx.lineWidth = ns * 0.12; ctx.strokeStyle = 'rgba(74,42,31,.35)'; ctx.strokeText(o.hr, c, ny); ctx.restore(); }
         txt(ctx, String(o.hr), c, ny, ns, F.css, 'center', numC, F.w);
         if (hs !== 'cat' && hs !== 'button') spaced(ctx, 'BPM', c, ny + hSize * 0.1, Math.round(hSize * 0.06), F.css, 800, numC, 'center', 4);
-        if (mascot !== 'none') { let ss = Math.min(240, 210 * k); const room = c - 36 - hSize / 2, need = (fc[0] || fc[1] ? 0.78 : 0.56) + 0.62; if (ss * need > room) ss = room / need; const dx = hSize / 2 + ss * (fc[0] || fc[1] ? 0.78 : 0.56); sheepAt.push([c - dx, rowY + 30 * k, ss, false], [c + dx, rowY + 30 * k, ss, true]); }
+        if (mascot !== 'none') { // 羊與愛心：中心對齊、左右等距
+          const ext = fc[0] || fc[1] ? 0.9 : 0.64, gap = 26;
+          let ss = Math.min(230, 200 * k); const room = c - 40 - hSize / 2 - gap; if (ss * (ext + 0.58) > room) ss = room / (ext + 0.58);
+          const dx = hSize / 2 + gap + ss * ext, sy = rowY + hSize * 0.02 - ss * 0.06;
+          sheepAt.push([c - dx, sy, ss, false], [c + dx, sy, ss, true]);
+        }
         const padH = hSize * (hs === 'crayon' && solo ? 0.36 : 0.12);
         avoid.push({ x: c - hSize / 2 - padH, y: rowY - hSize / 2 - padH, w: hSize + padH * 2, h: hSize + padH * 2 });
       } else {
@@ -416,6 +511,13 @@ const Share = (() => {
         sheep(ctx, x, y, ss, th.wool[i % th.wool.length], (i < 2 ? (o.seed || 1) : (o.seed || 1) + 1) % 4, f, R, face || null);
         avoid.push({ x: x - ss * 0.6, y: y - ss * 0.5, w: ss * 1.2, h: ss * 0.95 });
       });
+    }
+
+    // 皇冠：破紀錄時戴在主角頭上（置中）
+    if (o.crown) {
+      if (hasRow && hrOn) crown(ctx, c, rowY - rowH * 0.3, rowH * 0.34);
+      else if (hasRow && sheepAt[2]) { const [x, y, ss] = sheepAt[2]; crown(ctx, x + ss * 0.41, y - ss * 0.2, ss * 0.28); }
+      else if (n) crown(ctx, c, statsTop + 4, 90);
     }
 
     // 對話框：置中在主角列上方
@@ -470,5 +572,5 @@ const Share = (() => {
   async function toBlob(canvas) { return new Promise(res => canvas.toBlob(res, 'image/png')); }
 
   const drawHeart = (ctx, x, y, s, style) => (INK = INK0, fancyHeart(ctx, x, y, s, style, { button: '#F4A6C8', jelly: '#F07AA8', doodle: '#F4A6C8' }[style] || '#E8502E', 0, rand(3)));
-  return { render, toBlob, drawHeart, FONTS, THEMES, PARTS, MASCOTS, HEARTS, SIZES, STICKERS };
+  return { render, toBlob, drawHeart, FONTS, THEMES, PARTS, MASCOTS, HEARTS, SIZES, STICKERS, RSTYLES };
 })();

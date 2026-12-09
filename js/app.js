@@ -1,6 +1,6 @@
 // 跑跑小咩 App 主程式
 'use strict';
-const APP_VERSION = '1.8';
+const APP_VERSION = '1.9';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -35,6 +35,74 @@ function midPaceSec(paceStr) {
 const PLAN_MAP = Object.fromEntries(PLAN.map(p => [p.d, p]));
 const PLAN_END = PLAN[PLAN.length - 1].d;
 const PLAN_FIELDS = ['t', 'title', 'km', 'pace', 'todo', 'tip'];
+
+/* ---------- 多運動 ---------- */
+const SPORTS = {
+  run:   { name: '跑步', ico: '👟', en: 'RUN', fields: ['km', 'pace', 'time', 'hr'] },
+  hike:  { name: '爬山', ico: '⛰', en: 'HIKE', fields: ['km', 'ascent', 'time', 'hr', 'place'] },
+  swim:  { name: '游泳', ico: '🏊', en: 'SWIM', fields: ['swimM', 'pace100', 'time', 'hr', 'stroke'] },
+  climb: { name: '攀岩', ico: '🧗', en: 'CLIMB', fields: ['climbType', 'grade', 'sends', 'time', 'hr', 'place'] },
+  bike:  { name: '騎車', ico: '🚴', en: 'RIDE', fields: ['km', 'speed', 'ascent', 'time', 'hr'] },
+  gym:   { name: '重訓', ico: '🏋', en: 'LIFT', fields: ['focus', 'time', 'sets', 'hr'] },
+};
+const STROKES = { free: '自由式', breast: '蛙式', back: '仰式', fly: '蝶式', mix: '混合' };
+const CLIMB_TYPES = { boulder: '抱石', lead: '上攀', outdoor: '戶外' };
+const FOCUS = { upper: '上肢', lower: '下肢', core: '核心', full: '全身' };
+const sportOf = r => (r && r.sport) || (r && r.hikeSwap ? 'hike' : 'run');
+const runKm = r => (['run', 'hike'].includes(sportOf(r)) ? +r.km || 0 : 0);   // 跑量只算跑步＋爬山
+const fmtNum = n => Number(n).toLocaleString('en-US');
+// 一筆紀錄的數據（今日卡片與分享圖共用）：[key, 英文標, 中文標, 值, 單位]
+function sportStats(r) {
+  const s = sportOf(r), out = [];
+  const time = r.timeSec ? fmtTime(r.timeSec) : (r.paceSec && r.km ? fmtTime(r.paceSec * r.km) : '');
+  const add = (k, en, zh, v, u) => { if (v !== '' && v != null && v !== 0 && !Number.isNaN(v)) out.push([k, en, zh, String(v), u || '']); };
+  if (s === 'run') { add('km', 'DISTANCE', '距離', r.km ? (+r.km).toFixed(2) : '', 'km'); add('time', 'TIME', '時間', time); add('pace', 'PACE', '配速', r.paceSec ? fmtPace(r.paceSec) : '', '/km'); }
+  if (s === 'hike') { add('km', 'DISTANCE', '距離', r.km ? (+r.km).toFixed(1) : '', 'km'); add('ascent', 'ELEVATION', '爬升', r.ascent ? '+' + fmtNum(r.ascent) : '', 'm'); add('time', 'TIME', '時間', time); }
+  if (s === 'swim') { add('swimM', 'DISTANCE', '距離', r.swimM ? fmtNum(r.swimM) : '', 'm'); add('time', 'TIME', '時間', time); add('pace100', 'PACE', '配速', r.pace100 ? fmtPace(r.pace100) : '', '/100m'); }
+  if (s === 'climb') { add('grade', 'TOP GRADE', '最難', r.grade ? String(r.grade).toUpperCase() : ''); add('sends', 'SENDS', '完攀', r.sends || ''); add('time', 'TIME', '時間', time); }
+  if (s === 'bike') { add('km', 'DISTANCE', '距離', r.km ? (+r.km).toFixed(1) : '', 'km'); add('speed', 'SPEED', '均速', r.speed ? (+r.speed).toFixed(1) : '', 'km/h'); add('ascent', 'ELEVATION', '爬升', r.ascent ? '+' + fmtNum(r.ascent) : '', 'm'); }
+  if (s === 'gym') { add('time', 'DURATION', '時間', time); add('sets', 'SETS', '組數', r.sets || ''); add('focus', 'FOCUS', '部位', r.focus ? { upper: 'UPPER', lower: 'LEGS', core: 'CORE', full: 'FULL BODY' }[r.focus] : ''); }
+  add('hr', 'AVG HR', '心率', r.hr || '', 'bpm');
+  return out;
+}
+// 皇冠：同一運動的個人紀錄（PR）或第一次
+function gradeVal(g) {
+  g = String(g || '').toUpperCase().replace(/\s/g, '');
+  let m = g.match(/^V(\d+)/); if (m) return 1000 + +m[1];
+  m = g.match(/^5\.(\d+)([A-D])?/); if (m) return +m[1] * 4 + (m[2] ? 'ABCD'.indexOf(m[2]) : 0);
+  m = g.match(/^(\d)([ABC])(\+)?$/); if (m) return 500 + +m[1] * 6 + 'ABC'.indexOf(m[2]) * 2 + (m[3] ? 1 : 0); // 法式 6a+
+  return 0;
+}
+const CROWN_RULES = {
+  run: [['km', '最長距離', 'LONGEST RUN', r => +r.km || 0, 1], ['pace', '最快配速', 'FASTEST PACE', r => (+r.km >= 3 && r.paceSec) || 0, -1]],
+  hike: [['ascent', '最多爬升', 'BIGGEST CLIMB', r => +r.ascent || 0, 1], ['km', '最長距離', 'LONGEST HIKE', r => +r.km || 0, 1]],
+  swim: [['swimM', '最長距離', 'LONGEST SWIM', r => +r.swimM || 0, 1], ['pace100', '最快配速', 'FASTEST SWIM', r => (+r.swimM >= 400 && r.pace100) || 0, -1]],
+  climb: [['grade', '最難完攀', 'HARDEST SEND', r => gradeVal(r.grade), 1], ['sends', '最多完攀', 'MOST SENDS', r => +r.sends || 0, 1]],
+  bike: [['km', '最長距離', 'LONGEST RIDE', r => +r.km || 0, 1], ['ascent', '最多爬升', 'BIGGEST CLIMB', r => +r.ascent || 0, 1]],
+  gym: [['sets', '最多組數', 'BIGGEST SESSION', r => +r.sets || 0, 1]],
+};
+function crownsFor(d) {
+  const r = Store.get('record', d); if (!r || r.status === 'rest') return [];
+  const s = sportOf(r), recs = Store.all('record');
+  const prior = Object.entries(recs).filter(([x, q]) => x < d && q && q.status !== 'rest' && sportOf(q) === s).map(([, q]) => q);
+  const out = [];
+  if (!prior.length && s !== 'run') out.push({ k: 'first', zh: `第一次${SPORTS[s].name}`, en: `FIRST ${SPORTS[s].en}` });
+  for (const [k, zh, en, f, dir] of CROWN_RULES[s] || []) {
+    const v = f(r); if (!v) continue;
+    const pv = prior.map(f).filter(Boolean); if (!pv.length) continue;
+    if (dir > 0 ? v > Math.max(...pv) : v < Math.min(...pv)) out.push({ k, zh, en });
+  }
+  return out;
+}
+function sportTitle(r, p) {
+  const s = sportOf(r);
+  if (s === 'climb') return { boulder: 'BOULDERING', lead: 'LEAD CLIMB', outdoor: 'OUTDOOR CLIMB' }[r.climbType] || 'CLIMB';
+  if (s === 'swim') return r.stroke && r.stroke !== 'mix' ? { free: 'FREESTYLE SWIM', breast: 'BREASTSTROKE', back: 'BACKSTROKE', fly: 'BUTTERFLY' }[r.stroke] : 'SWIM';
+  if (s === 'gym') return { upper: 'UPPER BODY DAY', lower: 'LEG DAY', core: 'CORE DAY', full: 'FULL BODY' }[r.focus] || 'STRENGTH';
+  if (s === 'bike') return (+r.km || 0) >= 80 ? 'LONG RIDE' : 'RIDE';
+  if (s === 'hike') return 'HIKE';
+  return null; // 跑步沿用課表類型
+}
 function inPlan(d) { return !!PLAN_MAP[d]; }
 function eff(d) {
   const base = PLAN_MAP[d];
@@ -52,6 +120,7 @@ function weekOf(d) {
 function dayIndex(d) { return diffDays(PLAN_START, d); }
 function variantFor(t, rec) {
   if (rec && rec.hikeSwap) return 'hike';
+  if (rec && rec.sport && rec.sport !== 'run') return rec.sport === 'swim' || rec.sport === 'gym' || rec.sport === 'climb' || rec.sport === 'bike' ? 'run' : 'hike';
   return { rest: 'sleep', hike: 'hike', race: 'race', recovery: 'walk', shake: 'walk' }[t] || 'run';
 }
 
@@ -135,7 +204,7 @@ const App = {
     for (const p of PLAN) {
       const r = recs[p.d]; if (!r) continue;
       if (r.status) done++;
-      km += +r.km || 0;
+      km += runKm(r);
       if (r.rpe) { rpeSum += r.rpe; rpeN++; }
     }
     document.getElementById('sProgress').textContent = `${done}/${PLAN.length}`;
@@ -276,14 +345,13 @@ const App = {
     let h = `<div class="card pinkish" id="recordCard"><h2>📝 今日紀錄</h2>`;
     if (rec && !this.formOpen) {
       const st = { done: '✅ 已完成', adj: '🔧 微調完成', rest: '💤 休息／改期' }[rec.status] || '已記錄';
-      h += `<div class="row wrap"><span class="chip">${st}</span>${rec.hikeSwap ? '<span class="chip butter">⛰️ 以山代訓</span>' : ''}${rec.src === 'coros' ? '<span class="chip white">⌚ COROS</span>' : ''}${rec.src === 'fit' ? '<span class="chip white">⌚ 手錶檔</span>' : ''}</div>`;
+      h += `<div class="row wrap"><span class="chip">${st}</span><span class="chip butter">${SPORTS[sportOf(rec)].ico} ${SPORTS[sportOf(rec)].name}</span>${rec.hikeSwap && sportOf(rec) === 'hike' && p.t !== 'hike' ? '<span class="chip white">以山代訓</span>' : ''}${rec.src === 'coros' ? '<span class="chip white">⌚ COROS</span>' : ''}${rec.src === 'fit' ? '<span class="chip white">⌚ 手錶檔</span>' : ''}</div>`;
+      const ss = sportStats(rec).slice(0, 4), crs = crownsFor(d);
+      if (crs.length) h += `<div class="crown-row">${crs.map(c => `<span class="crown-chip">👑 ${c.zh}</span>`).join('')}</div>`;
       h += `<div class="saved-summary">
-        <div><b>${rec.km != null && rec.km !== '' ? rec.km : '–'}</b><span>km</span></div>
-        <div><b>${rec.paceSec ? fmtPace(rec.paceSec) : '–'}</b><span>均速</span></div>
-        <div><b>${rec.hr || '–'}</b><span>心率</span></div>
+        ${ss.map(([k, en, zh, v, u]) => `<div><b>${esc(v)}${u && u !== 'bpm' ? `<small>${u}</small>` : ''}</b><span>${zh}</span></div>`).join('')}
         <div><b>${rec.rpe || '–'}</b><span>RPE</span></div>
         <div><b>${rec.hip != null ? rec.hip : '–'}／${rec.arch != null ? rec.arch : '–'}</b><span>髖痛／足弓痛</span></div>
-        <div><b>${rec.ascent ? rec.ascent + 'm' : (rec.timeSec ? fmtTime(rec.timeSec) : '–')}</b><span>${rec.ascent ? '爬升' : '時間'}</span></div>
       </div>`;
       if (rec.note) h += `<div class="note-quote">${esc(rec.note)}</div>`;
       h += `<div class="plan-actions"><button class="btn small" data-act="form-open">✏️ 編輯</button><button class="btn small pink" data-act="share-open">✨ 做分享圖</button></div>`;
@@ -301,19 +369,34 @@ const App = {
     }
     // 表單
     const f = this.draft;
-    const paceM = f.paceSec ? Math.floor(f.paceSec / 60) : '', paceS = f.paceSec ? String(f.paceSec % 60).padStart(2, '0') : '';
+    const sport = f.sport || (f.hikeSwap || p.t === 'hike' ? 'hike' : 'run');
+    const paceBox = (key, unit) => { const v = f[key]; return `<div class="pace-in" data-pk="${key}"><input type="number" inputmode="numeric" min="0" max="59" data-f="pm" value="${v ? Math.floor(v / 60) : ''}" placeholder="分"><b>'</b><input type="number" inputmode="numeric" min="0" max="59" data-f="ps" value="${v ? String(v % 60).padStart(2, '0') : ''}" placeholder="秒"><b>"</b></div>`; };
+    const segF = (key, map) => `<div class="seg3 wrap">${Object.entries(map).map(([k, l]) => `<button type="button" data-act="setv" data-k="${key}" data-v="${k}" class="${f[key] === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    const num = (key, label, step, mode) => `<div class="field"><label>${label}</label><input type="number" inputmode="${mode || 'numeric'}" step="${step || 1}" min="0" data-f="${key}" value="${f[key] != null ? f[key] : ''}"></div>`;
+    const fieldHTML = k => ({
+      km: num('km', '距離 km', '0.01', 'decimal'),
+      pace: `<div class="field"><label>均速 /km</label>${paceBox('paceSec')}</div>`,
+      pace100: `<div class="field"><label>配速 /100m</label>${paceBox('pace100')}</div>`,
+      time: `<div class="field"><label>時間（時:分:秒）</label><input type="text" inputmode="numeric" data-f="time" value="${f.timeSec ? fmtTime(f.timeSec) : ''}" placeholder="1:05:30"></div>`,
+      hr: num('hr', '平均心率'),
+      ascent: num('ascent', '爬升 m'),
+      place: `<div class="field"><label>${sport === 'climb' ? '岩館／岩場' : '山名／路線'}</label><input type="text" data-f="place" value="${esc(f.place || '')}"></div>`,
+      swimM: num('swimM', '距離 m', '25'),
+      stroke: `<div class="field full"><label>泳式</label>${segF('stroke', STROKES)}</div>`,
+      climbType: `<div class="field full"><label>類型</label>${segF('climbType', CLIMB_TYPES)}</div>`,
+      grade: `<div class="field"><label>最難完攀</label><input type="text" data-f="grade" value="${esc(f.grade || '')}" placeholder="V4／5.11a"></div>`,
+      sends: num('sends', '完攀條數'),
+      speed: num('speed', '均速 km/h', '0.1', 'decimal'),
+      sets: num('sets', '總組數'),
+      focus: `<div class="field full"><label>部位</label>${segF('focus', FOCUS)}</div>`,
+    })[k] || '';
     const scale = (key, cls, from) => `<div class="scale ${cls}">` + Array.from({ length: from === 1 ? 10 : 11 }, (_, i) => i + from).map(n => `<button type="button" data-act="setv" data-k="${key}" data-v="${n}" class="${f[key] === n ? 'on' : ''}">${n}</button>`).join('') + `</div>`;
     h += `<div class="status-seg">
       ${[['done', '✅ 完成'], ['adj', '🔧 微調'], ['rest', '💤 休息']].map(([k, l]) => `<button type="button" data-act="setv" data-k="status" data-v="${k}" class="${f.status === k ? 'on' : ''}">${l}</button>`).join('')}
     </div>
-    <label class="toggle-line"><input type="checkbox" data-f="hikeSwap" ${f.hikeSwap ? 'checked' : ''}> ⛰️ 今天以山代訓（爬山）</label>
+    <div class="sport-pick">${Object.entries(SPORTS).map(([k, s]) => `<button type="button" data-act="setv" data-k="sport" data-v="${k}" class="${sport === k ? 'on' : ''}"><span>${s.ico}</span>${s.name}</button>`).join('')}</div>
     <div class="form-grid">
-      <div class="field"><label>距離 km</label><input type="number" inputmode="decimal" step="0.01" min="0" data-f="km" value="${f.km != null ? f.km : ''}"></div>
-      <div class="field"><label>均速 /km</label><div class="pace-in"><input type="number" inputmode="numeric" min="0" max="20" data-f="paceM" value="${paceM}" placeholder="分"><b>'</b><input type="number" inputmode="numeric" min="0" max="59" data-f="paceS" value="${paceS}" placeholder="秒"><b>"</b></div></div>
-      <div class="field"><label>平均心率</label><input type="number" inputmode="numeric" min="40" max="230" data-f="hr" value="${f.hr || ''}"></div>
-      <div class="field"><label>時間（時:分:秒）</label><input type="text" inputmode="numeric" data-f="time" value="${f.timeSec ? fmtTime(f.timeSec) : ''}" placeholder="1:05:30"></div>
-      ${f.hikeSwap || p.t === 'hike' ? `<div class="field"><label>爬升 m</label><input type="number" inputmode="numeric" min="0" data-f="ascent" value="${f.ascent || ''}"></div>
-      <div class="field"><label>山名／路線</label><input type="text" data-f="place" value="${esc(f.place || '')}"></div>` : ''}
+      ${SPORTS[sport].fields.map(fieldHTML).join('')}
       <div class="field full"><label>體感 RPE（1 很輕鬆 → 10 極限）</label>${scale('rpe', '', 1)}</div>
       <div class="field full"><label>睡眠</label><div class="seg3">${[['good', '😴 好'], ['ok', '🙂 普通'], ['bad', '🥱 差']].map(([k, l]) => `<button type="button" data-act="setv" data-k="sleep" data-v="${k}" class="${f.sleep === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div class="field full"><label>髖關節疼痛 0–10</label>${scale('hip', 'pain', 0)}</div>
@@ -395,8 +478,14 @@ const App = {
   saveForm() {
     const f = Object.assign({}, this.draft);
     if (!f.status) { this.toast('先選「完成／微調／休息」'); return; }
-    ['km', 'hr', 'ascent'].forEach(k => { if (f[k] === '' || f[k] == null || isNaN(+f[k])) delete f[k]; else f[k] = +f[k]; });
-    if (!f.hikeSwap) delete f.hikeSwap;
+    ['km', 'hr', 'ascent', 'swimM', 'sends', 'speed', 'sets'].forEach(k => { if (f[k] === '' || f[k] == null || isNaN(+f[k])) delete f[k]; else f[k] = +f[k]; });
+    const p0 = eff(this.view);
+    f.sport = f.sport || (f.hikeSwap || p0.t === 'hike' ? 'hike' : 'run');
+    if (f.sport === 'hike') f.hikeSwap = true; else delete f.hikeSwap;
+    if (['run', 'hike'].includes(f.sport) && f.km && f.timeSec && !f.paceSec) f.paceSec = Math.round(f.timeSec / f.km);
+    if (f.sport === 'run' && f.km && f.paceSec && !f.timeSec) f.timeSec = Math.round(f.paceSec * f.km);
+    if (f.sport === 'bike' && f.km && f.timeSec && !f.speed) f.speed = +(f.km / (f.timeSec / 3600)).toFixed(1);
+    if (f.sport === 'swim' && f.swimM && f.timeSec && !f.pace100) f.pace100 = Math.round(f.timeSec / (f.swimM / 100));
     f.updatedAt = new Date().toISOString();
     Store.set('record', this.view, f);
     this.formOpen = false; this.draft = null;
@@ -420,6 +509,9 @@ const App = {
       const a = await parseActivityFile(file);
       if (!this.draft) { this.draft = Object.assign({}, Store.get('record', this.view) || { status: 'done' }); }
       Object.assign(this.draft, { km: a.km, timeSec: a.timeSec, paceSec: a.km && a.timeSec ? Math.round(a.timeSec / a.km) : null, hr: a.avgHr || this.draft.hr, src: 'fit' });
+      if (a.sport) this.draft.sport = a.sport;
+      if (a.sport === 'swim') { this.draft.swimM = Math.round(a.km * 1000); this.draft.pace100 = a.km && a.timeSec ? Math.round(a.timeSec / (a.km * 10)) : null; this.draft.paceSec = null; }
+      if (a.sport === 'bike' && a.km && a.timeSec) { this.draft.speed = +(a.km / (a.timeSec / 3600)).toFixed(1); this.draft.paceSec = null; }
       if (a.ascent && (a.ascent > 150 || this.draft.hikeSwap)) this.draft.ascent = a.ascent;
       if (a.points && a.points.length > 1) Store.set('track', this.view, a.points);
       this.formOpen = true;
@@ -539,7 +631,7 @@ const App = {
     let maxKm = 1;
     const rows = WEEKS.map(w => {
       let plan = 0, act = 0, soFar = 0;
-      for (let x = w.from; x <= w.to; x = addDays(x, 1)) { const k = +eff(x).km || 0; plan += k; if (x <= t) soFar += k; const r = recs[x]; if (r) act += +r.km || 0; }
+      for (let x = w.from; x <= w.to; x = addDays(x, 1)) { const k = +eff(x).km || 0; plan += k; if (x <= t) soFar += k; const r = recs[x]; if (r) act += runKm(r); }
       maxKm = Math.max(maxKm, plan, act);
       return { w, plan, act, soFar };
     });
@@ -557,7 +649,7 @@ const App = {
     // 完賽總結
     const race = recs[RACE_DATE] && recs[RACE_DATE].race;
     if (race && race.time) {
-      const tot = PLAN.reduce((a, p) => a + (+(recs[p.d] || {}).km || 0), 0);
+      const tot = PLAN.reduce((a, p) => a + runKm(recs[p.d] || {}), 0);
       h += `<div class="card pinkish" style="text-align:center">${unicornSVG({ variant: 'medal', size: 160, trail: false })}<h2>🏅 全馬完賽 ${fmtTime(race.time)}</h2>
         <div class="muted">備戰 37 天累計 ${tot.toFixed(1)} km${race.h1 && race.h2 ? `・前半 ${fmtTime(race.h1)}／後半 ${fmtTime(race.h2)}` : ''}</div>${race.note ? `<div class="note-quote" style="text-align:left">${esc(race.note)}</div>` : ''}</div>`;
     }
@@ -717,28 +809,34 @@ const App = {
   openShare() {
     const d = this.view, rec = Store.get('record', d) || {}, p = eff(d);
     const pts = Store.get('track', d);
-    const time = rec.timeSec ? fmtTime(rec.timeSec) : (rec.paceSec && rec.km ? fmtTime(rec.paceSec * rec.km) : '');
-    const data = { route: pts && pts.length > 1, dist: !!rec.km, time: !!time, pace: !!rec.paceSec, hr: !!rec.hr, date: true, title: !!p.title };
-    const defShow = { route: true, dist: true, time: true, pace: true, hr: true, date: true, title: true };
+    const sStats = sportStats(rec), sport = sportOf(rec);
+    const crs = crownsFor(d);
+    const PARTS = Object.assign({ route: '路線' }, crs.length ? { crown: '皇冠' } : {}, Object.fromEntries(sStats.map(([k, , zh]) => [k, zh])), { place: rec.place ? (sport === 'climb' ? '岩館' : '地點') : null, date: '日期', title: '標題' });
+    Object.keys(PARTS).forEach(k => { if (!PARTS[k]) delete PARTS[k]; });
+    const data = Object.fromEntries(Object.keys(PARTS).map(k => [k, true])); data.route = !!(pts && pts.length > 1);
+    const defShow = Object.fromEntries(Object.keys(PARTS).map(k => [k, true]));
     const o = {
       theme: Store.pref('shareTheme3', 'cocoa'), font: Store.pref('shareFont3', 'round'),
-      mascot: Store.pref('shareMascot', 'flock'), heart: Store.pref('shareHeart', 'button'), heartSize: Store.pref('shareHeartSize', 'm'), sticker: Store.pref('shareSticker', 'none'), show: Object.assign({}, defShow, Store.pref('shareShow', {})), seed: 1,
+      mascot: Store.pref('shareMascot', 'flock'), heart: Store.pref('shareHeart', 'button'), heartSize: Store.pref('shareHeartSize', 'm'), routeStyle: Store.pref('shareRoute', sport === 'climb' ? 'rope' : 'yarn'), sticker: Store.pref('shareSticker', 'none'), show: Object.assign({}, defShow, Store.pref('shareShow', {})), sport, seed: 1,
     };
     if (!Share.THEMES[o.theme]) o.theme = 'cocoa';
     if (!Share.FONTS[o.font]) o.font = 'round';
     if (!Share.MASCOTS[o.mascot]) o.mascot = 'flock';
     if (!Share.STICKERS[o.sticker]) o.sticker = 'none';
-    const PREF = { theme: 'shareTheme3', font: 'shareFont3', mascot: 'shareMascot', heart: 'shareHeart', heartSize: 'shareHeartSize', sticker: 'shareSticker' };
+    const PREF = { theme: 'shareTheme3', font: 'shareFont3', mascot: 'shareMascot', heart: 'shareHeart', heartSize: 'shareHeartSize', sticker: 'shareSticker', routeStyle: 'shareRoute' };
     const opt = (k, v, inner) => `<button data-act="sh" data-k="${k}" data-v="${v}" class="${o[k] === v ? 'on' : ''}">${inner}</button>`;
     const part = (k, n) => `<button data-act="sh-part" data-k="${k}" class="part ${o.show[k] && data[k] ? 'on' : ''} ${data[k] ? '' : 'nodata'}">${n}${data[k] ? '' : '<small>沒資料</small>'}</button>`;
     const themeSw = g => Object.entries(Share.THEMES).filter(([, t]) => t.grp === g).map(([k, t]) =>
         opt('theme', k, `<i style="background:linear-gradient(135deg, ${t.route} 0 38%, ${t.heart} 38% 66%, ${t.wool[t.ink === '#111111' ? 0 : 2]} 66%);${t.ink === '#FFFFFF' || t.ink === '#F0EEE9' ? 'outline:3px solid #222;outline-offset:-3px;' : ''}"></i><span>${t.name}</span>${t.yr ? `<small class="yr">${t.yr}</small>` : ''}`)).join('');
     const cur = { canvas: null, blob: null, file: null, faces: [null, null, null] };
     const html = `<h2>分享成果圖<button class="icon-btn close" data-act="sheet-close" aria-label="關閉">✕</button></h2>
-      <img class="share-preview checker" id="shareImg" alt="分享圖預覽">
+      <div class="seg-tabs mode-seg"><button data-act="sh-mode" data-v="still" class="on">靜態圖</button><button data-act="sh-mode" data-v="anim">動態影片</button></div>
+      <img class="share-preview checker" id="shareImg" alt="分享圖預覽"><canvas class="share-preview" id="shareAnim" width="540" height="675" hidden></canvas>
       <p class="share-hint">長按圖片可「拷貝」或「加入照片」</p>
-      <div class="row share-actions"><button class="btn primary" style="flex:1" data-act="share-go">📤 分享／存到照片</button><button class="btn" data-act="share-copy">📋 複製</button></div>
-      <div class="lab">要放什麼（點一下開關）</div><div class="parts">${Object.entries(Share.PARTS).map(([k, n]) => part(k, n)).join('')}</div>
+      <div class="row share-actions" id="stillActs"><button class="btn primary" style="flex:1" data-act="share-go">📤 分享／存到照片</button><button class="btn" data-act="share-copy">📋 複製</button></div>
+      <div class="row share-actions" id="animActs" hidden><button class="btn primary" style="flex:1" data-act="share-video">🎬 存成影片／分享</button></div>
+      <div class="lab">要放什麼（點一下開關）</div><div class="parts">${Object.entries(PARTS).map(([k, n]) => part(k, n)).join('')}</div>
+      ${data.route ? `<div class="lab">路線樣式</div><div class="seg-tabs">${Object.entries(Share.RSTYLES).map(([k, n]) => opt('routeStyle', k, n)).join('')}</div>` : ''}
       <div class="lab">小羊</div><div class="seg-tabs">${Object.entries(Share.MASCOTS).map(([k, n]) => opt('mascot', k, n)).join('')}<button data-act="sh-shuffle">🎲 換花色</button></div>
       <div class="lab">📷 放上人臉（每隻羊都可以，點圈圈選照片）</div><div class="face-slots">${[0, 1, 2].map(i => `<div class="face-slot"><label><img id="faceImg${i}" alt="" hidden><span>＋</span><input type="file" accept="image/*" data-slot="${i}" hidden></label><small>${['羊 1', '羊 2', '羊 3'][i]}</small><button class="x" data-act="face-clear" data-slot="${i}" hidden aria-label="移除">✕</button></div>`).join('')}</div>
       <p class="muted small-note">有心率時是兩隻羊（羊 1 左、羊 2 右）；沒有心率時三隻（羊 1 在中間）。</p>
@@ -749,11 +847,49 @@ const App = {
       <div class="lab">配色・Pantone 年度色</div><div class="swatches">${themeSw('pantone')}</div>
       <div class="lab">字體</div><div class="swatches fonts">${Object.entries(Share.FONTS).map(([k, f]) =>
         opt('font', k, `<b style="font-family:${f.css.replace(/"/g, "'")};font-weight:${f.w}">6'38"</b><span>${f.name}</span>`)).join('')}</div>`;
+    const crownText = crs.length ? (crs[0].k === 'first' ? crs[0].en : 'NEW PR · ' + crs[0].en) : '';
+    const opts = (extra) => Object.assign({
+        ...o, points: pts, hr: rec.hr, stats: sStats.map(([k, en, , v, u]) => [k, en, v, u]), titleText: sportTitle(rec, p), place: rec.place || '',
+        dateLabel: d, title: p.title, tType: p.t, faces: cur.faces, crown: o.show.crown !== false ? crownText : '',
+      }, extra || {});
+    const th0 = () => Share.THEMES[o.theme] || Share.THEMES.cocoa;
+    const bgFor = () => (['#FFFFFF', '#F0EEE9'].includes(th0().ink) ? '#202022' : '#FFF7EC');
+    // 動態：路線慢慢畫出、心臟跟著心率跳（撲通—撲通）
+    const frameOpts = (t) => {
+      const f = Math.min(2.2, Math.max(0.9, (rec.hr || 120) / 60)), ph = (t * f) % 1;
+      const beat = 1 + 0.07 * Math.exp(-(((ph - 0.08) / 0.05) ** 2)) + 0.04 * Math.exp(-(((ph - 0.28) / 0.05) ** 2));
+      const e = Math.min(1, t / 2.4); return { progress: 1 - (1 - e) ** 3, beat };
+    };
+    let animOn = false;
+    const animLoop = () => {
+      const cv = document.getElementById('shareAnim'); if (!cv || !animOn) return;
+      const off = document.createElement('canvas'), t = (performance.now() / 1000) % 4.5;
+      Share.render(off, opts(frameOpts(t)));
+      const g = cv.getContext('2d'); g.fillStyle = bgFor(); g.fillRect(0, 0, cv.width, cv.height); g.drawImage(off, 0, 0, cv.width, cv.height);
+      requestAnimationFrame(animLoop);
+    };
+    const recordVideo = () => new Promise((res, rej) => {
+      const cv = document.createElement('canvas'); cv.width = 720; cv.height = 900;
+      const g = cv.getContext('2d');
+      if (!cv.captureStream || !window.MediaRecorder) return rej(new Error('這台手機不支援錄影片'));
+      const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+      const type = types.find(x => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x)) || '';
+      const mr = new MediaRecorder(cv.captureStream(30), type ? { mimeType: type, videoBitsPerSecond: 6e6 } : undefined);
+      const chunks = []; mr.ondataavailable = e => e.data.size && chunks.push(e.data);
+      mr.onstop = () => res(new Blob(chunks, { type: (type || 'video/webm').split(';')[0] }));
+      const t0 = performance.now(), off = document.createElement('canvas');
+      const draw = () => {
+        const t = (performance.now() - t0) / 1000;
+        Share.render(off, opts(frameOpts(t)));
+        g.fillStyle = bgFor(); g.fillRect(0, 0, 720, 900); g.drawImage(off, 0, 0, 720, 900);
+        if (t < 4.6) requestAnimationFrame(draw); else mr.stop();
+      };
+      mr.start(); draw();
+    });
     const paint = () => {
       const off = document.createElement('canvas');
       Share.render(off, {
-        ...o, points: pts, km: rec.km, pace: rec.paceSec ? fmtPace(rec.paceSec) : '', time, hr: rec.hr,
-        dateLabel: d, title: p.title, tType: p.t, faces: cur.faces,
+        ...opts(),
       });
       cur.canvas = off; cur.blob = null; cur.file = null;
       const img = document.getElementById('shareImg');
@@ -772,6 +908,25 @@ const App = {
         o.show[k] = !o.show[k]; Store.setPref('shareShow', o.show); el.classList.toggle('on', o.show[k]); paint(); return true;
       }
       if (act === 'face-clear') { setFace(+el.dataset.slot, null); return true; }
+      if (act === 'sh-mode') {
+        const anim = el.dataset.v === 'anim'; animOn = anim;
+        el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el));
+        document.getElementById('shareImg').hidden = anim; document.getElementById('shareAnim').hidden = !anim;
+        document.getElementById('stillActs').hidden = anim; document.getElementById('animActs').hidden = !anim;
+        document.querySelector('.share-hint').hidden = anim;
+        if (anim) requestAnimationFrame(animLoop);
+        return true;
+      }
+      if (act === 'share-video') {
+        const close = this.loading('正在錄製 5 秒影片…');
+        recordVideo().then(blob => {
+          close();
+          const ext = blob.type.includes('mp4') ? 'mp4' : 'webm', file = new File([blob], `runrun-baa-${d}.${ext}`, { type: blob.type });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).catch(() => {});
+          else this.download(blob, file.name);
+        }).catch(e => { close(); this.toast(e.message); });
+        return true;
+      }
       if (act === 'sh-shuffle') { o.seed = (o.seed % 50) + 1; paint(); return true; }
       if (act === 'share-copy') { // 必須在點擊當下就呼叫，iPhone 才允許複製
         try {
@@ -899,7 +1054,7 @@ const App = {
       case 'clear': Store.set('record', this.view, null); Store.set('track', this.view, null); this.formOpen = false; this.draft = null; this.toast('已清除這天的紀錄'); this.renderAll(); break;
       case 'setv': {
         const k = el.dataset.k; let v = el.dataset.v; if (/^\d+$/.test(v)) v = +v;
-        this.draft[k] = this.draft[k] === v && k !== 'status' ? null : v;
+        this.draft[k] = this.draft[k] === v && k !== 'status' && k !== 'sport' ? null : v;
         if (k === 'status' && v === 'rest') this.draft.km = 0;
         this.renderToday(); break;
       }
@@ -938,9 +1093,9 @@ const App = {
     const el = e.target;
     if (el.dataset.f && this.draft) {
       const k = el.dataset.f;
-      if (k === 'paceM' || k === 'paceS') {
-        const box = el.closest('.pace-in'); const m = +box.querySelector('[data-f="paceM"]').value || 0, s = +box.querySelector('[data-f="paceS"]').value || 0;
-        this.draft.paceSec = m || s ? m * 60 + s : null;
+      if (k === 'pm' || k === 'ps') {
+        const box = el.closest('.pace-in'); const m = +box.querySelector('[data-f="pm"]').value || 0, s = +box.querySelector('[data-f="ps"]').value || 0;
+        this.draft[box.dataset.pk] = m || s ? m * 60 + s : null;
       } else if (k === 'time') this.draft.timeSec = parseTime(el.value);
       else if (k === 'hikeSwap') { /* change 事件處理 */ }
       else this.draft[k] = el.value;
