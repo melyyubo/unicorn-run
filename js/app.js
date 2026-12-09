@@ -1,6 +1,6 @@
 // 跑跑小咩 App 主程式
 'use strict';
-const APP_VERSION = '1.7';
+const APP_VERSION = '1.8';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -731,6 +731,8 @@ const App = {
     const PREF = { theme: 'shareTheme3', font: 'shareFont3', mascot: 'shareMascot', heart: 'shareHeart', heartSize: 'shareHeartSize', sticker: 'shareSticker' };
     const opt = (k, v, inner) => `<button data-act="sh" data-k="${k}" data-v="${v}" class="${o[k] === v ? 'on' : ''}">${inner}</button>`;
     const part = (k, n) => `<button data-act="sh-part" data-k="${k}" class="part ${o.show[k] && data[k] ? 'on' : ''} ${data[k] ? '' : 'nodata'}">${n}${data[k] ? '' : '<small>沒資料</small>'}</button>`;
+    const themeSw = g => Object.entries(Share.THEMES).filter(([, t]) => t.grp === g).map(([k, t]) =>
+        opt('theme', k, `<i style="background:linear-gradient(135deg, ${t.route} 0 38%, ${t.heart} 38% 66%, ${t.wool[t.ink === '#111111' ? 0 : 2]} 66%);${t.ink === '#FFFFFF' || t.ink === '#F0EEE9' ? 'outline:3px solid #222;outline-offset:-3px;' : ''}"></i><span>${t.name}</span>${t.yr ? `<small class="yr">${t.yr}</small>` : ''}`)).join('');
     const cur = { canvas: null, blob: null, file: null, faces: [null, null, null] };
     const html = `<h2>分享成果圖<button class="icon-btn close" data-act="sheet-close" aria-label="關閉">✕</button></h2>
       <img class="share-preview checker" id="shareImg" alt="分享圖預覽">
@@ -743,8 +745,8 @@ const App = {
       <div class="lab">💬 對話框</div><div class="seg-tabs wrap">${Object.entries(Share.STICKERS).map(([k, t]) => opt('sticker', k, t.name)).join('')}</div>
       <div class="lab">愛心風格</div><div class="swatches hearts">${Object.entries(Share.HEARTS).map(([k, n]) => opt('heart', k, `<canvas class="hsw" data-h="${k}" width="76" height="76"></canvas><span>${n}</span>`)).join('')}</div>
       <div class="lab">裝飾愛心大小</div><div class="seg-tabs">${Object.entries(Share.SIZES).map(([k, n]) => opt('heartSize', k, n)).join('')}</div>
-      <div class="lab">配色</div><div class="swatches">${Object.entries(Share.THEMES).map(([k, t]) =>
-        opt('theme', k, `<i style="background:linear-gradient(135deg, ${t.route} 0 38%, ${t.heart} 38% 66%, ${t.wool[2]} 66%);${k === 'cloud' ? 'outline:3px solid #3A3A3A;outline-offset:-3px;' : ''}"></i><span>${t.name}</span>${t.yr ? `<small class="yr">${t.yr}</small>` : ''}`)).join('')}</div>
+      <div class="lab">配色・態度系</div><div class="swatches">${themeSw('style')}</div>
+      <div class="lab">配色・Pantone 年度色</div><div class="swatches">${themeSw('pantone')}</div>
       <div class="lab">字體</div><div class="swatches fonts">${Object.entries(Share.FONTS).map(([k, f]) =>
         opt('font', k, `<b style="font-family:${f.css.replace(/"/g, "'")};font-weight:${f.w}">6'38"</b><span>${f.name}</span>`)).join('')}</div>`;
     const paint = () => {
