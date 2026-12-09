@@ -560,3 +560,19 @@ canvas.share-preview, img.share-preview, .share-preview { border: 0 !important; 
 .cal-how > div:nth-child(1) { box-shadow: inset 4px 0 0 #4285F4; }
 .cal-how > div:nth-child(2) { box-shadow: inset 4px 0 0 #E8502E; }
 .cal-how > div:nth-child(3) { box-shadow: inset 4px 0 0 #3FB34F; }
+/* 底部選單 v3：今天置中、凸起大圓鈕 */
+.tabbar { grid-template-columns: 1fr 96px 1fr; overflow: visible; }
+.tabbar button + button::before { display: none; }
+.tabbar .today-tab { position: relative; justify-content: flex-end; color: var(--ink); font-weight: 900; font-size: 12px; }
+.tabbar .today-tab .ti { position: absolute; top: -30px; left: 50%; transform: translateX(-50%); width: 68px; height: 68px; border-radius: 50%;
+  background: #F6D86B; box-shadow: 0 0 0 5px #FFFDF8, 0 8px 18px rgba(43, 29, 23, .22); transition: transform .15s; }
+.tabbar .today-tab .ti .ic { width: 36px; height: 36px; opacity: 1 !important; filter: none !important; }
+.tabbar .today-tab:not(.on) .ti { background: #FFFFFF; box-shadow: 0 0 0 5px #FFFDF8, 0 0 0 7px #F6D86B, 0 8px 18px rgba(43, 29, 23, .18); }
+.tabbar .today-tab.on .ti { background: #F6D86B; }
+.tabbar .today-tab:active .ti { transform: translateX(-50%) scale(.94); }
+.tabbar button:not(.today-tab).on .ti { background: #EFE4F7; }
+.tabbar .today-tab { min-height: 56px; padding-bottom: 0; }
+.tabbar .today-tab .ti { width: 60px; height: 60px; top: -26px; }
+.tabbar .today-tab .ti .ic { width: 32px; height: 32px; }
+.tabbar button.today-tab, .tabbar button.today-tab.on { justify-content: flex-end; padding-bottom: 4px; }
+.tabbar button, .tabbar button.on { justify-content: flex-end !important; padding-bottom: 4px !important; min-height: 56px; }
