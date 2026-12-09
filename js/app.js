@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '2.1';
+const APP_VERSION = '2.2';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -291,7 +291,7 @@ const App = {
       </div>
       <div class="todo">${esc(p.todo)}</div>
       <div class="tip">${esc(p.tip)}</div>
-      ${!p.free || inPlan(d) ? `<div class="plan-actions"><button class="btn small" data-act="adjust-open">✏️ 調整這天</button></div>` : ''}
+      ${!p.free || inPlan(d) ? `<div class="plan-actions"><button class="btn small" data-act="adjust-open">✏️ 調整這天</button>${p.t !== 'rest' ? `<a class="btn small gcal" href="${this.gcalUrl(d, p)}" target="_blank" rel="noopener">📅 加到 Google 日曆</a>` : ''}</div>` : ''}
     </div>`;
 
     // 紀錄卡
@@ -722,10 +722,22 @@ const App = {
     this.download('﻿' + lines.join('\n'), `跑跑小咩紀錄_${todayTW()}.csv`, 'text/csv');
   },
 
+  gcalUrl(d, p) {
+    const tm = Store.pref('remindAt', '06:00').split(':').map(Number);
+    const ymd = d.replace(/-/g, ''), hh = x => String(x).padStart(2, '0');
+    const st = `${ymd}T${hh(tm[0])}${hh(tm[1])}00`, en = `${ymd}T${hh(tm[0] + 1)}${hh(tm[1])}00`;
+    const q = new URLSearchParams({ action: 'TEMPLATE', text: '🐑 ' + p.title, dates: `${st}/${en}`, ctz: 'Asia/Taipei', details: `${p.todo || ''}\n配速：${p.pace || ''}\n${p.tip || ''}` });
+    return 'https://calendar.google.com/calendar/render?' + q.toString();
+  },
   openICS() {
     const tm = Store.pref('remindAt', '06:00');
-    const h = `<h2>🔔 加到 iPhone 行事曆<button class="icon-btn close" data-act="sheet-close">✕</button></h2>
-      <p class="muted">會下載一個 .ics 檔，打開後選「全部加入」。每個訓練日都有兩個提醒：前一晚 21:00，以及開跑前 30 分鐘。休息日不會提醒。課表改過之後，記得重新匯出一次。</p>
+    const h = `<h2>🔔 加到行事曆<button class="icon-btn close" data-act="sheet-close">✕</button></h2>
+      <div class="cal-how">
+        <div><b>Google 日曆</b><span>單一天：在「今天」按「📅 加到 Google 日曆」。整份課表：下載下面的檔案，用電腦打開 calendar.google.com →「設定」→「匯入」。</span></div>
+        <div><b>iPhone 行事曆</b><span>下載後點開檔案，選「全部加入」。前一晚 21:00、開跑前 30 分鐘會提醒。</span></div>
+        <div><b>TimeTree</b><span>不能直接匯入檔案。先加到 Google 日曆或 iPhone 行事曆，再在 TimeTree 開啟顯示手機行事曆。</span></div>
+      </div>
+      <p class="muted">休息日不會加入。課表改過之後，記得重新匯出一次。</p>
       <div class="field"><label>平常幾點跑步？</label><input type="time" data-pref="remindAt" value="${tm}"></div>
       <label class="toggle-line"><input type="checkbox" data-icsfuture checked> 只加入今天以後的課表</label>
       <button class="btn primary block" data-act="ics">下載行事曆檔</button>`;
@@ -994,7 +1006,7 @@ const App = {
           <div class="field" style="margin-top:6px"><label>密碼</label><input data-c="password" type="password" autocomplete="current-password"></div>
           <button class="btn primary block" style="margin-top:10px" data-act="signin">登入並同步</button>`}
       </div>
-      <div class="card"><h3 style="margin-top:0">🔔 提醒</h3><button class="btn small" data-act="ics-open">加到 iPhone 行事曆（.ics）</button></div>
+      <div class="card"><h3 style="margin-top:0">🔔 提醒</h3><button class="btn small" data-act="ics-open">加到行事曆（Google／iPhone）</button></div>
       <div class="card"><h3 style="margin-top:0">💾 資料</h3><div class="tools">
         <button class="btn small" data-act="backup">備份</button>
         <label class="btn small" style="display:inline-flex;align-items:center;justify-content:center">還原備份<input type="file" accept=".json,application/json" data-act="restore-file" hidden></label>

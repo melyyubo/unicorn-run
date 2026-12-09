@@ -319,9 +319,12 @@ const Share = (() => {
       g.addColorStop(0, shade(c, 1.45)); g.addColorStop(0.45, c); g.addColorStop(1, shade(c, 0.7));
       hp(ctx, 0, 0, s); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = Math.max(2, s * 0.02); ctx.strokeStyle = 'rgba(74,42,31,.55)'; ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = s * 0.05;
-      ctx.beginPath(); ctx.arc(-s * 0.18, -s * 0.12, s * 0.14, Math.PI * 1.05, Math.PI * 1.6); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(-s * 0.31, -s * 0.05, s * 0.025, 0, 7); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(s * 0.12, s * 0.15, s * 0.12, s * 0.06, -0.6, 0, 7); ctx.fill();
+      if (withText) { ctx.lineWidth = s * 0.035; ctx.beginPath(); ctx.arc(-s * 0.24, -s * 0.2, s * 0.08, Math.PI * 1.05, Math.PI * 1.65); ctx.stroke(); }
+      else {
+        ctx.beginPath(); ctx.arc(-s * 0.18, -s * 0.12, s * 0.14, Math.PI * 1.05, Math.PI * 1.6); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(-s * 0.31, -s * 0.05, s * 0.025, 0, 7); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(s * 0.12, s * 0.15, s * 0.12, s * 0.06, -0.6, 0, 7); ctx.fill();
+      }
       sparkle(ctx, s * 0.34, -s * 0.34, s * 0.09, '#FFFFFF');
     } else if (style === 'paper') {
       hp(ctx, s * 0.035, s * 0.045, s); ctx.fillStyle = 'rgba(74,42,31,.22)'; ctx.fill();
@@ -345,7 +348,7 @@ const Share = (() => {
       pts.forEach(([px, py]) => { ctx.beginPath(); ctx.arc(px, py, s * 0.045, 0, 7); ctx.fill(); ctx.stroke(); });
       hp(ctx, 0, 0, s); ctx.fill();
       hp(ctx, 0, 0, s * 0.86); ctx.lineWidth = Math.max(1.5, s * 0.014); ctx.setLineDash([s * 0.03, s * 0.03]); ctx.stroke(); ctx.setLineDash([]);
-      hp(ctx, 0, s * 0.02, s * 0.5); ctx.fillStyle = c; ctx.fill();
+      if (!withText) { hp(ctx, 0, s * 0.02, s * 0.5); ctx.fillStyle = c; ctx.fill(); }
     } else if (style === 'cat') {
       hp(ctx, 0, 0, s); ctx.fillStyle = c; ctx.fill(); ctx.lineWidth = Math.max(2.5, s * 0.03); ctx.strokeStyle = INK; ctx.stroke();
       const f = s * 0.2; ctx.fillStyle = '#FFFDF8'; ctx.lineWidth = Math.max(2, s * 0.02);
@@ -354,7 +357,7 @@ const Share = (() => {
       ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-f * 0.42, f * 0.05, f * 0.1, 0, 7); ctx.arc(f * 0.42, f * 0.05, f * 0.1, 0, 7); ctx.fill();
       ctx.fillStyle = '#F4A6C8'; ctx.beginPath(); ctx.ellipse(-f * 0.6, f * 0.38, f * 0.15, f * 0.09, 0, 0, 7); ctx.ellipse(f * 0.6, f * 0.38, f * 0.15, f * 0.09, 0, 0, 7); ctx.fill();
     } else {
-      ctx.restore(); heart(ctx, x, y, s, c, withText ? 0 : 1, rot); return;
+      ctx.restore(); heart(ctx, x, y, s, c, withText ? 5 : 1, rot); return;
     }
     ctx.restore();
   }
@@ -486,11 +489,15 @@ const Share = (() => {
         fh(c, rowY, hSize * (o.beat || 1), null, 0, solo ? 'solo' : true);
         const lum = (h => { const v = parseInt(h.slice(1), 16); return ((v >> 16) * 0.3 + ((v >> 8) & 255) * 0.59 + (v & 255) * 0.11) / 255; })(th.heart);
         const numC = hs === 'button' ? (lum < 0.45 ? '#FFFFFF' : th.line === '#FFFFFF' ? INK0 : th.line) : hs === 'lace' ? (th.line === '#FFFFFF' ? INK0 : th.line) : '#FFFFFF';
-        const ny = hs === 'cat' ? rowY + hSize * 0.3 : rowY + hSize * (hs === 'button' ? 0.02 : 0.05);
-        const ns = hs === 'cat' ? hSize * 0.16 : hSize * 0.27;
+        // 數字一律量寬度：最寬不超過愛心內側安全區
+        const maxW = hSize * (hs === 'cat' ? 0.3 : hs === 'lace' ? 0.44 : 0.46);
+        let ns = hs === 'cat' ? hSize * 0.15 : hSize * 0.22;
+        ctx.save(); ctx.font = `${F.w} ${ns}px ${F.css}`; const tw = ctx.measureText(String(o.hr)).width; ctx.restore();
+        if (tw > maxW) ns *= maxW / tw;
+        const ny = hs === 'cat' ? rowY + hSize * 0.29 : rowY + hSize * 0.035;
         if (hs === 'jelly' || hs === 'paper' || hs === 'crayon' || hs === 'cat') { ctx.save(); ctx.lineJoin = 'round'; ctx.font = `${F.w} ${ns}px ${F.css}`; ctx.textAlign = 'center'; ctx.lineWidth = ns * 0.12; ctx.strokeStyle = 'rgba(74,42,31,.35)'; ctx.strokeText(o.hr, c, ny); ctx.restore(); }
         txt(ctx, String(o.hr), c, ny, ns, F.css, 'center', numC, F.w);
-        if (hs !== 'cat' && hs !== 'button') spaced(ctx, 'BPM', c, ny + hSize * 0.1, Math.round(hSize * 0.06), F.css, 800, numC, 'center', 4);
+        if (hs !== 'cat' && hs !== 'button') spaced(ctx, 'BPM', c, ny + ns * 0.55 + hSize * 0.03, Math.round(hSize * 0.05), F.css, 800, numC, 'center', 4);
         if (mascot !== 'none') { // 羊與愛心：中心對齊、左右等距
           const ext = fc[0] || fc[1] ? 0.9 : 0.64, gap = 26;
           let ss = Math.min(230, 200 * k); const room = c - 40 - hSize / 2 - gap; if (ss * (ext + 0.58) > room) ss = room / (ext + 0.58);
