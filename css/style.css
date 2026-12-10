@@ -869,3 +869,6 @@ details.move-row .mr-b { padding: 0 14px 12px 48px; font-size: 14px; display: fl
 .coros-box { background: var(--bg); border-radius: 18px; padding: 12px 14px; margin: 0 0 12px; text-align: center; }
 .coros-box > b { font-size: 15px; font-weight: 900; }
 .coros-box p { margin: 4px 0 10px; font-size: 13px; }
+.coros-diag { font-size: 12px !important; background: #FFFFFF; border-radius: 12px; padding: 8px 10px; text-align: left; word-break: break-all; }
+.coros-diag.err { color: #B3261E; }
+.coros-diag small { display: block; color: var(--muted); margin-top: 2px; }
