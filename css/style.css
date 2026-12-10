@@ -810,3 +810,39 @@ details.zone summary .z-n { margin-left: auto; font-weight: 600; font-size: 12px
 details.zone > summary { display: flex; align-items: center; }
 details.zone > summary .z-n { margin-left: auto; margin-right: 10px; }
 details.zone > summary::after { margin-left: 0; }
+/* v3.6 樹狀分頁＋主題色 */
+.pg-tabs { display: flex; gap: 4px; background: #FFFFFF; border-radius: 999px; padding: 4px; margin: 0 0 12px; box-shadow: 0 1px 0 var(--hair); }
+.pg-tabs button { flex: 1; border: 0; background: transparent; border-radius: 999px; padding: 9px 4px; font: inherit; font-weight: 800; font-size: 14px; color: var(--muted); cursor: pointer; }
+.pg-tabs button.on { background: var(--ink); color: #FFFFFF; }
+.tile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 12px; }
+.tile { position: relative; border: 0; background: #FFFFFF; border-radius: 22px; padding: 16px 10px 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; font: inherit; color: var(--ink); cursor: pointer; box-shadow: 0 1px 0 var(--hair), 0 6px 18px rgba(0, 0, 0, .04); }
+.tile.hot { box-shadow: inset 0 0 0 2.5px var(--ink); }
+.tile .tile-ic { width: 46px; height: 46px; border-radius: 16px; background: var(--lav); display: grid; place-items: center; }
+.tile .tile-ic .ic { width: 28px; height: 28px; }
+.tile b { font-size: 15px; font-weight: 900; }
+.tile small { font-size: 11px; color: var(--muted); }
+.tile .tile-tag { position: absolute; top: 8px; right: 10px; font-size: 10px; font-weight: 900; background: var(--pink); border-radius: 99px; padding: 1px 7px; }
+.theme-card { padding: 12px 14px; }
+.theme-card .fr-lab { margin: 0 0 8px; }
+.theme-dots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.theme-dots button { border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 4px; font: inherit; font-size: 11px; font-weight: 700; color: var(--muted); cursor: pointer; padding: 0; }
+.theme-dots i { width: 40px; height: 40px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .1); }
+.theme-dots button.on i { box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 5px var(--ink); }
+.theme-dots button.on { color: var(--ink); font-weight: 900; }
+details.move-row { background: #FFFFFF; border-radius: 16px; margin: 0 0 8px; box-shadow: 0 1px 0 var(--hair); }
+details.move-row summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; }
+details.move-row summary::-webkit-details-marker { display: none; }
+details.move-row summary::after { content: '＋'; margin-left: auto; font-weight: 900; }
+details.move-row[open] summary::after { content: '－'; }
+details.move-row .tm-n { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--pink); display: grid; place-items: center; font-size: 13px; }
+details.move-row .mr-t { display: flex; flex-direction: column; font-weight: 800; font-size: 14px; }
+details.move-row .mr-t small { font-weight: 600; color: var(--muted); font-size: 12px; }
+details.move-row .mr-b { padding: 0 14px 12px 48px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.sh-tabs { position: sticky; top: 0; z-index: 2; margin-top: 12px; }
+.rec-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.rec-tiles > * { border: 0; background: #FFFFFF; border-radius: 18px; padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; font: inherit; color: var(--ink); cursor: pointer; text-align: center; }
+.rec-tiles > :first-child { box-shadow: inset 0 0 0 2.5px var(--ink); }
+.rec-tiles > [disabled] { opacity: .4; }
+.rec-tiles .e .ic { width: 26px; height: 26px; }
+.rec-tiles b { font-size: 14px; font-weight: 900; }
+.rec-tiles small { font-size: 10px; color: var(--muted); }
