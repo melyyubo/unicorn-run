@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '2.5';
+const APP_VERSION = '2.6';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -863,23 +863,25 @@ const App = {
     const pts = Store.get('track', d);
     const sStats = sportStats(rec), sport = sportOf(rec);
     const crs = crownsFor(d);
-    const PARTS = Object.assign({ route: '路線' }, crs.length ? { crown: '皇冠' } : {}, Object.fromEntries(sStats.map(([k, , zh]) => [k, zh])), { place: rec.place ? ({ climb: '岩館', ball: '球場' }[sport] || '地點') : null, date: '日期', title: '標題' });
+    const PARTS = Object.assign({ route: '路線' }, crs.length ? { crown: '皇冠' } : {}, Object.fromEntries(sStats.map(([k, , zh]) => [k, zh])), { place: rec.place ? ({ climb: '岩館', ball: '球場' }[sport] || '地點') : null, date: '日期', title: '標題', bg: '底色' });
     Object.keys(PARTS).forEach(k => { if (!PARTS[k]) delete PARTS[k]; });
     const data = Object.fromEntries(Object.keys(PARTS).map(k => [k, true])); data.route = !!(pts && pts.length > 1);
     const defShow = Object.fromEntries(Object.keys(PARTS).map(k => [k, true]));
     const o = {
       theme: Store.pref('shareTheme3', 'cocoa'), font: Store.pref('shareFont3', 'round'),
-      mascot: Store.pref('shareMascot', 'flock'), heart: Store.pref('shareHeart', 'button'), heartSize: Store.pref('shareHeartSize', 'm'), routeStyle: Store.pref('shareRoute', sport === 'climb' ? 'rope' : 'yarn'), sticker: Store.pref('shareSticker', 'none'), show: Object.assign({}, defShow, Store.pref('shareShow', {})), sport, seed: 1,
+      mascot: Store.pref('shareMascot', 'flock'), heart: Store.pref('shareHeart2', 'lace'), heartColor: Store.pref('shareHeartColor', 'theme'), stickerText: Store.pref('shareStickerText', ''), heartSize: Store.pref('shareHeartSize', 'm'), routeStyle: Store.pref('shareRoute', sport === 'climb' ? 'rope' : 'yarn'), sticker: Store.pref('shareSticker', 'none'), show: Object.assign({}, defShow, Store.pref('shareShow', {})), sport, seed: 1,
     };
     if (!Share.THEMES[o.theme]) o.theme = 'cocoa';
     if (!Share.FONTS[o.font]) o.font = 'round';
     if (!Share.MASCOTS[o.mascot]) o.mascot = 'flock';
     if (!Share.STICKERS[o.sticker]) o.sticker = 'none';
-    const PREF = { theme: 'shareTheme3', font: 'shareFont3', mascot: 'shareMascot', heart: 'shareHeart', heartSize: 'shareHeartSize', sticker: 'shareSticker', routeStyle: 'shareRoute' };
+    if (!Share.HEARTS[o.heart]) o.heart = 'lace';
+    if (!Share.HCOLORS[o.heartColor]) o.heartColor = 'theme';
+    const PREF = { theme: 'shareTheme3', font: 'shareFont3', mascot: 'shareMascot', heart: 'shareHeart2', heartColor: 'shareHeartColor', heartSize: 'shareHeartSize', sticker: 'shareSticker', routeStyle: 'shareRoute' };
     const opt = (k, v, inner) => `<button data-act="sh" data-k="${k}" data-v="${v}" class="${o[k] === v ? 'on' : ''}">${inner}</button>`;
     const part = (k, n) => `<button data-act="sh-part" data-k="${k}" class="part ${o.show[k] && data[k] ? 'on' : ''} ${data[k] ? '' : 'nodata'}">${n}${data[k] ? '' : '<small>沒資料</small>'}</button>`;
-    const themeSw = g => Object.entries(Share.THEMES).filter(([, t]) => t.grp === g).map(([k, t]) =>
-        opt('theme', k, `<i style="background:linear-gradient(135deg, ${t.route} 0 38%, ${t.heart} 38% 66%, ${t.wool[t.ink === '#111111' ? 0 : 2]} 66%);${t.ink === '#FFFFFF' || t.ink === '#F0EEE9' ? 'outline:3px solid #222;outline-offset:-3px;' : ''}"></i><span>${t.name}</span>${t.yr ? `<small class="yr">${t.yr}</small>` : ''}`)).join('');
+    const themeSw = () => Object.entries(Share.THEMES).map(([k, t]) =>
+        opt('theme', k, `<i style="background:linear-gradient(135deg, ${t.bg} 0 46%, ${t.heart === '#FFFFFF' ? t.line : t.heart} 46% 73%, ${t.ink === '#FFFFFF' ? t.wool[1] : t.ink} 73%);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.12)"></i><span>${t.name}${t.yr ? `<small>${t.yr}</small>` : ''}</span>`)).join('');
     const cur = { canvas: null, blob: null, file: null, faces: [null, null, null] };
     const html = `<h2>分享成果圖<button class="icon-btn close" data-act="sheet-close" aria-label="關閉">✕</button></h2>
       <div class="seg-tabs mode-seg"><button data-act="sh-mode" data-v="still" class="on">靜態圖</button><button data-act="sh-mode" data-v="anim">動態影片</button></div>
@@ -892,11 +894,12 @@ const App = {
       <div class="lab">小羊</div><div class="seg-tabs">${Object.entries(Share.MASCOTS).map(([k, n]) => opt('mascot', k, n)).join('')}<button data-act="sh-shuffle">🎲 換花色</button></div>
       <div class="lab">📷 放上人臉（每隻羊都可以，點圈圈選照片）</div><div class="face-slots">${[0, 1, 2].map(i => `<div class="face-slot"><label><img id="faceImg${i}" alt="" hidden><span>＋</span><input type="file" accept="image/*" data-slot="${i}" hidden></label><small>${['羊 1', '羊 2', '羊 3'][i]}</small><button class="x" data-act="face-clear" data-slot="${i}" hidden aria-label="移除">✕</button></div>`).join('')}</div>
       <p class="muted small-note">有心率時是兩隻羊（羊 1 左、羊 2 右）；沒有心率時三隻（羊 1 在中間）。</p>
-      <div class="lab">💬 對話框</div><div class="seg-tabs wrap">${Object.entries(Share.STICKERS).map(([k, t]) => opt('sticker', k, t.name)).join('')}</div>
-      <div class="lab">愛心風格</div><div class="swatches hearts">${Object.entries(Share.HEARTS).map(([k, n]) => opt('heart', k, `<canvas class="hsw" data-h="${k}" width="76" height="76"></canvas><span>${n}</span>`)).join('')}</div>
+      <div class="lab">💬 對話框</div><div class="seg-tabs wrap stickers">${Object.entries(Share.STICKERS).map(([k, t]) => opt('sticker', k, t.name)).join('')}</div>
+      <input type="text" class="stk-text" id="stkText" maxlength="14" placeholder="寫一句話（14 字內）" value="${esc(o.stickerText || '')}" ${o.sticker === 'custom' ? '' : 'hidden'}>
+      <div class="lab">愛心顏色</div><div class="seg-tabs">${Object.entries(Share.HCOLORS).map(([k, n]) => opt('heartColor', k, n)).join('')}</div>
+      <div class="lab">愛心邊緣花樣</div><div class="swatches hearts">${Object.entries(Share.HEARTS).map(([k, n]) => opt('heart', k, `<canvas class="hsw" data-h="${k}" width="76" height="76"></canvas><span>${n}</span>`)).join('')}</div>
       <div class="lab">裝飾愛心大小</div><div class="seg-tabs">${Object.entries(Share.SIZES).map(([k, n]) => opt('heartSize', k, n)).join('')}</div>
-      <div class="lab">配色・態度系</div><div class="swatches">${themeSw('style')}</div>
-      <div class="lab">配色・Pantone 年度色</div><div class="swatches">${themeSw('pantone')}</div>
+      <div class="lab">配色（愛心、小羊、文字、底色一起換）</div><div class="swatches themes">${themeSw()}</div>
       <div class="lab">字體</div><div class="swatches fonts">${Object.entries(Share.FONTS).map(([k, f]) =>
         opt('font', k, `<b style="font-family:${f.css.replace(/"/g, "'")};font-weight:${f.w}">6'38"</b><span>${f.name}</span>`)).join('')}</div>`;
     const crownText = crs.length ? (crs[0].k === 'first' ? crs[0].en : 'NEW PR · ' + crs[0].en) : '';
@@ -951,7 +954,9 @@ const App = {
     this.sheet(html, (act, el) => {
       if (act === 'sh') {
         o[el.dataset.k] = el.dataset.v; Store.setPref(PREF[el.dataset.k], el.dataset.v);
-        el.parentElement.querySelectorAll('[data-act=sh]').forEach(b => b.classList.toggle('on', b === el));
+        document.querySelectorAll(`#sheetRoot [data-act=sh][data-k="${el.dataset.k}"]`).forEach(b => b.classList.toggle('on', b === el));
+        if (el.dataset.k === 'sticker') { const t = document.getElementById('stkText'); t.hidden = el.dataset.v !== 'custom'; if (!t.hidden && !t.value) t.focus(); }
+        if (el.dataset.k === 'theme' || el.dataset.k === 'heartColor') drawSw();
         paint(); return true;
       }
       if (act === 'sh-part') {
@@ -996,7 +1001,10 @@ const App = {
         return true;
       }
     });
-    document.querySelectorAll('canvas.hsw').forEach(c => Share.drawHeart(c.getContext('2d'), 38, 40, 52, c.dataset.h));
+    const drawSw = () => document.querySelectorAll('canvas.hsw').forEach(c => { const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); Share.drawHeart(g, 38, 40, 50, c.dataset.h, o.theme, o.heartColor); });
+    drawSw();
+    const stk = document.getElementById('stkText');
+    if (stk) stk.addEventListener('input', () => { o.stickerText = stk.value; Store.setPref('shareStickerText', stk.value); paint(); });
     const saveFaces = () => { try { Store.setPref('shareFaces', cur.faces.map(im => im ? im.src : '')); } catch (e) { this.toast('照片太多存不下，這次還是可以用'); } };
     const setFace = (slot, url, save = true) => {
       const box = document.getElementById('faceImg' + slot), x = document.querySelector(`[data-act=face-clear][data-slot="${slot}"]`);
