@@ -1,13 +1,13 @@
 // 課表與內容資料（來源：Gemini Notebook「科学跑步指南」→《全馬Sub4進階備賽訓練課表.xlsx》跨年 27K 版，2026/12/09 依使用者確認修訂）
 'use strict';
 
-const RACE_DATE = '2027-01-10';
-const PLAN_START = '2026-12-05';
-const TAPER_START = '2026-12-28';
+const OWNER_RACE_DATE = '2027-01-10';
+const OWNER_PLAN_START = '2026-12-05';
+const OWNER_TAPER_START = '2026-12-28';
 
 // type：long 長跑 / mid 中長跑 / peak 巔峰長跑 / interval 間歇 / tempo 閾值 / sharpen 賽前刺激 /
 //       easy 輕鬆跑 / recovery 恢復跑 / shake 試跑 / hike 爬山 / rest 休息 / race 賽日
-const PLAN = [
+const OWNER_PLAN = [
   { d: '2026-12-05', t: 'long', title: '長距離 LSD 16K', km: 16, pace: `5'53" / km`, todo: '16 km 長跑（已完成）', tip: '心率 152 bpm，後半程順暢加速至 5\'21"，基礎超紮實！' },
   { d: '2026-12-06', t: 'recovery', title: '動態恢復跑', km: 4, pace: `7'00"–7'15" / km`, todo: '25 分鐘超輕鬆慢跑', tip: '促進血液循環，加速 16K 後的肌肉乳酸代謝。' },
   { d: '2026-12-07', t: 'rest', title: '完全休息', km: 0, pace: '休息', todo: '休息 / 髖關節放鬆', tip: '讓腿部肌纖維充分修復生長。' },
@@ -60,10 +60,11 @@ const TYPE_INFO = {
   shake:    { name: '試跑',     hard: false, icon: '🎀' },
   hike:     { name: '爬山',     hard: false, icon: '⛰️' },
   rest:     { name: '休息',     hard: false, icon: '🌙' },
-  free:     { name: '自由跑',   hard: false, icon: '🦄' },
+  cross:    { name: '交叉訓練', hard: false, icon: '🌀' },
+  free:     { name: '自由運動', hard: false, icon: '🦄' },
 };
 
-const WEEKS = [
+const OWNER_WEEKS = [
   { n: 1, from: '2026-12-05', to: '2026-12-11', name: '第 1 週・建立節奏' },
   { n: 2, from: '2026-12-12', to: '2026-12-18', name: '第 2 週・爬山＋速度' },
   { n: 3, from: '2026-12-19', to: '2026-12-25', name: '第 3 週・高峰期' },
@@ -169,7 +170,7 @@ const TYPE_ZONE = {
   interval: ['hip'], tempo: ['hip'], sharpen: ['hip'], race: ['hip'],
   long: ['hip', 'stretch'], mid: ['hip', 'stretch'], peak: ['hip', 'stretch'],
   easy: ['arch', 'ankle'], recovery: ['stretch', 'arch'], shake: ['hip'],
-  hike: ['ankle', 'stretch'], rest: ['arch', 'ankle'], free: ['hip', 'stretch'],
+  hike: ['ankle', 'stretch'], rest: ['arch', 'ankle'], free: ['hip', 'stretch'], cross: ['stretch', 'upper'],
 };
 
 // 配速與補給
