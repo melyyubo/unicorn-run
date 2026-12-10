@@ -762,3 +762,14 @@ html.big { zoom: 1.14; }
 .share-hero .sh-txt b { font-size: 16px; font-weight: 900; }
 .share-hero .sh-txt small { font-size: 12px; color: #7A4A5E; }
 .share-hero .sh-go { flex: none; background: var(--ink); color: #fff; font-weight: 900; font-size: 14px; border-radius: 99px; padding: 10px 14px; }
+/* v3.4 自我審查 */
+.saved-summary { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.saved-summary > div { flex: 0 0 calc((100% - 16px) / 3); box-sizing: border-box; }
+.saved-summary.c2 > div { flex-basis: calc((100% - 8px) / 2); }
+.saved-summary.c1 > div { flex-basis: 100%; }
+.plan-actions.one { justify-content: center; }
+.plan-actions.one .btn { min-width: 60%; }
+.plan-mini { text-align: center; padding: 14px 16px; }
+.plan-mini .pm-t { font-weight: 900; font-size: 17px; margin: 6px 0 2px; }
+.plan-mini .pm-sub { font-size: 13px; color: var(--muted); }
+.danger-link { color: var(--muted); font-size: 12px; text-decoration: underline; opacity: .8; }
