@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '3.8.1';
+const APP_VERSION = '3.8.2';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -692,7 +692,7 @@ const App = {
       try { const a = await parseActivityFile(new File([f.bytes], /\.fit$/i.test(f.name) ? f.name : f.name + '.fit')); const d = this.corosApply(a, f.name); if (d) days.push(d); }
       catch (e) { bad++; }
     }
-    return { n: files.length, days, bad, skip: files.length - days.length - bad, kinds: files.kinds, note: files.note };
+    return { n: files.length, days, bad, skip: files.length - days.length - bad, found: files.found, raw: files.raw };
   },
   // 打開 App／按同步：抓最近 3 天
   async corosSync(loud) {
@@ -701,8 +701,8 @@ const App = {
     try {
       const t = todayTW(), r = await this.corosPull(addDays(t, -2), t);
       Coros.markSync();
-      const msg = r.n ? `抓到 ${r.n} 筆：帶入 ${r.days.length}${r.skip ? `・${r.skip} 筆那天已有紀錄` : ''}${r.bad ? `・${r.bad} 筆讀不懂` : ''}` : `最近 3 天 COROS 沒有運動${r.note ? '（' + r.note + '）' : ''}`;
-      Coros.setDiag({ ok: true, msg, kinds: r.kinds });
+      const msg = r.n ? `抓到 ${r.n} 筆：帶入 ${r.days.length}${r.skip ? `・${r.skip} 筆那天已有紀錄` : ''}${r.bad ? `・${r.bad} 筆讀不懂` : ''}` : r.found ? `清單有 ${r.found} 筆，但拿不到檔案` : '最近 3 天在 COROS 找不到運動';
+      Coros.setDiag({ ok: true, msg, kinds: r.raw });
       r.days.forEach(d => this.postFeed(d));
       if (r.days.length) { this.celebrate(); this.renderAll(); }
       if (r.days.length || loud) this.toast(msg);
