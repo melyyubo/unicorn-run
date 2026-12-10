@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '3.5';
+const APP_VERSION = '3.6';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -480,12 +480,12 @@ const App = {
     }
     if (!rec && !this.formOpen) {
       const canQuick = p.km > 0 || p.t === 'rest' || p.t === 'hike';
-      h += `<div class="big-choices">
-        <button class="big-choice" data-act="quick" ${canQuick ? '' : 'disabled'}><span class="e">✅</span><div>照課表完成<small>${p.km ? `自動帶入 ${p.km} km${midPaceSec(p.pace) ? '・' + fmtPace(midPaceSec(p.pace)) : ''}` : '一鍵打卡'}</small></div></button>
-        <button class="big-choice" data-act="start" data-s="adj"><span class="e">🔧</span><div>微調完成<small>跑的距離或配速不太一樣</small></div></button>
-        <button class="big-choice" data-act="start" data-s="rest"><span class="e">💤</span><div>休息／改期<small>今天沒跑，可以和別天對調</small></div></button>
-      </div>
-      <div class="row" style="margin-top:10px"><label class="btn small butter" style="display:inline-flex;align-items:center;gap:4px">⌚ 匯入手錶檔 .fit／.gpx<input type="file" accept=".fit,.gpx,application/octet-stream,application/gpx+xml" data-act="fit" hidden></label></div>`;
+      h += `<div class="rec-tiles">
+        <button data-act="quick" ${canQuick ? '' : 'disabled'}><span class="e">✅</span><b>照課表</b><small>一鍵完成</small></button>
+        <button data-act="start" data-s="adj"><span class="e">🔧</span><b>微調</b><small>不太一樣</small></button>
+        <button data-act="start" data-s="rest"><span class="e">💤</span><b>休息</b><small>或改期</small></button>
+        <label><span class="e">⌚</span><b>手錶檔</b><small>.fit／.gpx</small><input type="file" accept=".fit,.gpx,application/octet-stream,application/gpx+xml" data-act="fit" hidden></label>
+      </div>`;
       return h + `</div>`;
     }
     // 表單
@@ -776,8 +776,16 @@ const App = {
     const ym = this.calMonth || t.slice(0, 7), [Y, M] = ym.split('-').map(Number);
     const first = `${ym}-01`, nDays = new Date(Date.UTC(Y, M, 0)).getUTCDate(), lead = (dObj(first).getUTCDay() + 6) % 7;
     const planLabel = PLAN.length ? (RACE_NAME || '比賽') + '課表' : '';
+    const race0 = this.paceHTML(), tabs = [['cal', '月曆'], ['stat', '統計']].concat(race0 ? [['race', '比賽準備']] : []);
+    if (!tabs.some(x => x[0] === this.planTab)) this.planTab = 'cal';
+    let h = `<div class="pg-tabs">${tabs.map(([k, l]) => `<button data-act="plan-tab" data-v="${k}" class="${this.planTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    if (this.planTab === 'stat') {
+      h += `<div class="card"><div class="seg-tabs">${[['week', '每週'], ['month', '每月']].map(([k, l]) => `<button data-act="sum" data-m="${k}" class="${this.sumMode === k ? 'on' : ''}">${l}</button>`).join('')}</div>${this.summaryTable()}</div>`;
+      document.getElementById('tab-plan').innerHTML = ICO(h); return;
+    }
+    if (this.planTab === 'race') { document.getElementById('tab-plan').innerHTML = ICO(h + race0); return; }
     // 月曆：一眼看完整個月，點日期看那天
-    let h = `<div class="card cal-card"><div class="cal-head"><button class="icon-btn" data-act="cal-m" data-n="-1" aria-label="上個月">‹</button>
+    h += `<div class="card cal-card"><div class="cal-head"><button class="icon-btn" data-act="cal-m" data-n="-1" aria-label="上個月">‹</button>
       <div class="cal-title">${Y} 年 ${M} 月${ym !== t.slice(0, 7) ? `<button class="back-today" data-act="cal-today">回到本月</button>` : ''}</div>
       <button class="icon-btn" data-act="cal-m" data-n="1" aria-label="下個月">›</button></div>
       <div class="cal-grid cal-wd">${['一', '二', '三', '四', '五', '六', '日'].map(x => `<span>${x}</span>`).join('')}</div><div class="cal-grid">`;
@@ -809,9 +817,7 @@ const App = {
         <div class="muted">備戰 ${PLAN.length} 天累計 ${tot.toFixed(1)} km${race.h1 && race.h2 ? `・前半 ${fmtTime(race.h1)}／後半 ${fmtTime(race.h2)}` : ''}</div></div>`;
     }
     if (!PLAN.length && !IS_WALK) h += `<button class="btn block plan-cta" data-act="ob-plan">🏅 要準備比賽？幫你排一份課表</button>`;
-    h += `<details class="card fold"><summary><h2>📊 統計</h2></summary><div style="padding:0 16px 14px"><div class="seg-tabs">${[['week', '每週'], ['month', '每月']].map(([k, l]) => `<button data-act="sum" data-m="${k}" class="${this.sumMode === k ? 'on' : ''}">${l}</button>`).join('')}</div>${this.summaryTable()}</div></details>`;
-    document.getElementById('tab-plan').innerHTML = ICO(h + this.paceHTML());
-    if (this.sumOpen) { const f = document.querySelector('#tab-plan details.fold'); if (f) f.open = true; }
+    document.getElementById('tab-plan').innerHTML = ICO(h);
   },
   // 點月曆的某一天：滑上來看那天
   openDay(d) {
@@ -932,25 +938,36 @@ const App = {
   renderZone() {
     const d = todayTW(), p = eff(d);
     const zs = this.todaysZones(p);
-    let h = `<div class="banner lav"><span class="b-emoji">🦄</span><div><b>今天（${mdw(d)}・${esc(p.title)}）建議：</b>${zs.map(z => ZONE_ROUTINES[z].emoji + ' ' + ZONE_ROUTINES[z].name).join('＋')}</div></div>`;
-    h += `<div class="seg-tabs">${[['all', '全部影片'], ['zh', '中文'], ['en', 'English']].map(([k, l]) => `<button data-act="vlang" data-l="${k}" class="${this.vidLang === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    let h = `<div class="banner lav"><span class="b-emoji">🦄</span><div><b>今天建議</b>（${esc(p.title)}）：${zs.map(z => ZONE_ROUTINES[z].name).join('＋')}</div></div>`;
     const favIds = Object.keys(Store.all('fav')).filter(id => Store.get('fav', id));
-    if (favIds.length) {
-      const all = Object.values(VIDEOS).flat();
-      h += `<div class="card butterish"><h2>⭐ 我的收藏</h2>${favIds.map(id => all.find(v => v.id === id)).filter(Boolean).map(v => this.videoRow(v)).join('')}</div>`;
-    }
     const zEntries = Object.entries(ZONE_ROUTINES).sort((a, b) => (zs.includes(b[0]) ? 1 : 0) - (zs.includes(a[0]) ? 1 : 0));
-    for (const [key, r] of zEntries) {
-      const open = '';
-      const vids = (VIDEOS[key] || []).filter(v => this.vidLang === 'all' || v.lang === this.vidLang);
-      const pick = this.pickVideo(key, d, 0);
-      h += `<details class="zone" ${open}><summary>${r.emoji} ${r.name}${zs.includes(key) ? '<span class="chip pink z-today">今天</span>' : ''}<span class="muted z-n">${r.items.length} 個動作</span></summary><div class="zbody"><p class="muted" style="margin:0 0 8px">${esc(r.when)}</p>`;
-      h += r.items.map(it => `<div class="move"><b>${esc(it.n)}</b><span class="chip white rep">${esc(it.band)}</span> <span class="chip rep">${esc(it.reps)}</span><div>${esc(it.cue)}</div><div class="muted">💡 ${esc(it.why)}</div></div>`).join('');
-      h += `<h3>🎬 影片${pick ? `<span class="muted">（今日推薦：${esc(pick.title.slice(0, 18))}…）</span>` : ''}</h3>`;
-      h += vids.length ? vids.map(v => this.videoRow(v)).join('') : `<div class="muted">這個分類目前沒有${this.vidLang === 'zh' ? '中文' : '英文'}影片。</div>`;
-      h += `</div></details>`;
-    }
+    h += `<div class="tile-grid">${zEntries.map(([k, r]) => `<button class="tile ${zs.includes(k) ? 'hot' : ''}" data-act="zone-open" data-z="${k}">
+      ${zs.includes(k) ? '<span class="tile-tag">今天</span>' : ''}<span class="tile-ic">${r.emoji}</span><b>${esc(r.name)}</b><small>${r.items.length} 個動作・${(VIDEOS[k] || []).length} 部影片</small></button>`).join('')}
+      ${favIds.length ? `<button class="tile" data-act="zone-open" data-z="_fav"><span class="tile-ic">⭐</span><b>我的收藏</b><small>${favIds.length} 部影片</small></button>` : ''}</div>`;
     document.getElementById('tab-zone').innerHTML = ICO(h);
+  },
+  // 點分類：滑上來，分「動作／影片」兩頁
+  openZone(key, pane) {
+    const d = todayTW(); pane = pane || 'moves';
+    const draw = () => {
+      if (key === '_fav') {
+        const all = Object.values(VIDEOS).flat(), favIds = Object.keys(Store.all('fav')).filter(id => Store.get('fav', id));
+        return `<h2>⭐ 我的收藏<button class="icon-btn close" data-act="sheet-close">✕</button></h2>${favIds.map(id => all.find(v => v.id === id)).filter(Boolean).map(v => this.videoRow(v)).join('')}`;
+      }
+      const r = ZONE_ROUTINES[key], vids = (VIDEOS[key] || []).filter(v => this.vidLang === 'all' || v.lang === this.vidLang);
+      let h = `<h2>${r.emoji} ${esc(r.name)}<button class="icon-btn close" data-act="sheet-close">✕</button></h2><p class="muted" style="margin:-4px 0 8px">${esc(r.when)}</p>
+        <div class="pg-tabs"><button data-act="zp" data-v="moves" class="${pane === 'moves' ? 'on' : ''}">動作（${r.items.length}）</button><button data-act="zp" data-v="vids" class="${pane === 'vids' ? 'on' : ''}">影片（${(VIDEOS[key] || []).length}）</button></div>`;
+      if (pane === 'moves') h += r.items.map((it, i) => `<details class="move-row"><summary><b class="tm-n">${i + 1}</b><span class="mr-t">${esc(it.n.replace(/\s*\(.*\)$/, ''))}<small>${esc(it.reps)}</small></span></summary>
+          <div class="mr-b"><span class="chip white rep">${esc(it.band)}</span><div>${esc(it.cue)}</div><div class="muted">💡 ${esc(it.why)}</div></div></details>`).join('');
+      else h += `<div class="seg-tabs">${[['all', '全部'], ['zh', '中文'], ['en', 'English']].map(([k, l]) => `<button data-act="zl" data-l="${k}" class="${this.vidLang === k ? 'on' : ''}">${l}</button>`).join('')}</div>`
+        + (vids.length ? vids.map(v => this.videoRow(v)).join('') : `<p class="muted center">這個分類目前沒有${this.vidLang === 'zh' ? '中文' : '英文'}影片。</p>`);
+      return h;
+    };
+    this.sheet(draw(), (act, el) => {
+      if (act === 'zp') { pane = el.dataset.v; this.sheetUpdate(draw()); return true; }
+      if (act === 'zl') { this.vidLang = el.dataset.l; this.sheetUpdate(draw()); return true; }
+      return false;
+    });
   },
 
   /* ---------- 配速與補給 ---------- */
@@ -1014,19 +1031,20 @@ const App = {
       <div class="row share-actions" id="stillActs"><button class="btn primary" style="flex:1" data-act="share-go">📤 分享／存到照片</button><button class="btn" data-act="share-copy">📋 去背複製</button></div>
       <div class="row share-actions" id="animActs" hidden><button class="btn primary" style="flex:1" data-act="share-video">🎬 存成影片／分享</button></div>
       <div id="animMusic" hidden><div class="lab">🎵 配樂（古典樂，點一下試聽）</div><div class="seg-tabs">${opt('music', 'none', '不要')}${Object.entries(Music.PIECES).map(([k, n]) => opt('music', k, n)).join('')}</div></div>
-      <div class="lab">要放什麼（點一下開關）</div><div class="parts">${Object.entries(PARTS).map(([k, n]) => part(k, n)).join('')}</div>
+      <div class="pg-tabs sh-tabs">${[['c', '內容'], ['m', '小羊'], ['h', '愛心'], ['t', '配色字體']].map(([k, l], i) => `<button data-act="sh-tab" data-v="${k}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</div>
+      <div class="sh-pane" data-p="c"><div class="lab">要放什麼（點一下開關）</div><div class="parts">${Object.entries(PARTS).map(([k, n]) => part(k, n)).join('')}</div>
       ${data.route ? `<div class="lab">路線樣式</div><div class="seg-tabs">${Object.entries(Share.RSTYLES).map(([k, n]) => opt('routeStyle', k, n)).join('')}</div>` : ''}
-      <div class="lab">小羊</div><div class="seg-tabs">${Object.entries(Share.MASCOTS).map(([k, n]) => opt('mascot', k, n)).join('')}<button data-act="sh-shuffle">🎲 換花色</button></div>
-      <div class="lab">📷 放上人臉（每隻羊都可以，點圈圈選照片）</div><div class="face-slots">${[0, 1, 2].map(i => `<div class="face-slot"><label><img id="faceImg${i}" alt="" hidden><span>＋</span><input type="file" accept="image/*" data-slot="${i}" hidden></label><small>${['羊 1', '羊 2', '羊 3'][i]}</small><button class="x" data-act="face-clear" data-slot="${i}" hidden aria-label="移除">✕</button></div>`).join('')}</div>
-      <p class="muted small-note">有心率時是兩隻羊（羊 1 左、羊 2 右）；沒有心率時三隻（羊 1 在中間）。</p>
       <div class="lab">💬 對話框</div><div class="seg-tabs wrap stickers">${Object.entries(Share.STICKERS).map(([k, t]) => opt('sticker', k, t.name)).join('')}</div>
-      <input type="text" class="stk-text" id="stkText" maxlength="14" placeholder="寫一句話（14 字內）" value="${esc(o.stickerText || '')}" ${o.sticker === 'custom' ? '' : 'hidden'}>
-      <div class="lab">愛心顏色</div><div class="seg-tabs">${Object.entries(Share.HCOLORS).map(([k, n]) => opt('heartColor', k, n)).join('')}</div>
+      <input type="text" class="stk-text" id="stkText" maxlength="14" placeholder="寫一句話（14 字內）" value="${esc(o.stickerText || '')}" ${o.sticker === 'custom' ? '' : 'hidden'}></div>
+      <div class="sh-pane" data-p="m" hidden><div class="lab">小羊</div><div class="seg-tabs">${Object.entries(Share.MASCOTS).map(([k, n]) => opt('mascot', k, n)).join('')}<button data-act="sh-shuffle">🎲 換花色</button></div>
+      <div class="lab">📷 放上人臉（每隻羊都可以，點圈圈選照片）</div><div class="face-slots">${[0, 1, 2].map(i => `<div class="face-slot"><label><img id="faceImg${i}" alt="" hidden><span>＋</span><input type="file" accept="image/*" data-slot="${i}" hidden></label><small>${['羊 1', '羊 2', '羊 3'][i]}</small><button class="x" data-act="face-clear" data-slot="${i}" hidden aria-label="移除">✕</button></div>`).join('')}</div>
+      <p class="muted small-note">有心率時是兩隻羊（羊 1 左、羊 2 右）；沒有心率時三隻（羊 1 在中間）。</p></div>
+      <div class="sh-pane" data-p="h" hidden><div class="lab">愛心顏色</div><div class="seg-tabs">${Object.entries(Share.HCOLORS).map(([k, n]) => opt('heartColor', k, n)).join('')}</div>
       <div class="lab">愛心風格</div><div class="swatches hearts">${Object.entries(Share.HEARTS).map(([k, n]) => opt('heart', k, `<canvas class="hsw" data-h="${k}" width="76" height="76"></canvas><span>${n}</span>`)).join('')}</div>
       <div class="lab">裝飾愛心大小</div><div class="seg-tabs">${Object.entries(Share.SIZES).map(([k, n]) => opt('heartSize', k, n)).join('')}</div>
-      <div class="lab">配色（愛心、小羊、文字、底色一起換）</div><div class="swatches themes">${themeSw()}</div>
+      </div><div class="sh-pane" data-p="t" hidden><div class="lab">配色（愛心、小羊、文字、底色一起換）</div><div class="swatches themes">${themeSw()}</div>
       <div class="lab">字體</div><div class="swatches fonts">${Object.entries(Share.FONTS).map(([k, f]) =>
-        opt('font', k, `<b style="font-family:${f.css.replace(/"/g, "'")};font-weight:${f.w}">6'38"</b><span>${f.name}</span>`)).join('')}</div>`;
+        opt('font', k, `<b style="font-family:${f.css.replace(/"/g, "'")};font-weight:${f.w}">6'38"</b><span>${f.name}</span>`)).join('')}</div></div>`;
     const crownText = crs.length ? (crs[0].k === 'first' ? crs[0].en : 'NEW PR · ' + crs[0].en) : '';
     const opts = (extra) => Object.assign({
         ...o, points: pts, hr: rec.hr, stats: sStats.map(([k, en, , v, u]) => [k, en, v, u]), titleText: sportTitle(rec, p), place: rec.place || '',
@@ -1093,6 +1111,11 @@ const App = {
         o.show[k] = !o.show[k]; Store.setPref('shareShow', o.show); el.classList.toggle('on', o.show[k]); paint(); return true;
       }
       if (act === 'face-clear') { setFace(+el.dataset.slot, null); return true; }
+      if (act === 'sh-tab') {
+        el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el));
+        document.querySelectorAll('#sheetRoot .sh-pane').forEach(p => { p.hidden = p.dataset.p !== el.dataset.v; });
+        return true;
+      }
       if (act === 'sh-mode') {
         const anim = el.dataset.v === 'anim'; animOn = anim;
         el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el));
@@ -1300,17 +1323,19 @@ const App = {
     if (outbox.length) h += `<p class="muted center fr-note">等待同意：${outbox.map(p => esc(p.name)).join('、')}</p>`;
     if (cheersGot.length) h += `<div class="banner pink"><span class="b-emoji">💗</span><div><b>${esc(cheersGot.join('、'))}</b> 幫你加油！</div></div>`;
     if (pokes.length && !feedOf(Store.get('record', t))) h += `<div class="banner"><span class="b-emoji">👉</span><div><b>${esc(pokes.join('、'))}</b> 戳了你一下：今天動一動吧！</div></div>`;
+    if (!['today', 'wall'].includes(this.frTab)) this.frTab = 'today';
+    h += `<div class="pg-tabs"><button data-act="fr-tab" data-v="today" class="${this.frTab === 'today' ? 'on' : ''}">今天動態</button><button data-act="fr-tab" data-v="wall" class="${this.frTab === 'wall' ? 'on' : ''}">本週愛心牆</button></div>`;
     // 愛心牆：動越多，心越大；自己在中間
     const sorted = people.sort((a, b) => b.m - a.m || b.n - a.n);
     const order = sorted.length ? [sorted[0], mine, ...sorted.slice(1)] : [mine];
     const max = Math.max(1, ...order.map(p => p.m));
     const lbl = p => p.m ? this.hm(p.m) : p.n ? `${p.n} 天` : '還沒動';
-    h += `<div class="card fr-wall-card"><p class="fr-lab">本週愛心牆・動越多，心越大</p><div class="fr-wall ${order.length === 1 ? 'solo' : ''}">` +
+    if (this.frTab === 'wall') h += `<div class="card fr-wall-card"><p class="fr-lab">動越多，心越大</p><div class="fr-wall ${order.length === 1 ? 'solo' : ''}">` +
       order.map(p => `<div class="fr-h ${p.isMe ? 'me' : ''}">${this.heart(p.color, Math.round(52 + 40 * (p.m / max)), p.isMe ? '我' : '')}<b>${p.isMe ? '我' : esc(p.name)}</b><small>${lbl(p)}</small></div>`).join('') + `</div>`;
-    if (!sorted.length) h += `<p class="muted center">還沒有朋友。按右上角「邀請朋友」，把連結傳給他。</p>`;
-    h += `</div>`;
+    if (this.frTab === 'wall') h += `</div>`;
+    if (!sorted.length) h += `<div class="card center-card"><p class="muted">還沒有朋友。按右上角「邀請朋友」，把連結傳給他。</p></div>`;
     // 今天的動態
-    if (sorted.length) {
+    if (sorted.length && this.frTab === 'today') {
       h += `<div class="card fr-feed"><p class="fr-lab">今天</p>`;
       const rows = sorted.map(p => {
         const today = S.feed.find(f => f.user_id === p.id && f.d === t);
@@ -1480,30 +1505,40 @@ const App = {
     const big = !!Store.pref('bigText', IS_WALK), goal = +Store.pref('walkGoal', 6000);
     if (!IS_OWNER) h += `<div class="card"><h3 class="me-t">📅 使用方式</h3><p class="me-line">${esc(planLine)}</p>
       <button class="btn small block" data-act="me-replan">更換使用方式</button></div>`;
-    const bgOn = !!Store.pref('musicBg', false), sfx = Store.pref('musicSfx', true) !== false, pc = Store.pref('musicPiece', 'canon');
-    h += `<details class="card fold"><summary><h2>🎵 音樂<small class="fold-sub">${bgOn ? '背景音樂開著' : '古典樂'}</small></h2></summary><div class="fold-body">
-      <div class="me-2"><button class="btn small ${bgOn ? 'primary' : ''}" data-act="me-bgm">${bgOn ? '✅ 背景音樂：開' : '背景音樂：關'}</button>
-      <button class="btn small" data-act="me-piece">曲子：${Music.PIECES[pc] || '卡農'}</button>
-      <button class="btn small ${sfx ? 'primary' : ''}" data-act="me-sfx">${sfx ? '✅ 完成音效：開' : '完成音效：關'}</button></div>
-      <p class="muted" style="font-size:12px;margin:8px 0 0;text-align:center">iPhone 側邊靜音鍵打開時聽不到</p></div></details>`;
-    h += `<details class="card fold"><summary><h2>👀 好讀設定<small class="fold-sub">大字${big ? '開' : '關'}</small></h2></summary><div class="fold-body">
-      <div class="me-2"><button class="btn small ${big ? 'primary' : ''}" data-act="me-big">${big ? '✅ 大字模式：開' : '大字模式：關'}</button>
-      ${IS_WALK ? `<button class="btn small" data-act="me-goal">每天目標 ${fmtNum(goal)} 步</button>` : ''}</div></div></details>`;
-    h += `<details class="card fold" ${Cloud.signedIn() ? '' : 'open'}><summary><h2>☁️ 帳號與同步<small class="fold-sub">${Cloud.signedIn() ? (Cloud.isAnon() ? '免登入' : '已登入') : '還沒登入'}</small></h2></summary><div class="fold-body">${Cloud.signedIn()
-      ? (Cloud.isAnon() ? `<p class="me-line">免登入帳號：紀錄會自動備份。<br><span class="muted">換手機或刪掉 App 前，記得先設定 Email。</span></p><div class="me-2"><button class="btn small primary" data-act="me-upgrade">設定 Email（保存紀錄）</button><button class="btn small" data-act="sync-now">立即同步</button></div>`
-        : `<p class="me-line">已登入：${esc(c.session.email || '')}</p><div class="me-2"><button class="btn small primary" data-act="sync-now">立即同步</button><button class="btn small" data-act="signout">登出</button></div>`)
-      : `<p class="me-line muted">登入後換手機也看得到紀錄，還能加朋友。</p><button class="btn small primary block" data-act="settings">登入／註冊</button>`}</div></details>`;
-    h += `<details class="card fold"><summary><h2>💾 資料<small class="fold-sub">備份・匯出</small></h2></summary><div class="fold-body"><div class="me-2">
-      ${PLAN.length ? `<button class="btn small" data-act="ics-open">加到行事曆</button>` : ''}
-      <button class="btn small" data-act="csv">匯出 CSV</button>
-      <button class="btn small" data-act="backup">備份</button>
-      <label class="btn small" style="display:inline-flex;align-items:center;justify-content:center">還原備份<input type="file" accept=".json,application/json" data-act="restore-file" hidden></label>
-      </div></div></details>
+    const tc = Theme.cur();
+    h += `<div class="card theme-card"><p class="fr-lab">主題色</p><div class="theme-dots">${Object.entries(Theme.LIST).map(([k, t]) =>
+      `<button data-act="theme-set" data-v="${k}" class="${k === tc ? 'on' : ''}" aria-label="${t.name}"><i style="background:linear-gradient(135deg, ${t.bg} 0 50%, ${t.ink} 50% 78%, ${t.acc} 78%)"></i><span>${t.name}</span></button>`).join('')}</div></div>`;
+    const sec = this.meSections();
+    h += `<div class="tile-grid">${Object.entries(sec).map(([k, x]) => `<button class="tile" data-act="set-open" data-v="${k}"><span class="tile-ic">${x.ic}</span><b>${x.t}</b><small>${x.sub}</small></button>`).join('')}</div>
       <p class="muted center">跑跑小咩 v${APP_VERSION}</p>
       <p class="center"><button class="link-btn danger-link" data-act="reset">重置全部資料</button></p>`;
+    if (this.meSheet && sec[this.meSheet] && document.querySelector('#sheetRoot .sheet')) this.sheetUpdate(this.meSheetHTML(this.meSheet));
     document.getElementById('tab-me').innerHTML = ICO(h);
   },
 
+  meSections() {
+    const c = Cloud.cfg(), big = !!Store.pref('bigText', IS_WALK), goal = +Store.pref('walkGoal', 6000);
+    const bgOn = !!Store.pref('musicBg', false), sfx = Store.pref('musicSfx', true) !== false, pc = Store.pref('musicPiece', 'canon');
+    return {
+      music: { ic: '🎵', t: '音樂', sub: bgOn ? '背景音樂開著' : '古典樂', body: `<div class="me-2"><button class="btn small ${bgOn ? 'primary' : ''}" data-act="me-bgm">${bgOn ? '✅ 背景音樂：開' : '背景音樂：關'}</button>
+        <button class="btn small" data-act="me-piece">曲子：${Music.PIECES[pc] || '卡農'}</button>
+        <button class="btn small ${sfx ? 'primary' : ''}" data-act="me-sfx">${sfx ? '✅ 完成音效：開' : '完成音效：關'}</button></div>
+        <p class="muted" style="font-size:12px;margin:10px 0 0;text-align:center">iPhone 側邊靜音鍵打開時聽不到</p>` },
+      read: { ic: '👀', t: '好讀設定', sub: `大字${big ? '開' : '關'}`, body: `<div class="me-2"><button class="btn small ${big ? 'primary' : ''}" data-act="me-big">${big ? '✅ 大字模式：開' : '大字模式：關'}</button>
+        ${IS_WALK ? `<button class="btn small" data-act="me-goal">每天目標 ${fmtNum(goal)} 步</button>` : ''}</div>` },
+      account: { ic: '☁️', t: '帳號與同步', sub: Cloud.signedIn() ? (Cloud.isAnon() ? '免登入' : '已登入') : '還沒登入', body: Cloud.signedIn()
+        ? (Cloud.isAnon() ? `<p class="me-line">免登入帳號：紀錄會自動備份。<br><span class="muted">換手機或刪掉 App 前，記得先設定 Email。</span></p><div class="me-2"><button class="btn small primary" data-act="me-upgrade">設定 Email（保存紀錄）</button><button class="btn small" data-act="sync-now">立即同步</button></div>`
+          : `<p class="me-line">已登入：${esc(c.session.email || '')}</p><div class="me-2"><button class="btn small primary" data-act="sync-now">立即同步</button><button class="btn small" data-act="signout">登出</button></div>`)
+        : `<p class="me-line muted">登入後換手機也看得到紀錄，還能加朋友。</p><button class="btn small primary block" data-act="settings">登入／註冊</button>` },
+      data: { ic: '💾', t: '資料', sub: '備份・匯出', body: `<div class="me-2">
+        ${PLAN.length ? `<button class="btn small" data-act="ics-open">加到行事曆</button>` : ''}
+        <button class="btn small" data-act="csv">匯出 CSV</button>
+        <button class="btn small" data-act="backup">備份</button>
+        <label class="btn small" style="display:inline-flex;align-items:center;justify-content:center">還原備份<input type="file" accept=".json,application/json" data-act="restore-file" hidden></label></div>` },
+    };
+  },
+  meSheetHTML(k) { const x = this.meSections()[k]; return `<h2>${x.ic} ${x.t}<button class="icon-btn close" data-act="sheet-close">✕</button></h2>${x.body}`; },
+  openMe(k) { this.sheet(this.meSheetHTML(k), () => false); this.meSheet = k; },
   openSettings() {
     const c = Cloud.cfg();
     const draw = () => `<h2>⚙︎ 設定<button class="icon-btn close" data-act="sheet-close">✕</button></h2>
@@ -1638,6 +1673,11 @@ const App = {
       case 'pf': this.planFilter = el.dataset.f; this.renderPlan(); break;
       case 'cal-m': { const [y, m] = (this.calMonth || todayTW().slice(0, 7)).split('-').map(Number), x = new Date(Date.UTC(y, m - 1 + +el.dataset.n, 1)); this.calMonth = x.toISOString().slice(0, 7); this.renderPlan(); break; }
       case 'cal-today': this.calMonth = null; this.renderPlan(); break;
+      case 'plan-tab': this.planTab = el.dataset.v; this.renderPlan(); window.scrollTo(0, 0); break;
+      case 'zone-open': this.openZone(el.dataset.z); break;
+      case 'fr-tab': this.frTab = el.dataset.v; this.renderFriends(); window.scrollTo(0, 0); break;
+      case 'set-open': this.openMe(el.dataset.v); break;
+      case 'theme-set': Theme.set(el.dataset.v); this.renderMe(); break;
       case 'cal-day': this.openDay(el.dataset.d); break;
       case 'fr-more': this.frAll = true; this.renderFriends(); break;
       case 'sum': this.sumOpen = true; this.sumMode = el.dataset.m; this.renderPlan(); break;
@@ -1690,14 +1730,14 @@ const App = {
 
   /* ---------- UI 小工具 ---------- */
   sheet(html, handler, change) {
-    const root = document.getElementById('sheetRoot');
+    const root = document.getElementById('sheetRoot'); this.meSheet = null;
     root.innerHTML = `<div class="sheet-wrap" data-act="sheet-bg"><div class="sheet" role="dialog" aria-modal="true">${ICO(html)}</div></div>`;
     this._sheetHandler = handler || (() => false);
     this._sheetChange = change || null;
     root.querySelector('.sheet-wrap').addEventListener('click', ev => { if (ev.target.classList.contains('sheet-wrap')) this.closeSheet(); });
   },
   sheetUpdate(html) { const s = document.querySelector('#sheetRoot .sheet'); if (s) s.innerHTML = ICO(html); },
-  closeSheet() { document.getElementById('sheetRoot').innerHTML = ''; this._sheetHandler = null; this._sheetChange = null; },
+  closeSheet() { document.getElementById('sheetRoot').innerHTML = ''; this._sheetHandler = null; this._sheetChange = null; this.meSheet = null; },
   loading(msg, sub) {
     const root = document.getElementById('loadingRoot');
     const box = document.createElement('div'); box.className = 'loading';
