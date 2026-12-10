@@ -19,11 +19,11 @@ function feedOf(r) {
 function weekMon(d) { return addDays(d, -((dObj(d).getUTCDay() + 6) % 7)); }
 
 const Social = {
-  state: Object.assign({ me: null, people: [], feed: [], cheers: [], at: 0, missing: false }, lsGet(LS_SOCIAL) || {}),
+  state: Object.assign({ me: null, people: [], feed: [], cheers: [], reqs: [], at: 0, missing: false }, lsGet(LS_SOCIAL) || {}),
   busy: false,
   uid() { const c = Cloud.cfg(); return c.session && c.session.user_id; },
   save() { lsSet(LS_SOCIAL, this.state); },
-  clear() { this.state = { me: null, people: [], feed: [], cheers: [], at: 0, missing: false }; this.save(); },
+  clear() { this.state = { me: null, people: [], feed: [], cheers: [], reqs: [], at: 0, missing: false }; this.save(); },
   rpc(fn, args) { return Cloud.rest('rpc/' + fn, { method: 'POST', body: JSON.stringify(args || {}) }); },
 
   async refresh() {
@@ -32,13 +32,20 @@ const Social = {
     try {
       const people = await Cloud.rest('profiles?select=id,name,color,code', { method: 'GET' });
       const me = (people || []).find(p => p.id === uid) || null;
-      let feed = [], cheers = [];
+      let feed = [], cheers = [], reqs = [];
       if (me) {
+        try { reqs = await Cloud.rest(`friend_requests?select=from_id,to_id`, { method: 'GET' }) || []; } catch (e) { reqs = []; } // 舊資料庫沒有這張表也沒關係
         await this.post([...Array(8)].map((_, i) => addDays(todayTW(), -i)));
         feed = await Cloud.rest(`feed?select=user_id,d,sport,label,mins&d=gte.${addDays(mon, -7)}&order=d.desc`, { method: 'GET' });
         cheers = await Cloud.rest(`cheers?select=from_id,to_id,d,kind&d=gte.${addDays(todayTW(), -2)}`, { method: 'GET' });
       }
-      this.state = { me, people: (people || []).filter(p => p.id !== uid), feed: feed || [], cheers: cheers || [], at: Date.now(), missing: false };
+      const all = (people || []).filter(p => p.id !== uid);
+      // people = 真的朋友；reqs = 邀請（in：別人邀請我，out：我邀請別人）
+      const friendIds = new Set((await Cloud.rest('friends?select=b', { method: 'GET' }) || []).map(f => f.b));
+      this.state = {
+        me, people: all.filter(p => friendIds.has(p.id)), feed: feed || [], cheers: cheers || [], at: Date.now(), missing: false,
+        reqs: reqs.map(r => { const inc = r.to_id === uid, other = all.find(p => p.id === (inc ? r.from_id : r.to_id)); return other ? Object.assign({ dir: inc ? 'in' : 'out' }, other) : null; }).filter(Boolean),
+      };
       this.save();
       await this.useInvite();
     } catch (e) {
@@ -59,7 +66,7 @@ const Social = {
     if (del.length) await Cloud.rest(`feed?user_id=eq.${uid}&d=in.(${del.join(',')})`, { method: 'DELETE' });
   },
   async addFriend(code) {
-    try { return await this.rpc('add_friend', { p_code: String(code).trim().toUpperCase() }); }
+    try { const r = await this.rpc('add_friend', { p_code: String(code).replace(/\s+/g, '') }); return Object.assign({ status: 'friends' }, r); }
     catch (e) {
       if (/code not found/.test(e.message)) throw new Error('找不到這組邀請碼，再確認一下');
       if (/own code/.test(e.message)) throw new Error('這是你自己的邀請碼喔');
@@ -68,6 +75,9 @@ const Social = {
     }
   },
   removeFriend(id) { return this.rpc('remove_friend', { p_id: id }); },
+  answer(id, ok) { return this.rpc('answer_friend', { p_id: id, p_ok: !!ok }); },
+  cancelRequest(id) { return this.rpc('cancel_request', { p_id: id }); },
+  inbox() { return (this.state.reqs || []).filter(r => r.dir === 'in'); },
   async cheer(to, d, kind) {
     await Cloud.rest('cheers?on_conflict=from_id,to_id,d,kind', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ from_id: this.uid(), to_id: to, d, kind }) });
     this.state.cheers.push({ from_id: this.uid(), to_id: to, d, kind }); this.save();
@@ -78,9 +88,9 @@ const Social = {
     if (!code || !this.state.me) return;
     localStorage.removeItem(LS_INVITE);
     if (code === this.state.me.code) return;
-    try { const f = await this.addFriend(code); App.toast(`和 ${f.name} 成為朋友了 💗`); await this.refresh(); } catch (e) { App.toast(e.message); }
+    try { const f = await this.addFriend(code); App.toast(f.status === 'requested' ? `已送出邀請，等 ${f.name} 按同意 💌` : `和 ${f.name} 成為朋友了 💗`); await this.refresh(); } catch (e) { App.toast(e.message); }
   },
-  inviteUrl() { return APP_URL + '?f=' + (this.state.me ? this.state.me.code : ''); },
+  inviteUrl() { return APP_URL + '?f=' + encodeURIComponent(this.state.me ? this.state.me.code : ''); },
 
   // 本週分鐘數（自己用手機裡的紀錄算，朋友用雲端動態算）
   weekMins(id) {

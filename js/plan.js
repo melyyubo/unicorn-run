@@ -12,6 +12,10 @@ const UR_PROFILE = (() => {
 })();
 const NEED_ONBOARD = !UR_PROFILE;
 const IS_OWNER = !!(UR_PROFILE && UR_PROFILE.mode === 'owner');
+// 使用方式：owner 主人課表、race 比賽課表、free 各種運動自由記錄、walk 散步就好
+const UR_MODE = UR_PROFILE ? UR_PROFILE.mode : null;
+const IS_WALK = UR_MODE === 'walk';
+const NO_PLAN = !!UR_PROFILE && !IS_OWNER && UR_MODE !== 'race';
 
 const RACE_DIST = {
   '5k': { name: '5K', km: 5, peak: 25, long: 10, taper: 1, rep: ['8×400m', '5×800m'], tempo: [12, 20] },

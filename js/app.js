@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '3.1';
+const APP_VERSION = '3.2';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -174,8 +174,11 @@ const App = {
     localStorage.setItem('ur:version', APP_VERSION);
     this.seed();
     if (IS_OWNER && !Store.pref('profile')) Store.setPref('profile', { mode: 'owner' });
+    const qm = new URLSearchParams(location.search).get('m');
+    if (qm === 'walk' || qm === 'free') { localStorage.setItem('ur:mode-hint', qm); if (!new URLSearchParams(location.search).get('f')) history.replaceState(null, '', location.pathname); }
+    document.documentElement.classList.toggle('big', !!Store.pref('bigText', IS_WALK));
     const inv = new URLSearchParams(location.search).get('f');
-    if (inv) { localStorage.setItem(LS_INVITE, inv.toUpperCase()); history.replaceState(null, '', location.pathname); if (!NEED_ONBOARD) this.tab = 'friends'; }
+    if (inv) { localStorage.setItem(LS_INVITE, inv); history.replaceState(null, '', location.pathname); if (!NEED_ONBOARD) this.tab = 'friends'; }
     document.querySelector('#splash .sub').textContent = RACE_DATE ? `${RACE_DATE.replace(/-/g, '.')} ・ 一起跑向終點` : '一起動起來';
     document.getElementById('splashArt').innerHTML = unicornSVG({ variant: 'run', size: 220, ground: true });
     document.getElementById('brand').innerHTML = unicornSVG({ variant: 'idle', size: 44, trail: false }) + '<span>跑跑小咩</span>';
@@ -190,7 +193,8 @@ const App = {
     document.body.addEventListener('change', e => this.onChange(e));
     if (this.tab !== 'today') this.go(this.tab); else this.renderAll();
     if (NEED_ONBOARD) this.openOnboard(0);
-    setTimeout(() => { const s = document.getElementById('splash'); if (s) s.remove(); }, 1300);
+    const seenSplash = localStorage.getItem('ur:seen'); localStorage.setItem('ur:seen', '1');
+    setTimeout(() => { const s = document.getElementById('splash'); if (s) s.remove(); }, seenSplash ? 400 : 900);
     // 跨日自動跳到新的一天
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
@@ -261,6 +265,15 @@ const App = {
         if (d >= mon && d <= t) wk++;
         if (d.slice(0, 7) === mo) { days++; mins += f.mins; }
       }
+      if (IS_WALK) { // 散步：看步數
+        const goal = +Store.pref('walkGoal', 6000), st = d => { const r = Store.get('record', d); return r && sportOf(r) === 'walk' ? +r.steps || 0 : 0; };
+        let wkS = 0, hit = 0; for (let i = 0; i < 7; i++) { const x = addDays(mon, i); if (x > t) break; wkS += st(x); }
+        for (const d of Object.keys(Store.all('record'))) if (d.slice(0, 7) === mo && st(d) >= goal) hit++;
+        cd.textContent = fmtNum(st(t)); cdl.textContent = '步今天';
+        document.getElementById('sProgress').textContent = wkS >= 10000 ? (wkS / 10000).toFixed(1) + '萬' : fmtNum(wkS); document.getElementById('sProgressLbl').textContent = '步本週';
+        document.getElementById('sKm').textContent = hit; document.getElementById('sKmLbl').textContent = '天本月達標';
+        return;
+      }
       cd.textContent = wk; cdl.textContent = '次本週運動';
       document.getElementById('sProgress').textContent = days; document.getElementById('sProgressLbl').textContent = '天本月有動';
       document.getElementById('sKm').textContent = mins >= 600 ? Math.round(mins / 60) : (mins / 60).toFixed(1); document.getElementById('sKmLbl').textContent = '小時本月';
@@ -294,16 +307,16 @@ const App = {
     let h = '';
 
     // 日期切換
-    const sub = inPlan(d) ? `${w.name.split('・')[0]}・第 ${dayIndex(d) + 1} 天` : (PLAN_START && d < PLAN_START ? '課表開始前' : '自由運動日');
+    const sub = inPlan(d) ? `${w.name.split('・')[0]}・第 ${dayIndex(d) + 1} 天` : (PLAN_START && d < PLAN_START ? '課表開始前' : IS_WALK ? '今天也走一走' : '自由運動日');
     h += `<div class="date-nav">
       <button class="icon-btn" data-act="day" data-n="-1" aria-label="前一天">‹</button>
       <div class="title">${mdw(d)}${d === t ? ' ・今天' : ''}<small>${d === t ? sub : `<button class="back-today" data-act="goto" data-d="${t}">↩ 回到今天</button>`}</small></div>
       <button class="icon-btn" data-act="day" data-n="1" aria-label="後一天">›</button>
     </div>`;
 
-    // 一週日期條（超過 7 天就排第二排）
+    // 一週日期條（超過 7 天就排第二排；散步模式用步數長條取代）
     const s0 = IS_OWNER ? w.from : addDays(w.from, -((dObj(w.from).getUTCDay() + 6) % 7));
-    for (let row = 0; addDays(s0, row * 7) <= w.to; row++) {
+    for (let row = 0; !IS_WALK && addDays(s0, row * 7) <= w.to; row++) {
       h += `<div class="week-strip"${row ? ' style="margin-top:5px"' : ''}>`;
       for (let i = row * 7; i < row * 7 + 7; i++) {
         const x = addDays(s0, i);
@@ -338,9 +351,9 @@ const App = {
         <div class="actions"><button class="btn small primary" data-act="use-activity">帶入今天的紀錄</button></div></div></div>`;
     }
 
-    // 課表卡
+    // 課表卡（沒有課表的人不顯示，直接給記錄按鈕）
     const ti = TYPE_INFO[p.t] || TYPE_INFO.free;
-    h += `<div class="card">
+    if (!(NO_PLAN && !inPlan(d))) h += `<div class="card">
       <div class="plan-art">${unicornSVG({ variant: variantFor(p.t, rec), size: 118, trail: true })}</div>
       <div class="plan-head"><span class="chip">${ti.icon} ${ti.name}</span>${p.modified ? '<span class="chip butter">已調整</span>' : ''}${p.swapWith ? `<span class="chip pink">與 ${md(p.swapWith)} 對調</span>` : ''}</div>
       <div class="plan-title">${esc(p.title)}</div>
@@ -353,8 +366,8 @@ const App = {
       ${!p.free || inPlan(d) ? `<div class="plan-actions"><button class="btn small" data-act="adjust-open">✏️ 調整這天</button>${p.t !== 'rest' ? `<a class="btn small gcal" href="${this.gcalUrl(d, p)}" target="_blank" rel="noopener">📅 加到 Google 日曆</a>` : ''}</div>` : ''}
     </div>`;
 
-    // 紀錄卡
-    h += this.recordCard(d, p, rec);
+    // 紀錄卡（散步模式：大大的步數卡）
+    h += IS_WALK && !this.formOpen ? this.walkCard(d, rec) : this.recordCard(d, p, rec);
 
     // 賽後紀錄（C4）
     if (RACE_DATE && (d === RACE_DATE || (d > RACE_DATE && d <= addDays(RACE_DATE, 3)))) h += this.raceCard();
@@ -403,6 +416,23 @@ const App = {
       <div class="say">${esc(c.text)}</div>${sugg}</div>`;
   },
 
+  walkCard(d, rec) {
+    const isW = rec && rec.status !== 'rest' && sportOf(rec) === 'walk', n = isW ? +rec.steps || 0 : 0;
+    const goal = +Store.pref('walkGoal', 6000) || 6000, mon = weekMon(d);
+    const wk = [...Array(7)].map((_, i) => { const x = addDays(mon, i), r = Store.get('record', x); return { x, n: r && sportOf(r) === 'walk' ? +r.steps || 0 : 0 }; });
+    const mx = Math.max(goal, ...wk.map(w => w.n));
+    let h = `<div class="card mintish walk-card" id="recordCard">
+      <p class="muted" style="margin:0">${d === todayTW() ? '今天走了' : mdw(d) + ' 走了'}</p>
+      <div class="walk-big">${fmtNum(n)}<small>步</small></div>
+      <div class="walk-goal"><i style="width:${Math.min(100, n / goal * 100)}%"></i></div>
+      <p class="muted" style="margin:0;font-size:13px">${n >= goal ? '🎉 達成目標 ' + fmtNum(goal) + ' 步！' : '目標 ' + fmtNum(goal) + ' 步'}</p>
+      <div class="walk-in"><input id="walkSteps" type="number" inputmode="numeric" min="0" max="100000" placeholder="${n ? '改成…' : '輸入步數'}" aria-label="步數"><button class="btn primary" data-act="walk-save">${n ? '更新' : '儲存'}</button></div>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">步數可以看 iPhone 的「健康」App</p>
+      <div class="walk-week">${wk.map(w => `<div class="${w.x === d ? 't' : ''}"><i style="height:${Math.max(4, w.n / mx * 46)}px"></i>${wd(w.x)}</div>`).join('')}</div>
+      <div class="qr-sub"><button class="link-btn" data-act="start" data-s="done">多填一點</button>${n ? `<button class="link-btn" data-act="share-open">✨ 做分享圖</button>` : ''}</div>
+    </div>`;
+    return h;
+  },
   recordCard(d, p, rec) {
     const editing = this.formOpen || (!rec);
     let h = `<div class="card pinkish" id="recordCard"><h2>📝 今日紀錄</h2>`;
@@ -418,6 +448,14 @@ const App = {
       </div>`;
       if (rec.note) h += `<div class="note-quote">${esc(rec.note)}</div>`;
       h += `<div class="plan-actions"><button class="btn small" data-act="form-open">✏️ 編輯</button><button class="btn small pink" data-act="share-open">✨ 做分享圖</button></div>`;
+      return h + `</div>`;
+    }
+    if (!rec && !this.formOpen && NO_PLAN) {
+      const fav = ((Store.pref('profile') || {}).fav || []).filter(k => SPORTS[k]);
+      const list = [...new Set([...fav, 'run', 'walk', 'bike', 'gym', 'yoga', 'hike'])].slice(0, 7);
+      h += `<p class="muted center" style="margin:0 0 4px">今天做了什麼？點一下就開始記</p>
+        <div class="qr-sports">${list.map(k => `<button data-act="rec-sport" data-v="${k}">${SPORTS[k].ico}<span>${SPORTS[k].name}</span></button>`).join('')}<button class="more" data-act="rec-sport" data-v="">⋯<span>其他</span></button></div>
+        <div class="qr-sub"><button class="link-btn" data-act="start" data-s="rest">今天休息</button><label class="link-btn">⌚ 匯入手錶檔<input type="file" accept=".fit,.gpx,application/octet-stream,application/gpx+xml" data-act="fit" hidden></label></div>`;
       return h + `</div>`;
     }
     if (!rec && !this.formOpen) {
@@ -440,7 +478,8 @@ const App = {
       km: num('km', '距離 km', '0.01', 'decimal'),
       pace: `<div class="field"><label>均速 /km</label>${paceBox('paceSec')}</div>`,
       pace100: `<div class="field"><label>配速 /100m</label>${paceBox('pace100')}</div>`,
-      time: `<div class="field"><label>時間（時:分:秒）</label><input type="text" inputmode="numeric" data-f="time" value="${f.timeSec ? fmtTime(f.timeSec) : ''}" placeholder="1:05:30"></div>`,
+      time: IS_OWNER ? `<div class="field"><label>時間（時:分:秒）</label><input type="text" inputmode="numeric" data-f="time" value="${f.timeSec ? fmtTime(f.timeSec) : ''}" placeholder="1:05:30"></div>`
+        : `<div class="field"><label>多久（分鐘）</label><input type="text" inputmode="numeric" data-f="time" value="${f.timeSec ? (f.timeSec % 60 ? fmtTime(f.timeSec) : f.timeSec / 60) : ''}" placeholder="例如 30"></div>`,
       hr: num('hr', '平均心率'),
       ascent: num('ascent', '爬升 m'),
       place: `<div class="field"><label>${{ climb: '岩館／岩場', ball: '球場', paddle: '地點' }[sport] || '山名／路線'}</label><input type="text" data-f="place" value="${esc(f.place || '')}"></div>`,
@@ -462,18 +501,25 @@ const App = {
     })[k] || '';
     const scale = (key, cls, from) => { const v = f[key], set = v != null && v !== '', mid = from ? 5 : 0;
       return `<div class="slider ${cls} ${set ? '' : 'unset'}"><input type="range" min="${from}" max="10" step="1" value="${set ? v : mid}" data-f="${key}" data-slider="${from ? 'rpe' : 'pain'}" style="--p:${((set ? v : mid) - from) / (10 - from) * 100}%"><div class="slider-ends"><span>${from ? '很輕鬆' : '不痛'}</span><b class="slider-val" data-sv="${key}">${set ? sliderWord(from ? 'rpe' : 'pain', v) : '滑動選擇'}</b><span>${from ? '極限' : '劇痛'}</span></div></div>`; };
-    h += `<div class="status-seg">
-      ${[['done', '✅ 完成'], ['adj', '🔧 微調'], ['rest', '💤 休息']].map(([k, l]) => `<button type="button" data-act="setv" data-k="status" data-v="${k}" class="${f.status === k ? 'on' : ''}">${l}</button>`).join('')}
-    </div>
-    <div class="sport-pick">${Object.entries(SPORTS).map(([k, s]) => `<button type="button" data-act="setv" data-k="sport" data-v="${k}" class="${sport === k ? 'on' : ''}"><span>${s.ico}</span>${s.name}</button>`).join('')}</div>
-    <div class="form-grid">
-      ${(() => { const hs = SPORTS[sport].fields.map(fieldHTML); const half = hs.filter(x => !x.includes('field full')); if (half.length % 2) { const i = hs.lastIndexOf(half[half.length - 1]); hs[i] = hs[i].replace('class="field"', 'class="field full"'); } return hs.join(''); })()}
-      <div class="field full"><label>體感（多累）</label>${scale('rpe', '', 1)}</div>
+    const simple = !IS_OWNER, rest = f.status === 'rest';
+    const favs = ((Store.pref('profile') || {}).fav || []).filter(k => SPORTS[k]);
+    const showAll = !simple || this.allSports || !favs.length;
+    const sportKeys = showAll ? Object.keys(SPORTS) : [...new Set([...favs, sport])];
+    const painOn = IS_OWNER || ['run', 'trail'].includes(sport) || f.hip != null || f.arch != null;
+    const extras = `<div class="field full"><label>體感（多累）</label>${scale('rpe', '', 1)}</div>
       <div class="field full"><label>睡眠</label><div class="seg3">${[['good', '😴 好'], ['ok', '🙂 普通'], ['bad', '🥱 差']].map(([k, l]) => `<button type="button" data-act="setv" data-k="sleep" data-v="${k}" class="${f.sleep === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-      <div class="field full"><label>髖關節疼痛</label>${scale('hip', 'pain', 0)}</div>
-      <div class="field full"><label>足弓疼痛</label>${scale('arch', 'pain', 0)}</div>
-      <div class="field full"><label>心得（可以用鍵盤的麥克風講）</label><textarea data-f="note" placeholder="今天的感覺、天氣、哪裡緊…">${esc(f.note || '')}</textarea></div>
+      ${painOn ? `<div class="field full"><label>髖關節疼痛</label>${scale('hip', 'pain', 0)}</div>
+      <div class="field full"><label>足弓疼痛</label>${scale('arch', 'pain', 0)}</div>` : ''}
+      <div class="field full"><label>心得（可以用鍵盤的麥克風講）</label><textarea data-f="note" placeholder="今天的感覺、天氣…">${esc(f.note || '')}</textarea></div>`;
+    h += `${NO_PLAN ? (rest ? `<p class="center"><b>💤 今天休息</b>　<button class="link-btn" data-act="setv" data-k="status" data-v="done">改成有運動</button></p>` : '') : `<div class="status-seg">
+      ${[['done', '✅ 完成'], ['adj', '🔧 微調'], ['rest', '💤 休息']].map(([k, l]) => `<button type="button" data-act="setv" data-k="status" data-v="${k}" class="${f.status === k ? 'on' : ''}">${l}</button>`).join('')}
+    </div>`}
+    ${NO_PLAN && rest ? '' : `<div class="sport-pick">${sportKeys.map(k => [k, SPORTS[k]]).map(([k, s]) => `<button type="button" data-act="setv" data-k="sport" data-v="${k}" class="${sport === k ? 'on' : ''}"><span>${s.ico}</span>${s.name}</button>`).join('')}${showAll ? '' : `<button type="button" data-act="all-sports"><span>⋯</span>更多</button>`}</div>`}
+    <div class="form-grid">
+      ${NO_PLAN && rest ? '' : (() => { const hs = SPORTS[sport].fields.map(fieldHTML); const half = hs.filter(x => !x.includes('field full')); if (half.length % 2) { const i = hs.lastIndexOf(half[half.length - 1]); hs[i] = hs[i].replace('class="field"', 'class="field full"'); } return hs.join(''); })()}
+      ${simple ? '' : extras}
     </div>
+    ${simple ? `<details class="more-fields" ${f.rpe != null || f.note || f.sleep ? 'open' : ''}><summary>＋ 多填一點（選填）：體感、睡眠、心得</summary><div class="form-grid">${extras}</div></details>` : ''}
     <div class="row wrap" style="margin-top:12px">
       <label class="btn small butter" style="display:inline-flex;align-items:center;gap:4px">⌚ 匯入手錶檔<input type="file" accept=".fit,.gpx,application/octet-stream,application/gpx+xml" data-act="fit" hidden></label>
       ${f.status === 'rest' && inPlan(d) ? `<button class="btn small pink" data-act="swap-open">⇄ 改期：和某天對調</button>` : ''}
@@ -502,7 +548,8 @@ const App = {
 
   todaysZones(p) {
     const r = Store.get('record', p.d || todayTW()), sp = r && r.status !== 'rest' ? sportOf(r) : null;
-    return (sp && SPORT_ZONE[sp]) || TYPE_ZONE[p.t] || TYPE_ZONE.free;
+    const fav = NO_PLAN && !inPlan(p.d || todayTW()) ? ((Store.pref('profile') || {}).fav || [])[0] : null; // 沒課表：跟著常做的運動
+    return (sp && SPORT_ZONE[sp]) || (fav && SPORT_ZONE[fav]) || TYPE_ZONE[p.t] || TYPE_ZONE.free;
   },
   pickVideo(cat, d, salt) {
     const list = VIDEOS[cat] || []; if (!list.length) return null;
@@ -557,7 +604,7 @@ const App = {
   saveForm() {
     const f = Object.assign({}, this.draft);
     if (!f.status) { this.toast('先選「完成／微調／休息」'); return; }
-    ['km', 'hr', 'ascent', 'swimM', 'sends', 'speed', 'sets'].forEach(k => { if (f[k] === '' || f[k] == null || isNaN(+f[k])) delete f[k]; else f[k] = +f[k]; });
+    ['km', 'hr', 'ascent', 'swimM', 'sends', 'speed', 'sets', 'steps'].forEach(k => { if (f[k] === '' || f[k] == null || isNaN(+f[k])) delete f[k]; else f[k] = +f[k]; });
     const p0 = eff(this.view);
     f.sport = f.sport || (f.hikeSwap || p0.t === 'hike' ? 'hike' : 'run');
     if (f.sport === 'hike') f.hikeSwap = true; else delete f.hikeSwap;
@@ -1105,33 +1152,35 @@ const App = {
   /* ---------- 新手設定 ---------- */
   openOnboard(step) {
     const pr = Store.pref('profile') || {};
-    this.ob = Object.assign({ name: '', fav: [], race: null, dist: 'half', date: '', days: 4, base: 1 }, pr.mode ? { name: pr.name || '', fav: pr.fav || [], race: pr.mode === 'race' ? true : null, dist: pr.dist || 'half', date: pr.date || '', days: pr.days || 4, base: pr.base != null ? pr.base : 1 } : {}, { step, entry: step });
+    const hint = localStorage.getItem('ur:mode-hint');
+    this.ob = Object.assign({ name: '', fav: [], race: null, kind: hint || null, hint, dist: 'half', date: '', days: 4, base: 1 }, pr.mode && pr.mode !== 'owner' ? { name: pr.name || '', fav: pr.fav || [], kind: pr.mode, race: pr.mode === 'race' ? true : null, dist: pr.dist || 'half', date: pr.date || '', days: pr.days || 4, base: pr.base != null ? pr.base : 1 } : {}, { step, entry: step });
     let root = document.getElementById('onboard');
     if (!root) { root = document.createElement('div'); root.id = 'onboard'; document.body.appendChild(root); }
     this.drawOnboard();
   },
   drawOnboard() {
     const o = this.ob, root = document.getElementById('onboard'); if (!root) return;
-    const steps = o.race ? 4 : 3;
-    const dots = `<div class="ob-dots">${[...Array(steps)].map((_, i) => `<i class="${i === o.step ? 'on' : ''}"></i>`).join('')}</div>`;
+    const steps = o.hint === 'walk' ? 1 : o.kind === 'walk' ? 2 : o.race ? 4 : 3;
+    const dots = steps < 2 ? '<div class="ob-dots"></div>' : `<div class="ob-dots">${[...Array(steps)].map((_, i) => `<i class="${i === o.step ? 'on' : ''}"></i>`).join('')}</div>`;
     const back = o.step > 0 || !NEED_ONBOARD ? `<button class="ob-back" data-act="ob-back" aria-label="上一步">‹</button>` : '';
     let b = '';
     if (o.step === 0) {
       b = `<div class="ob-art">${unicornSVG({ variant: 'run', size: 170, ground: true })}</div>
         <h1>嗨，我是小咩</h1><p class="ob-sub">陪你記錄每一次運動，也能和朋友互相加油。</p>
         <label class="ob-label">怎麼稱呼你？</label><input class="ob-input" id="obName" maxlength="12" placeholder="例如：小美" value="${esc(o.name)}" autocomplete="nickname">
-        <button class="btn primary block ob-next" data-act="ob-next">下一步</button>
+        <button class="btn primary block ob-next" data-act="ob-next">${o.hint === 'walk' ? '開始' : '下一步'}</button>
         ${NEED_ONBOARD ? `<button class="link-btn" data-act="ob-login">已經有帳號？登入</button>` : ''}`;
     } else if (o.step === 1) {
-      b = `<h1>平常喜歡哪些運動？</h1><p class="ob-sub">可以多選，記錄時會先幫你選好。</p>
-        <div class="ob-sports">${Object.entries(SPORTS).map(([k, v]) => `<button data-act="ob-fav" data-k="${k}" class="${o.fav.includes(k) ? 'on' : ''}">${v.ico}<span>${v.name}</span></button>`).join('')}</div>
-        <button class="btn primary block ob-next" data-act="ob-next">下一步</button>`;
-    } else if (o.step === 2) {
-      b = `<h1>有想參加的比賽嗎？</h1><p class="ob-sub">有的話，幫你排一份到比賽日的課表。</p>
+      b = `<h1>你想怎麼用？</h1><p class="ob-sub">之後隨時可以在「我的」改。</p>
         <div class="ob-choice">
-          <button data-act="ob-race" data-v="1" class="c-race"><b>🏅</b><span>有，幫我排課表</span><small>5K、10K、半馬、全馬</small></button>
-          <button data-act="ob-race" data-v="0" class="c-free"><b>🦄</b><span>沒有，自由記錄</span><small>想動就動，朋友幫你加油</small></button>
+          <button data-act="ob-kind" data-v="walk" class="c-walk"><b>🚶</b><span>散步就好</span><small>每天記步數，家人朋友幫你加油</small></button>
+          <button data-act="ob-kind" data-v="free" class="c-free"><b>🦄</b><span>各種運動</span><small>想動就動，隨手記錄</small></button>
+          <button data-act="ob-kind" data-v="race" class="c-race"><b>🏅</b><span>準備比賽</span><small>幫我排 5K 到全馬的課表</small></button>
         </div>`;
+    } else if (o.step === 2) {
+      b = `<h1>平常喜歡哪些運動？</h1><p class="ob-sub">可以多選，記錄時會排在最前面。</p>
+        <div class="ob-sports">${Object.entries(SPORTS).map(([k, v]) => `<button data-act="ob-fav" data-k="${k}" class="${o.fav.includes(k) ? 'on' : ''}">${v.ico}<span>${v.name}</span></button>`).join('')}</div>
+        <button class="btn primary block ob-next" data-act="${o.race ? 'ob-next' : 'ob-done'}">${o.race ? '下一步' : '完成'}</button>`;
     } else {
       const min = addDays(todayTW(), 7);
       const seg = (k, opts) => `<div class="ob-seg n${opts.length}">${opts.map(([v, l]) => `<button data-act="ob-set" data-k="${k}" data-v="${v}" class="${String(o[k]) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
@@ -1146,7 +1195,10 @@ const App = {
   },
   finishOnboard() {
     const o = this.ob, old = Store.pref('profile') || {};
-    const prof = Object.assign({}, old.mode === 'owner' ? {} : old, { mode: o.race ? 'race' : 'free', name: o.name.trim(), fav: o.fav, start: todayTW() });
+    const kind = o.race ? 'race' : o.kind === 'walk' ? 'walk' : 'free';
+    const prof = Object.assign({}, old.mode === 'owner' ? {} : old, { mode: kind, name: o.name.trim(), fav: kind === 'walk' ? ['walk'] : o.fav, start: todayTW() });
+    localStorage.removeItem('ur:mode-hint');
+    if (kind === 'walk' && Store.pref('bigText') == null) Store.setPref('bigText', true);
     if (o.race) Object.assign(prof, { dist: o.dist, date: o.date, days: +o.days, base: +o.base }); else ['dist', 'date', 'days', 'base'].forEach(k => delete prof[k]);
     Store.setPref('profile', prof);
     Store.data.meta.seeded = true; Store.save();
@@ -1198,6 +1250,10 @@ const App = {
     const cheersGot = [...new Set(got.filter(c => c.kind === 'cheer').map(c => nm(c.from_id)))];
     const pokes = [...new Set(got.filter(c => c.kind === 'poke' && c.d === t).map(c => nm(c.from_id)))];
     h += `<div class="fr-head"><h2>朋友</h2><button class="btn small dark" data-act="fr-invite">＋ 邀請朋友</button></div>`;
+    const inbox = (S.reqs || []).filter(r => r.dir === 'in'), outbox = (S.reqs || []).filter(r => r.dir === 'out');
+    if (inbox.length) h += `<div class="card fr-reqs"><p class="fr-lab">想和你當朋友</p>` + inbox.map(p => `<div class="fr-post">${this.avatar(p, 40)}<div class="fr-pt"><b>${esc(p.name)}</b><small>按同意就會出現在愛心牆</small></div>
+      <button class="fr-cheer" data-act="fr-no" data-id="${p.id}">婉拒</button><button class="fr-cheer on" data-act="fr-yes" data-id="${p.id}">同意</button></div>`).join('') + `</div>`;
+    if (outbox.length) h += `<p class="muted center fr-note">等待同意：${outbox.map(p => esc(p.name)).join('、')}</p>`;
     if (cheersGot.length) h += `<div class="banner pink"><span class="b-emoji">💗</span><div><b>${esc(cheersGot.join('、'))}</b> 幫你加油！</div></div>`;
     if (pokes.length && !feedOf(Store.get('record', t))) h += `<div class="banner"><span class="b-emoji">👉</span><div><b>${esc(pokes.join('、'))}</b> 戳了你一下：今天動一動吧！</div></div>`;
     // 愛心牆：動越多，心越大；自己在中間
@@ -1235,8 +1291,9 @@ const App = {
     this.sheet(`<h2>邀請朋友<button class="icon-btn close" data-act="sheet-close">✕</button></h2>
       <div class="fr-code-box"><small>我的邀請碼</small><b>${esc(me.code)}</b></div>
       <button class="btn primary block" data-act="fr-share">傳邀請連結給朋友</button>
+      <p class="muted center small-note">對方按「同意」後，就會出現在彼此的愛心牆。</p>
       <div class="fr-or">或輸入朋友的邀請碼</div>
-      <div class="fr-add"><input class="ob-input" id="frCode" maxlength="6" placeholder="6 碼" autocapitalize="characters" autocomplete="off"><button class="btn" data-act="fr-add">加入</button></div>
+      <div class="fr-add"><input class="ob-input" id="frCode" maxlength="14" placeholder="例如：睡到中午熊" autocomplete="off"><button class="btn" data-act="fr-add">加入</button></div>
       ${Social.state.people.length ? `<div class="fr-list"><p class="fr-lab">我的朋友</p>${Social.state.people.map(p => `<div class="fr-post">${this.avatar(p, 34)}<div class="fr-pt"><b>${esc(p.name)}</b></div><button class="link-btn" data-act="fr-remove" data-id="${p.id}">移除</button></div>`).join('')}</div>` : ''}`,
       (act, el) => { if (/^fr-/.test(act)) { this.onSocial(act, el); return true; } return false; });
   },
@@ -1263,12 +1320,17 @@ const App = {
     try {
       switch (act) {
         case 'ob-login': this.openSettings(); break;
-        case 'ob-plan': this.openOnboard(2); break;
+        case 'ob-plan': this.openOnboard(2); Object.assign(this.ob, { race: true, kind: 'race' }); this.drawOnboard(); break;
         case 'ob-back': if (o.step <= o.entry) { document.getElementById('onboard').remove(); break; } o.step--; this.drawOnboard(); break;
         case 'ob-next':
           if (o.step === 0) { o.name = document.getElementById('obName').value.trim(); if (!o.name) { this.toast('先填一個名字'); break; } }
-          if (o.step === 1 && !o.fav.length) { this.toast('至少選一個運動'); break; }
+          if (o.step === 0 && o.hint === 'walk') { o.kind = 'walk'; this.finishOnboard(); break; }
+          if (o.step === 2 && !o.fav.length) { this.toast('至少選一個運動'); break; }
           o.step++; this.drawOnboard(); break;
+        case 'ob-kind': o.kind = el.dataset.v; o.race = o.kind === 'race';
+          if (o.kind === 'walk') { this.finishOnboard(); break; }
+          o.step = 2; this.drawOnboard(); break;
+        case 'ob-done': if (!o.fav.length) { this.toast('至少選一個運動'); break; } this.finishOnboard(); break;
         case 'ob-fav': { const k = el.dataset.k; o.fav = o.fav.includes(k) ? o.fav.filter(x => x !== k) : [...o.fav, k]; el.classList.toggle('on'); break; }
         case 'ob-race': o.race = el.dataset.v === '1'; if (o.race) { o.step = 3; this.drawOnboard(); } else this.finishOnboard(); break;
         case 'ob-set': { o[el.dataset.k] = el.dataset.v; const dv = document.getElementById('obDate'); if (dv) o.date = dv.value; this.drawOnboard(); break; }
@@ -1280,7 +1342,9 @@ const App = {
           this.finishOnboard(); break;
         }
         case 'me-edit': this.openProfileEdit(); break;
-        case 'me-replan': this.openOnboard(0); break;
+        case 'me-replan': this.openOnboard(1); break;
+        case 'me-big': { const v = !Store.pref('bigText', IS_WALK); Store.setPref('bigText', v); document.documentElement.classList.toggle('big', v); this.renderMe(); break; }
+        case 'me-goal': { const opts = [3000, 4000, 5000, 6000, 8000, 10000], cur = +Store.pref('walkGoal', 6000); const nx = opts[(opts.indexOf(cur) + 1) % opts.length] || 6000; Store.setPref('walkGoal', nx); this.renderMe(); this.toast(`每天目標 ${fmtNum(nx)} 步`); break; }
         case 'fr-invite': this.openInvite(); break;
         case 'fr-color': {
           this.frColor = el.dataset.c;
@@ -1304,9 +1368,14 @@ const App = {
         }
         case 'fr-add': {
           const code = document.getElementById('frCode').value.trim();
-          if (code.length !== 6) { this.toast('邀請碼是 6 碼'); break; }
+          if (!code) { this.toast('輸入朋友的邀請碼'); break; }
           const f = await Social.addFriend(code); await Social.refresh();
-          this.closeSheet(); this.renderFriends(); this.toast(`和 ${f.name} 成為朋友了 💗`); break;
+          this.closeSheet(); this.renderFriends(); this.toast(f.status === 'requested' ? `已送出邀請，等 ${f.name} 按同意 💌` : `和 ${f.name} 成為朋友了 💗`); break;
+        }
+        case 'fr-yes': case 'fr-no': {
+          const p = (Social.state.reqs || []).find(x => x.id === el.dataset.id);
+          await Social.answer(el.dataset.id, act === 'fr-yes'); await Social.refresh();
+          this.renderFriends(); this.toast(act === 'fr-yes' ? `和 ${p ? p.name : '朋友'} 成為朋友了 💗` : '已婉拒'); break;
         }
         case 'fr-remove': {
           const p = Social.state.people.find(x => x.id === el.dataset.id);
@@ -1328,13 +1397,17 @@ const App = {
   renderMe() {
     const pr = Store.pref('profile') || {}, me = Social.state.me, c = Cloud.cfg();
     const name = (me && me.name) || pr.name || '小咩';
-    const planLine = IS_OWNER ? `${RACE_NAME}・${RACE_DATE.replace(/-/g, '/')}・${PLAN.length} 天課表` : GEN ? `${RACE_NAME}・${RACE_DATE.replace(/-/g, '/')}・每週跑 ${pr.days} 天` : '自由記錄，沒有排課表';
+    const planLine = IS_OWNER ? `${RACE_NAME}・${RACE_DATE.replace(/-/g, '/')}・${PLAN.length} 天課表` : GEN ? `${RACE_NAME}・${RACE_DATE.replace(/-/g, '/')}・每週跑 ${pr.days} 天` : IS_WALK ? '散步就好：每天記步數' : '各種運動：自由記錄，沒有排課表';
     const left = RACE_DATE ? diffDays(todayTW(), RACE_DATE) : null;
     let h = `<div class="me-head">${this.heart((me && me.color) || 'pink', 84, '')}<div class="me-name">${esc(name)}</div>
       <div class="me-sub">${left != null && left >= 0 ? `距離${esc(RACE_NAME)}還有 ${left} 天` : '一起動起來'}</div>
       <button class="btn small" data-act="me-edit">✏️ 編輯名片</button></div>`;
-    h += `<div class="card"><h3 class="me-t">📅 我的課表</h3><p class="me-line">${esc(planLine)}</p>
-      ${IS_OWNER ? '' : `<button class="btn small block" data-act="me-replan">重新設定（運動、比賽、課表）</button>`}</div>`;
+    const big = !!Store.pref('bigText', IS_WALK), goal = +Store.pref('walkGoal', 6000);
+    h += `<div class="card"><h3 class="me-t">📅 使用方式</h3><p class="me-line">${esc(planLine)}</p>
+      ${IS_OWNER ? '' : `<button class="btn small block" data-act="me-replan">換使用方式（散步／各種運動／比賽課表）</button>`}</div>`;
+    h += `<div class="card"><h3 class="me-t">👀 好讀設定</h3>
+      <div class="me-2"><button class="btn small ${big ? 'primary' : ''}" data-act="me-big">${big ? '✅ 大字模式：開' : '大字模式：關'}</button>
+      ${IS_WALK ? `<button class="btn small" data-act="me-goal">每天目標 ${fmtNum(goal)} 步</button>` : ''}</div></div>`;
     h += `<div class="card"><h3 class="me-t">☁️ 帳號與同步</h3>${Cloud.signedIn()
       ? `<p class="me-line">已登入：${esc(c.session.email || '')}</p><div class="me-2"><button class="btn small primary" data-act="sync-now">立即同步</button><button class="btn small" data-act="signout">登出</button></div>`
       : `<p class="me-line muted">登入後換手機也看得到紀錄，還能加朋友。</p><button class="btn small primary block" data-act="settings">登入／註冊</button>`}</div>`;
@@ -1446,6 +1519,15 @@ const App = {
       case 'quick': this.quickDone(); break;
       case 'start': this.startForm(el.dataset.s); break;
       case 'form-open': this.startForm(null); break;
+      case 'rec-sport': this.allSports = !el.dataset.v; this.startForm('done', el.dataset.v ? { sport: el.dataset.v, km: null, paceSec: null } : null); break;
+      case 'all-sports': this.allSports = true; this.renderToday(); break;
+      case 'walk-save': {
+        const n = Math.round(+document.getElementById('walkSteps').value);
+        if (!n || n < 0 || n > 100000) { this.toast('輸入今天的步數'); break; }
+        const d = this.view, old = Store.get('record', d) || {};
+        Store.set('record', d, Object.assign({}, sportOf(old) === 'walk' ? old : {}, { status: 'done', sport: 'walk', steps: n, updatedAt: new Date().toISOString() }));
+        this.postFeed(d); this.celebrate(); this.toast(`記好了：${fmtNum(n)} 步 ✨`); this.renderAll(); break;
+      }
       case 'cancel': this.formOpen = false; this.draft = null; this.renderToday(); break;
       case 'save': this.saveForm(); break;
       case 'clear': Store.set('record', this.view, null); this.postFeed(this.view); Store.set('track', this.view, null); this.formOpen = false; this.draft = null; this.toast('已清除這天的紀錄'); this.renderAll(); break;
