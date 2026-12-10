@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '2.7';
+const APP_VERSION = '2.8';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -179,6 +179,10 @@ const App = {
     document.getElementById('tabbar').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) this.go(b.dataset.tab); });
     document.getElementById('syncBtn').addEventListener('click', () => this.doSync());
     document.getElementById('settingsBtn').addEventListener('click', () => this.openSettings());
+    // 像 App：擋掉雙指縮放與連點兩下放大（iPhone Safari 不理 user-scalable=no）
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+    document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    document.documentElement.classList.toggle('standalone', !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches));
     document.body.addEventListener('click', e => this.onClick(e));
     document.body.addEventListener('input', e => this.onInput(e));
     document.body.addEventListener('change', e => this.onChange(e));
