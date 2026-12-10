@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '3.6';
+const APP_VERSION = '3.7';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -340,7 +340,7 @@ const App = {
       const ss = sportStats(rec)[0], sp = SPORTS[sportOf(rec)] || SPORTS.run;
       h += `<button class="share-hero" data-act="share-open">
         <span class="sh-art">${this.heart('pink', 58, '')}<span class="sh-ic">${sp.ico}</span></span>
-        <span class="sh-txt"><b>${d === t ? '今天' : md(d)}的成果圖做好了</b><small>${esc(sp.name)}${ss && ss[3] ? '・' + esc(ss[3]) + (ss[4] ? ' ' + esc(ss[4]) : '') : ''}</small></span>
+        <span class="sh-txt"><b>${d === t ? '今天的成果圖做好了' : md(d) + ' 成果圖'}</b><small>${esc(sp.name)}${ss && ss[3] ? '・' + esc(ss[3]) + (ss[4] ? ' ' + esc(ss[4]) : '') : ''}</small></span>
         <span class="sh-go">✨ 分享</span></button>`;
     }
 
@@ -371,20 +371,16 @@ const App = {
     const ti = TYPE_INFO[p.t] || TYPE_INFO.free, showPlan = !(NO_PLAN && !inPlan(d)), doneDay = !!(rec && rec.status && !this.formOpen);
     if (doneDay) {
       h += IS_WALK ? this.walkCard(d, rec) : this.recordCard(d, p, rec);
-      if (showPlan) h += `<div class="card plan-mini"><span class="chip">${ti.icon} ${ti.name}</span><div class="pm-t">${esc(p.title)}</div>
-        <div class="pm-sub">課表：${p.km ? (+p.km) + ' km・' : ''}${esc(p.pace || '')}</div></div>`;
+      if (showPlan) h += `<p class="plan-line">課表：${p.t === 'rest' ? '休息' : esc(p.title) + (p.km ? `・${+p.km} km` : '')}</p>`;
     }
-    if (showPlan && !doneDay) h += `<div class="card">
-      <div class="plan-art">${unicornSVG({ variant: variantFor(p.t, rec), size: 118, trail: true })}</div>
-      <div class="plan-head"><span class="chip">${ti.icon} ${ti.name}</span>${p.modified ? '<span class="chip butter">已調整</span>' : ''}${p.swapWith ? `<span class="chip pink">與 ${md(p.swapWith)} 對調</span>` : ''}</div>
-      <div class="plan-title">${esc(p.title)}</div>
-      <div class="metrics">
-        <div class="metric"><div class="k">目標距離</div><div class="v">${p.km ? (+p.km) + ' km' : (p.t === 'hike' ? '爬山' : '—')}</div></div>
-        <div class="metric"><div class="k">配速／強度</div><div class="v" style="font-size:14px">${esc(p.pace)}</div></div>
-      </div>
-      <div class="todo">${esc(p.todo)}</div>
-      <div class="tip">${esc(p.tip)}</div>
-      ${!p.free || inPlan(d) ? `<div class="plan-actions"><button class="btn small" data-act="adjust-open">✏️ 調整這天</button>${p.t !== 'rest' ? `<a class="btn small gcal" href="${this.gcalUrl(d, p)}" target="_blank" rel="noopener">📅 加到 Google 日曆</a>` : ''}</div>` : ''}
+    // 課表卡：休息就寫休息；其他只留「標題・距離配速・怎麼跑」
+    const rest = p.t === 'rest', canEdit = !p.free || inPlan(d);
+    const tags = `${p.modified ? '<span class="chip butter">已調整</span>' : ''}${p.swapWith ? `<span class="chip pink">與 ${md(p.swapWith)} 對調</span>` : ''}`;
+    if (showPlan && !doneDay) h += `<div class="card plan-card ${rest ? 'rest' : ''}">
+      <div class="plan-art">${unicornSVG({ variant: variantFor(p.t, rec), size: rest ? 96 : 110, trail: !rest })}</div>
+      <div class="pc-title">${ti.icon} ${rest ? '休息' : esc(p.title)}${canEdit ? '<button class="icon-btn pc-edit" data-act="adjust-open" aria-label="調整這天">✏️</button>' : ''}</div>
+      ${tags ? `<div class="plan-head">${tags}</div>` : ''}
+      ${rest ? '' : `${p.km ? `<div class="pc-line">${+p.km} km・${esc(p.pace)}</div>` : ''}${p.todo ? `<div class="pc-sub">${esc(p.todo)}</div>` : ''}`}
     </div>`;
 
     // 紀錄卡（散步模式：大大的步數卡）
@@ -784,6 +780,11 @@ const App = {
       document.getElementById('tab-plan').innerHTML = ICO(h); return;
     }
     if (this.planTab === 'race') { document.getElementById('tab-plan').innerHTML = ICO(h + race0); return; }
+    // 比賽倒數（原本在最上面，搬到這裡只放一次）
+    if (RACE_DATE && PLAN.length) {
+      const left = diffDays(todayTW(), RACE_DATE), rs = Store.all('record'), dn = PLAN.filter(x => rs[x.d] && rs[x.d].status).length;
+      h += `<div class="race-line"><b>${esc(RACE_NAME || '比賽')}</b>${left > 0 ? `倒數 <b>${left}</b> 天` : left === 0 ? '就是今天！' : `已完賽 ${-left} 天`}<span>課表 ${dn}/${PLAN.length}</span></div>`;
+    }
     // 月曆：一眼看完整個月，點日期看那天
     h += `<div class="card cal-card"><div class="cal-head"><button class="icon-btn" data-act="cal-m" data-n="-1" aria-label="上個月">‹</button>
       <div class="cal-title">${Y} 年 ${M} 月${ym !== t.slice(0, 7) ? `<button class="back-today" data-act="cal-today">回到本月</button>` : ''}</div>
@@ -938,7 +939,7 @@ const App = {
   renderZone() {
     const d = todayTW(), p = eff(d);
     const zs = this.todaysZones(p);
-    let h = `<div class="banner lav"><span class="b-emoji">🦄</span><div><b>今天建議</b>（${esc(p.title)}）：${zs.map(z => ZONE_ROUTINES[z].name).join('＋')}</div></div>`;
+    let h = '';
     const favIds = Object.keys(Store.all('fav')).filter(id => Store.get('fav', id));
     const zEntries = Object.entries(ZONE_ROUTINES).sort((a, b) => (zs.includes(b[0]) ? 1 : 0) - (zs.includes(a[0]) ? 1 : 0));
     h += `<div class="tile-grid">${zEntries.map(([k, r]) => `<button class="tile ${zs.includes(k) ? 'hot' : ''}" data-act="zone-open" data-z="${k}">
