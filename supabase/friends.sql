@@ -84,3 +84,11 @@ $$;
 
 revoke execute on function public.is_friend(uuid), public.add_friend(text), public.remove_friend(uuid) from public, anon;
 grant execute on function public.is_friend(uuid), public.add_friend(text), public.remove_friend(uuid) to authenticated;
+
+-- 這個專案不會自動開表權限，要明確授權給登入的人（實際能讀寫哪幾行仍由上面的 RLS 決定）
+grant select, insert, update on public.profiles to authenticated;
+grant select on public.friends to authenticated;
+grant select, insert, update, delete on public.feed to authenticated;
+grant select, insert on public.cheers to authenticated;
+-- 收回 Supabase 預設多給的權限（清空整張表等）
+revoke truncate, trigger, references on public.profiles, public.friends, public.feed, public.cheers from anon, authenticated;
