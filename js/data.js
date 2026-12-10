@@ -138,6 +138,32 @@ const ZONE_ROUTINES = {
   },
 };
 
+// 上半身：游泳、攀岩、球類、划船最需要
+ZONE_ROUTINES.shoulder = {
+  name: '肩膀保養', emoji: '⚡', when: '游泳、攀岩、打球前，約 8 分鐘',
+  items: [
+    { n: '彈力帶外旋 (External Rotation)', band: '彈力帶綁門把，手肘夾毛巾', reps: '每邊 15 次 × 2 組', cue: '手肘貼住身體當軸心，前臂慢慢往外打開再控制回來。', why: '強化旋轉肌（棘下肌、小圓肌），划水、懸掛、揮拍時把肩關節穩住。' },
+    { n: '彈力帶拉開 (Band Pull-Apart)', band: '雙手與肩同寬握住', reps: '15 次 × 2 組', cue: '手臂伸直往兩側拉開，肩胛往後下收，不要聳肩。', why: '強化上背與菱形肌，平衡胸前肌群，改善圓肩。' },
+    { n: 'Y-T-W 俯身舉', band: '徒手或拿水瓶', reps: '每個字母 8 次', cue: '上身前傾，大拇指朝上，用肩胛帶動手臂擺成 Y、T、W。', why: '練下斜方肌與肩胛穩定，手舉過頭（攀岩、排球、發球）更安全。' },
+    { n: '牆壁天使 (Wall Angel)', band: '背貼牆', reps: '10 次 × 2 組', cue: '下背、手肘、手背盡量貼牆，手臂慢慢上下滑。', why: '打開胸椎與肩關節活動度，減少肩膀夾擠。' },
+  ],
+};
+ZONE_ROUTINES.upper = {
+  name: '上半身放鬆', emoji: '🍃', when: '運動後或睡前，約 8 分鐘',
+  items: [
+    { n: '門框胸大肌伸展', band: '門框', reps: '每邊 30 秒 × 2', cue: '手肘彎 90 度貼門框，身體慢慢往前轉，胸前有拉開感。', why: '游泳、划船、重訓後胸前最緊，放鬆能讓肩膀回到正確位置。' },
+    { n: '穿針式 (Thread the Needle)', band: '軟墊', reps: '每邊 30–45 秒', cue: '四足跪姿，一手從身體下方穿過去，肩膀和臉頰輕靠地面。', why: '放鬆上背與肩胛之間，增加胸椎旋轉。' },
+    { n: '前臂與手腕伸展', band: '徒手', reps: '掌心朝前、朝後各 30 秒', cue: '手臂伸直，另一手把手指輕輕往回拉。', why: '打球、攀岩、划船很吃握力，放鬆前臂可以預防網球肘、攀岩肘。' },
+    { n: '頸部側邊伸展', band: '坐姿', reps: '每邊 30 秒', cue: '一手抓椅子邊，頭慢慢往另一側倒，肩膀往下沉。', why: '放鬆上斜方肌，減少運動後的肩頸緊繃。' },
+  ],
+};
+// 依「實際做的運動」建議保養（跑步則看課表類型）
+const SPORT_ZONE = {
+  swim: ['shoulder', 'upper'], climb: ['shoulder', 'upper'], ball: ['shoulder', 'ankle'], paddle: ['shoulder', 'upper'],
+  gym: ['shoulder', 'stretch'], yoga: ['hip', 'upper'], dance: ['ankle', 'stretch'], bike: ['hip', 'stretch'],
+  walk: ['arch', 'stretch'], trail: ['ankle', 'stretch'], hike: ['ankle', 'stretch'],
+};
+
 // 每天建議做什麼（跟課表連動）
 const TYPE_ZONE = {
   interval: ['hip'], tempo: ['hip'], sharpen: ['hip'], race: ['hip'],

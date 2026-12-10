@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '2.8';
+const APP_VERSION = '2.9';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -490,7 +490,10 @@ const App = {
       <button class="btn primary block" style="margin-top:10px" data-act="race-save">儲存完賽紀錄</button></div>`;
   },
 
-  todaysZones(p) { return TYPE_ZONE[p.t] || TYPE_ZONE.free; },
+  todaysZones(p) {
+    const r = Store.get('record', p.d || todayTW()), sp = r && r.status !== 'rest' ? sportOf(r) : null;
+    return (sp && SPORT_ZONE[sp]) || TYPE_ZONE[p.t] || TYPE_ZONE.free;
+  },
   pickVideo(cat, d, salt) {
     const list = VIDEOS[cat] || []; if (!list.length) return null;
     const i = ((dayIndex(d) + (salt || 0)) % list.length + list.length) % list.length;
@@ -716,7 +719,7 @@ const App = {
     }
 
     // 37 天清單
-    const filters = [['all', '全部'], ['todo', '待完成'], ['done', '已完成'], ['hard', '關鍵課'], ['hike', '爬山'], ['rest', '休息']];
+    const filters = [['all', '全部'], ['todo', '待完成'], ['done', '已完成'], ['hard', '關鍵課'], ['cross', '交叉訓練'], ['rest', '休息']];
     h += `<div class="card"><h2>📅 37 天課表</h2><div class="seg-tabs">${filters.map(([k, l]) => `<button data-act="pf" data-f="${k}" class="${this.planFilter === k ? 'on' : ''}">${l}</button>`).join('')}</div><div>`;
     for (const base of PLAN) {
       const d = base.d, p = eff(d), r = recs[d];
@@ -724,12 +727,12 @@ const App = {
       if (f === 'todo' && r && r.status) continue;
       if (f === 'done' && !(r && r.status)) continue;
       if (f === 'hard' && !isHard(p.t)) continue;
-      if (f === 'hike' && p.t !== 'hike' && !(r && r.hikeSwap)) continue;
+      if (f === 'cross' && p.t !== 'hike' && !(r && r.status && r.status !== 'rest' && sportOf(r) !== 'run')) continue;
       if (f === 'rest' && p.t !== 'rest') continue;
       const st = r && r.status ? { done: ['done', '完成'], adj: ['adj', '微調'], rest: ['rest', '休息'] }[r.status] : ['none', d < t ? '未記錄' : '待完成'];
       h += `<button class="list-day ${d === t ? 'today-row' : ''}" data-act="open-day" data-d="${d}">
-        <span class="dd">${md(d)}<small>週${wd(d)}</small></span><span>${(TYPE_INFO[p.t] || TYPE_INFO.free).icon}</span>
-        <span class="tt">${esc(p.title)}${p.modified ? ' ✏️' : ''}<small>${p.km ? p.km + ' km・' : ''}${esc(p.pace)}${r && r.km ? `　→ 實跑 ${r.km} km` : ''}</small></span>
+        <span class="dd">${md(d)}<small>週${wd(d)}</small></span><span>${r && r.status && r.status !== 'rest' && sportOf(r) !== 'run' ? SPORTS[sportOf(r)].ico : (TYPE_INFO[p.t] || TYPE_INFO.free).icon}</span>
+        <span class="tt">${esc(p.title)}${p.modified ? ' ✏️' : ''}<small>${p.km ? p.km + ' km・' : ''}${esc(p.pace)}${r && r.status && r.status !== 'rest' ? (sportOf(r) === 'run' ? (r.km ? `　→ 實跑 ${r.km} km` : '') : `　→ ${SPORTS[sportOf(r)].name}${sportStats(r)[0] ? ' ' + sportStats(r)[0][3] + (sportStats(r)[0][4] ? ' ' + sportStats(r)[0][4] : '') : ''}`) : ''}</small></span>
         <span class="st ${st[0]}">${st[1]}</span></button>`;
     }
     h += `</div></div>`;
@@ -748,24 +751,27 @@ const App = {
     for (const [d, r] of Object.entries(recs)) {
       if (!r || !r.status) continue;
       const k = keyOf(d);
-      const g = groups.get(k) || { km: 0, runs: 0, time: 0, pkm: 0, rpe: 0, rpeN: 0, hikes: 0, asc: 0 };
-      const km = +r.km || 0;
-      g.km += km; if (km > 0) g.runs++;
+      const g = groups.get(k) || { km: 0, runs: 0, time: 0, pkm: 0, rpe: 0, rpeN: 0, hikes: 0, asc: 0, xs: 0, xt: 0, ic: new Set() };
+      const sp = sportOf(r), km = runKm(r);
+      if (r.status !== 'rest') g.ic.add(sp);
+      if (!['run', 'trail', 'hike'].includes(sp) && r.status !== 'rest') { g.xs++; g.xt += +r.timeSec || 0; }
+      g.km += km; if (km > 0 && sp !== 'hike') g.runs++;
       if (r.paceSec && km) { g.time += r.paceSec * km; g.pkm += km; }
       if (r.rpe) { g.rpe += r.rpe; g.rpeN++; }
-      if (r.hikeSwap || eff(d).t === 'hike') { g.hikes++; g.asc += +r.ascent || 0; }
+      if (sp === 'hike') { g.hikes++; g.asc += +r.ascent || 0; }
       groups.set(k, g);
     }
     const keys = [...groups.keys()].sort().reverse();
     if (!keys.length) return `<div class="muted">還沒有紀錄，完成第一次打卡後這裡會出現小結。</div>`;
     const lbl = k => this.sumMode === 'year' ? k + ' 年' : this.sumMode === 'month' ? `${k.slice(0, 4)}/${+k.slice(5)} 月` : (weekOf(k).n ? weekOf(k).name.split('・')[0] : `${md(k)} 週`);
-    return `<table class="sum-table"><tr><th>期間</th><th>km</th><th>跑步</th><th>均速</th><th>RPE</th><th>爬山</th></tr>` +
-      keys.map(k => { const g = groups.get(k); return `<tr><td>${lbl(k)}</td><td><b>${g.km.toFixed(1)}</b></td><td>${g.runs} 次</td><td>${g.pkm ? fmtPace(g.time / g.pkm) : '–'}</td><td>${g.rpeN ? (g.rpe / g.rpeN).toFixed(1) : '–'}</td><td>${g.hikes ? g.hikes + (g.asc ? `・${g.asc}m` : '') : '–'}</td></tr>`; }).join('') + `</table>`;
+    const hm = t => t >= 3600 ? `${Math.floor(t / 3600)}h${String(Math.round(t % 3600 / 60)).padStart(2, '0')}` : `${Math.round(t / 60)}m`;
+    return `<table class="sum-table"><tr><th>期間</th><th>km</th><th>跑步</th><th>均速</th><th>爬山</th><th>其他運動</th></tr>` +
+      keys.map(k => { const g = groups.get(k); return `<tr><td>${lbl(k)}<div class="sum-ic">${[...g.ic].map(x => SPORTS[x] ? SPORTS[x].ico : '').join('')}</div></td><td><b>${g.km.toFixed(1)}</b></td><td>${g.runs} 次</td><td>${g.pkm ? fmtPace(g.time / g.pkm) : '–'}</td><td>${g.hikes ? g.hikes + (g.asc ? `・${g.asc}m` : '') : '–'}</td><td>${g.xs ? `${g.xs} 次${g.xt ? '・' + hm(g.xt) : ''}` : '–'}</td></tr>`; }).join('') + `</table>`;
   },
 
   exportCSV() {
     const recs = Store.all('record');
-    const head = ['日期', '星期', '週次', '類型', '課表', '目標km', '目標配速', '狀態', '實跑km', '均速', '心率', '時間', 'RPE', '睡眠', '髖痛', '足弓痛', '爬升m', '以山代訓', '心得'];
+    const head = ['日期', '星期', '週次', '類型', '課表', '目標km', '目標配速', '狀態', '實跑km', '均速', '心率', '時間', 'RPE', '睡眠', '髖痛', '足弓痛', '爬升m', '以山代訓', '運動', '類型', '游泳m', '步數', '場數', '勝場', '均速km/h', '組數', '最難完攀', '完攀條數', '地點', '心得'];
     const q = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
     const dates = [...new Set([...PLAN.map(p => p.d), ...Object.keys(recs)])].sort();
     const lines = [head.map(q).join(',')];
@@ -773,7 +779,9 @@ const App = {
       const p = eff(d), r = recs[d] || {};
       lines.push([d, wd(d), weekOf(d).n ? `第${weekOf(d).n}週` : '', (TYPE_INFO[p.t] || {}).name, p.title, p.km, p.pace,
         { done: '完成', adj: '微調完成', rest: '休息改期' }[r.status] || '', r.km, fmtPace(r.paceSec), r.hr, fmtTime(r.timeSec), r.rpe,
-        { good: '好', ok: '普通', bad: '差' }[r.sleep] || '', r.hip, r.arch, r.ascent, r.hikeSwap ? '是' : '', r.note].map(q).join(','));
+        { good: '好', ok: '普通', bad: '差' }[r.sleep] || '', r.hip, r.arch, r.ascent, r.hikeSwap ? '是' : '', r.status ? SPORTS[sportOf(r)].name : '',
+        ({ ...STROKES, ...CLIMB_TYPES, ...FOCUS, ...PADDLE_TYPES, ...YOGA_TYPES, ...BALL_TYPES, ...DANCE_TYPES })[r.stroke || r.climbType || r.focus || r.paddleType || r.yogaType || r.ballType || r.danceType] || '',
+        r.swimM, r.steps, r.games, r.wins, r.speed, r.sets, r.grade, r.place, r.note].map(q).join(','));
     }
     this.download('﻿' + lines.join('\n'), `跑跑小咩紀錄_${todayTW()}.csv`, 'text/csv');
   },

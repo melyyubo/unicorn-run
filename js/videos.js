@@ -46,4 +46,20 @@ const VIDEOS = {
     { id: 'h2c4izDhBYc', lang: 'en', title: 'Quick 10 Minute Post-Run Stretch', by: 'RunWithJ' },
     { id: 'mzMTvrOsZXg', lang: 'en', title: '10 Min Daily Runners Stretch', by: 'Run and Stretch' },
   ],
+  shoulder: [
+    { id: 'PiZfdSb9g9Y', lang: 'zh', title: '手一舉高肩膀就痛：彈力帶旋轉肌群訓練', by: '羅伯特物理治療' },
+    { id: '3My1ocrSdjA', lang: 'zh', title: '強化旋轉肌群：肩關節外轉訓練', by: '羅伯特物理治療' },
+    { id: 'bWjy-7nrHpo', lang: 'zh', title: 'Rotator Cuff 旋轉肌袖彈力帶訓練', by: 'Second Wind Gym' },
+    { id: 'GuYBBJJQd0A', lang: 'en', title: 'Prehab Shoulder Exercises for Swimmers', by: 'Swim With Science' },
+    { id: 'hpRVTdzfrOw', lang: 'en', title: 'Shoulder Prehab Sequence with Bands（10 分鐘）', by: 'AcroWarrior Academy' },
+    { id: 'ropaktuZP8Q', lang: 'en', title: 'Banded Shoulder Activation: 6 Best Exercises', by: 'Kempf Fitness' },
+  ],
+  upper: [
+    { id: 'D_c_ODTfneg', lang: 'zh', title: '十分鐘肩頸上背伸展', by: '照護線上' },
+    { id: 'AWb8m3mvnnc', lang: 'zh', title: '治療師教你肩頸放鬆 5 招', by: 'Hello醫師' },
+    { id: 'iaSv2bU1WKE', lang: 'zh', title: '12 分鐘放鬆肩頸伸展', by: 'Amy媽咪' },
+    { id: 'FQVQmT5_z3w', lang: 'en', title: '10 Min Upper Body Yoga Stretch', by: 'Yoga with Kassandra' },
+    { id: '-zSIW_ql1Og', lang: 'en', title: 'Upper Body Joints（含手腕）10 分鐘', by: 'Brain Education TV' },
+    { id: 'R1YoiiJqNwA', lang: 'en', title: 'Tight Neck & Shoulders? 10 Minutes', by: "Doctor O'Donovan" },
+  ],
 };
