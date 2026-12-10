@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '3.0';
+const APP_VERSION = '3.1';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -916,15 +916,15 @@ const App = {
     const defShow = Object.fromEntries(Object.keys(PARTS).map(k => [k, true]));
     const o = {
       theme: Store.pref('shareTheme3', 'cocoa'), font: Store.pref('shareFont3', 'round'),
-      mascot: Store.pref('shareMascot', 'flock'), heart: Store.pref('shareHeart2', 'lace'), heartColor: Store.pref('shareHeartColor', 'theme'), stickerText: Store.pref('shareStickerText', ''), heartSize: Store.pref('shareHeartSize', 'm'), routeStyle: Store.pref('shareRoute', sport === 'climb' ? 'rope' : 'yarn'), sticker: Store.pref('shareSticker', 'none'), show: Object.assign({}, defShow, Store.pref('shareShow', {})), sport, seed: 1,
+      mascot: Store.pref('shareMascot', 'flock'), heart: Store.pref('shareHeart3', 'jelly'), heartColor: Store.pref('shareHeartColor', 'theme'), stickerText: Store.pref('shareStickerText', ''), heartSize: Store.pref('shareHeartSize', 'm'), routeStyle: Store.pref('shareRoute', sport === 'climb' ? 'rope' : 'yarn'), sticker: Store.pref('shareSticker', 'none'), show: Object.assign({}, defShow, Store.pref('shareShow', {})), sport, seed: 1,
     };
     if (!Share.THEMES[o.theme]) o.theme = 'cocoa';
     if (!Share.FONTS[o.font]) o.font = 'round';
     if (!Share.MASCOTS[o.mascot]) o.mascot = 'flock';
     if (!Share.STICKERS[o.sticker]) o.sticker = 'none';
-    if (!Share.HEARTS[o.heart]) o.heart = 'lace';
+    if (!Share.HEARTS[o.heart]) o.heart = 'jelly';
     if (!Share.HCOLORS[o.heartColor]) o.heartColor = 'theme';
-    const PREF = { theme: 'shareTheme3', font: 'shareFont3', mascot: 'shareMascot', heart: 'shareHeart2', heartColor: 'shareHeartColor', heartSize: 'shareHeartSize', sticker: 'shareSticker', routeStyle: 'shareRoute' };
+    const PREF = { theme: 'shareTheme3', font: 'shareFont3', mascot: 'shareMascot', heart: 'shareHeart3', heartColor: 'shareHeartColor', heartSize: 'shareHeartSize', sticker: 'shareSticker', routeStyle: 'shareRoute' };
     const opt = (k, v, inner) => `<button data-act="sh" data-k="${k}" data-v="${v}" class="${o[k] === v ? 'on' : ''}">${inner}</button>`;
     const part = (k, n) => `<button data-act="sh-part" data-k="${k}" class="part ${o.show[k] && data[k] ? 'on' : ''} ${data[k] ? '' : 'nodata'}">${n}${data[k] ? '' : '<small>沒資料</small>'}</button>`;
     const themeSw = () => Object.entries(Share.THEMES).map(([k, t]) =>
@@ -934,7 +934,7 @@ const App = {
       <div class="seg-tabs mode-seg"><button data-act="sh-mode" data-v="still" class="on">靜態圖</button><button data-act="sh-mode" data-v="anim">動態影片</button></div>
       <img class="share-preview checker" id="shareImg" alt="分享圖預覽"><canvas class="share-preview" id="shareAnim" width="540" height="675" hidden></canvas>
       <p class="share-hint">長按圖片可「拷貝」或「加入照片」</p>
-      <div class="row share-actions" id="stillActs"><button class="btn primary" style="flex:1" data-act="share-go">📤 分享／存到照片</button><button class="btn" data-act="share-copy">📋 複製</button></div>
+      <div class="row share-actions" id="stillActs"><button class="btn primary" style="flex:1" data-act="share-go">📤 分享／存到照片</button><button class="btn" data-act="share-copy">📋 去背複製</button></div>
       <div class="row share-actions" id="animActs" hidden><button class="btn primary" style="flex:1" data-act="share-video">🎬 存成影片／分享</button></div>
       <div class="lab">要放什麼（點一下開關）</div><div class="parts">${Object.entries(PARTS).map(([k, n]) => part(k, n)).join('')}</div>
       ${data.route ? `<div class="lab">路線樣式</div><div class="seg-tabs">${Object.entries(Share.RSTYLES).map(([k, n]) => opt('routeStyle', k, n)).join('')}</div>` : ''}
@@ -944,7 +944,7 @@ const App = {
       <div class="lab">💬 對話框</div><div class="seg-tabs wrap stickers">${Object.entries(Share.STICKERS).map(([k, t]) => opt('sticker', k, t.name)).join('')}</div>
       <input type="text" class="stk-text" id="stkText" maxlength="14" placeholder="寫一句話（14 字內）" value="${esc(o.stickerText || '')}" ${o.sticker === 'custom' ? '' : 'hidden'}>
       <div class="lab">愛心顏色</div><div class="seg-tabs">${Object.entries(Share.HCOLORS).map(([k, n]) => opt('heartColor', k, n)).join('')}</div>
-      <div class="lab">愛心邊緣花樣</div><div class="swatches hearts">${Object.entries(Share.HEARTS).map(([k, n]) => opt('heart', k, `<canvas class="hsw" data-h="${k}" width="76" height="76"></canvas><span>${n}</span>`)).join('')}</div>
+      <div class="lab">愛心風格</div><div class="swatches hearts">${Object.entries(Share.HEARTS).map(([k, n]) => opt('heart', k, `<canvas class="hsw" data-h="${k}" width="76" height="76"></canvas><span>${n}</span>`)).join('')}</div>
       <div class="lab">裝飾愛心大小</div><div class="seg-tabs">${Object.entries(Share.SIZES).map(([k, n]) => opt('heartSize', k, n)).join('')}</div>
       <div class="lab">配色（愛心、小羊、文字、底色一起換）</div><div class="swatches themes">${themeSw()}</div>
       <div class="lab">字體</div><div class="swatches fonts">${Object.entries(Share.FONTS).map(([k, f]) =>
@@ -1034,9 +1034,11 @@ const App = {
       if (act === 'sh-shuffle') { o.seed = (o.seed % 50) + 1; paint(); return true; }
       if (act === 'share-copy') { // 必須在點擊當下就呼叫，iPhone 才允許複製
         try {
-          const blob = cur.blob || new Promise(r => cur.canvas.toBlob(r, 'image/png'));
+          const cut = document.createElement('canvas'); // 去背：一律不畫底色
+          Share.render(cut, opts({ show: Object.assign({}, o.show, { bg: false }) }));
+          const blob = new Promise(r => cut.toBlob(r, 'image/png'));
           navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
-            .then(() => this.toast('已複製，到 IG 或照片直接貼上 ✨'))
+            .then(() => this.toast('已複製透明背景圖，到 IG 限動直接貼上 ✨'))
             .catch(() => this.toast('這裡不能直接複製：請長按上面的圖片選「拷貝」'));
         } catch (e) { this.toast('這裡不能直接複製：請長按上面的圖片選「拷貝」'); }
         return true;
