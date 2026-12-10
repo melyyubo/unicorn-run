@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '3.8.2';
+const APP_VERSION = '3.8.3';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -172,6 +172,25 @@ const App = {
     document.addEventListener('pointerdown', go, true);
     document.addEventListener('visibilitychange', () => { if (document.hidden) Music.stopBg(); else if (Store.pref('musicBg', false)) document.addEventListener('pointerdown', go, true); });
   },
+  // 今天頁左右滑：滑整頁換一天、滑日期條換一週
+  initSwipe() {
+    const el = document.getElementById('tab-today'); if (!el) return;
+    let x0 = null, y0 = 0, t0 = 0, onStrip = false;
+    el.addEventListener('touchstart', e => {
+      const tg = e.target;
+      if (e.touches.length !== 1 || this.formOpen || tg.closest('input, textarea, select, .seg3, .pace-in')) { x0 = null; return; }
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); onStrip = !!tg.closest('.week-strip');
+    }, { passive: true });
+    el.addEventListener('touchend', e => {
+      if (x0 == null) return;
+      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5 || Date.now() - t0 > 700) return;
+      const dir = dx < 0 ? 1 : -1;
+      this.view = addDays(this.view, dir * (onStrip ? 7 : 1)); this.formOpen = false; this.draft = null;
+      this.renderToday();
+      el.classList.remove('slide-l', 'slide-r'); void el.offsetWidth; el.classList.add(dir > 0 ? 'slide-l' : 'slide-r');
+    }, { passive: true });
+  },
   init() {
     Store.load();
     try { this.initMusic(); } catch (e) { /* 音樂失敗不影響 App */ }
@@ -180,6 +199,7 @@ const App = {
     if (seen && seen !== APP_VERSION) setTimeout(() => this.toast(`已更新到新版本 ${APP_VERSION} ✨`), 1500);
     localStorage.setItem('ur:version', APP_VERSION);
     this.seed();
+    this.initSwipe();
     Coros.handleRedirect().then(ok => { if (ok) { this.toast('已連結 COROS ✅ 正在抓最近的運動'); this.corosSync(true); } else if (Coros.connected() && (!Coros.lastAt() || Date.now() - new Date(Coros.lastAt()) > 30 * 60 * 1000)) this.corosSync(false); })
       .catch(e => this.toast(e.message));
     if (IS_OWNER && !Store.pref('profile')) Store.setPref('profile', { mode: 'owner' });
