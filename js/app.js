@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '3.8';
+const APP_VERSION = '3.8.1';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -687,11 +687,12 @@ const App = {
   },
   async corosPull(from, to) {
     const files = await Coros.fits(from, to), days = [];
+    let bad = 0;
     for (const f of files) {
       try { const a = await parseActivityFile(new File([f.bytes], /\.fit$/i.test(f.name) ? f.name : f.name + '.fit')); const d = this.corosApply(a, f.name); if (d) days.push(d); }
-      catch (e) { /* 讀不懂的檔案略過 */ }
+      catch (e) { bad++; }
     }
-    return { n: files.length, days };
+    return { n: files.length, days, bad, skip: files.length - days.length - bad, kinds: files.kinds, note: files.note };
   },
   // 打開 App／按同步：抓最近 3 天
   async corosSync(loud) {
@@ -700,10 +701,12 @@ const App = {
     try {
       const t = todayTW(), r = await this.corosPull(addDays(t, -2), t);
       Coros.markSync();
+      const msg = r.n ? `抓到 ${r.n} 筆：帶入 ${r.days.length}${r.skip ? `・${r.skip} 筆那天已有紀錄` : ''}${r.bad ? `・${r.bad} 筆讀不懂` : ''}` : `最近 3 天 COROS 沒有運動${r.note ? '（' + r.note + '）' : ''}`;
+      Coros.setDiag({ ok: true, msg, kinds: r.kinds });
       r.days.forEach(d => this.postFeed(d));
-      if (r.days.length) { this.celebrate(); this.toast(`COROS 帶入 ${r.days.length} 筆紀錄 ✨`); this.renderAll(); }
-      else if (loud) this.toast('COROS 沒有新的運動');
-    } catch (e) { if (loud) this.toast(e.message); }
+      if (r.days.length) { this.celebrate(); this.renderAll(); }
+      if (r.days.length || loud) this.toast(msg);
+    } catch (e) { Coros.setDiag({ ok: false, msg: e.message }); if (loud) this.toast(e.message); }
     finally { close(); if (this.meSheet) this.renderMe(); }
   },
   // 匯入以前的紀錄：一週一週往回抓（COROS 每天最多給 50 個檔案）
@@ -1596,7 +1599,9 @@ const App = {
   corosHTML() {
     if (!Coros.connected()) return `<div class="coros-box"><b>⌚ COROS 手錶</b><p class="muted">連結後，跑完打開 App 就自動帶入紀錄和路線。</p><button class="btn small primary block" data-act="coros-connect">連結 COROS</button></div>`;
     const at = Coros.lastAt();
+    const dg = Coros.diag();
     return `<div class="coros-box"><b>⌚ COROS 已連結</b><p class="muted">${at ? '上次同步：' + new Date(at).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '還沒同步'}</p>
+      ${dg ? `<p class="coros-diag ${dg.ok ? '' : 'err'}">${esc(dg.msg)}${dg.kinds ? `<small>${esc(dg.kinds)}</small>` : ''}</p>` : ''}
       <div class="me-2"><button class="btn small primary" data-act="coros-sync">立即同步</button><button class="btn small" data-act="coros-hist">匯入以前的紀錄</button></div>
       <p class="center" style="margin:8px 0 0"><button class="link-btn" data-act="coros-off">取消連結</button></p></div>`;
   },

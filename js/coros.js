@@ -74,8 +74,8 @@ const Coros = (() => {
     const s = r.headers.get('mcp-session-id'); if (s) sid = s;
     if (r.status === 401) { const st = load(); st.exp = 0; save(st); throw new Error('COROS 登入失效，請重新連結'); }
     if (notify) return null;
-    if (!r.ok) throw new Error('COROS 連線失敗（' + r.status + '）');
     const txt = await r.text();
+    if (!r.ok) { const e = new Error(`COROS ${method} 失敗（${r.status}）${txt.slice(0, 120)}`); e.status = r.status; throw e; }
     let msg = null;
     if ((r.headers.get('content-type') || '').includes('text/event-stream')) {
       for (const line of txt.split('\n')) if (line.startsWith('data:')) { try { const m = JSON.parse(line.slice(5)); if (m.id === id) msg = m; } catch (e) { /* 略過 */ } }
@@ -84,13 +84,21 @@ const Coros = (() => {
     if (msg.error) throw new Error('COROS：' + (msg.error.message || '錯誤'));
     return msg.result;
   }
+  async function init() {
+    sid = null;
+    await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'unicorn-run', version: '1' } });
+    await rpc('notifications/initialized', {}, true).catch(() => {});
+    ready = true;
+  }
   async function call(name, args) {
-    if (!ready) {
-      await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'unicorn-run', version: '1' } });
-      await rpc('notifications/initialized', {}, true).catch(() => {});
-      ready = true;
+    if (!ready) await init();
+    let res;
+    try { res = await rpc('tools/call', { name, arguments: args }); }
+    catch (e) {
+      if (e.status === 401) throw e;
+      // 連線階段過期或沒帶到：重新開始一次再試
+      await init(); res = await rpc('tools/call', { name, arguments: args });
     }
-    const res = await rpc('tools/call', { name, arguments: args });
     if (res && res.isError) throw new Error(((res.content || []).map(c => c.text).join(' ') || 'COROS 工具錯誤').slice(0, 80));
     return res;
   }
@@ -113,7 +121,9 @@ const Coros = (() => {
       try { const r = await fetch(u); if (r.ok) out.push({ name: (u.split('?')[0].split('/').pop() || 'a') + (/\.fit$/i.test(u.split('?')[0]) ? '' : '.fit'), bytes: new Uint8Array(await r.arrayBuffer()) }); }
       catch (e) { /* 下載不到就略過 */ }
     }
-    if (!out.length && urls.length) throw new Error('COROS 的檔案下載不到');
+    if (!out.length && urls.length) throw new Error('COROS 的檔案下載不到（' + urls.length + ' 個連結）');
+    out.kinds = ((res && res.content) || []).map(c => c.type + (c.resource && c.resource.blob ? ':blob' : '')).join(',') || 'empty';
+    out.note = ((res && res.content) || []).filter(c => c.type === 'text').map(c => c.text).join(' ').slice(0, 140);
     return out;
   }
 
@@ -121,6 +131,8 @@ const Coros = (() => {
     connected: () => !!load().refresh || !!load().access,
     lastAt: () => load().syncAt || null,
     markSync: () => save(Object.assign(load(), { syncAt: new Date().toISOString() })),
+    diag: () => load().diag || null,
+    setDiag: d => save(Object.assign(load(), { diag: Object.assign({ at: new Date().toISOString() }, d) })),
     disconnect: () => { const st = load(); save({ clientId: st.clientId, ru: st.ru }); sid = null; ready = false; },
     connect, handleRedirect, fits, call,
   };
