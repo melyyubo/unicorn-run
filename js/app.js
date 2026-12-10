@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '3.2';
+const APP_VERSION = '3.3';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -328,6 +328,15 @@ const App = {
       h += `</div>`;
     }
 
+    // 分享卡：有運動紀錄就放在最上面，一眼看到、一點就分享
+    if (rec && rec.status && rec.status !== 'rest' && !this.formOpen) {
+      const ss = sportStats(rec)[0], sp = SPORTS[sportOf(rec)] || SPORTS.run;
+      h += `<button class="share-hero" data-act="share-open">
+        <span class="sh-art">${this.heart('pink', 58, '')}<span class="sh-ic">${sp.ico}</span></span>
+        <span class="sh-txt"><b>${d === t ? '今天' : md(d)}的成果圖做好了</b><small>${esc(sp.name)}${ss && ss[3] ? '・' + esc(ss[3]) + (ss[4] ? ' ' + esc(ss[4]) : '') : ''}</small></span>
+        <span class="sh-go">✨ 分享</span></button>`;
+    }
+
     // 減量期提醒（C5）
     if (TAPER_START && d >= TAPER_START && d <= RACE_DATE) {
       const n = diffDays(TAPER_START, d) + 1, left = diffDays(d, RACE_DATE);
@@ -429,7 +438,7 @@ const App = {
       <div class="walk-in"><input id="walkSteps" type="number" inputmode="numeric" min="0" max="100000" placeholder="${n ? '改成…' : '輸入步數'}" aria-label="步數"><button class="btn primary" data-act="walk-save">${n ? '更新' : '儲存'}</button></div>
       <p class="muted" style="font-size:12px;margin:8px 0 0">步數可以看 iPhone 的「健康」App</p>
       <div class="walk-week">${wk.map(w => `<div class="${w.x === d ? 't' : ''}"><i style="height:${Math.max(4, w.n / mx * 46)}px"></i>${wd(w.x)}</div>`).join('')}</div>
-      <div class="qr-sub"><button class="link-btn" data-act="start" data-s="done">多填一點</button>${n ? `<button class="link-btn" data-act="share-open">✨ 做分享圖</button>` : ''}</div>
+      <div class="qr-sub"><button class="link-btn" data-act="start" data-s="done">多填一點</button>${n ? `<button class="link-btn" data-act="share-open">✨ 分享</button>` : ''}</div>
     </div>`;
     return h;
   },
@@ -447,7 +456,7 @@ const App = {
         <div><b>${rec.hip != null ? rec.hip : '–'}／${rec.arch != null ? rec.arch : '–'}</b><span>髖痛／足弓痛</span></div>
       </div>`;
       if (rec.note) h += `<div class="note-quote">${esc(rec.note)}</div>`;
-      h += `<div class="plan-actions"><button class="btn small" data-act="form-open">✏️ 編輯</button><button class="btn small pink" data-act="share-open">✨ 做分享圖</button></div>`;
+      h += `<div class="plan-actions"><button class="btn small primary" data-act="share-open">✨ 做分享圖</button><button class="btn small" data-act="form-open">✏️ 編輯</button></div>`;
       return h + `</div>`;
     }
     if (!rec && !this.formOpen && NO_PLAN) {
@@ -616,8 +625,9 @@ const App = {
     Store.set('record', this.view, f); this.postFeed(this.view);
     this.formOpen = false; this.draft = null;
     this.celebrate();
-    this.toast('已儲存 ✨');
+    this.toast('記好了！最上面可以做分享圖 ✨');
     this.renderAll();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   },
   celebrate() {
     const art = document.querySelector('.plan-art .unicorn'); if (art) { art.classList.remove('jump'); void art.offsetWidth; art.classList.add('jump'); }
@@ -1204,6 +1214,16 @@ const App = {
     Store.data.meta.seeded = true; Store.save();
     if (prof.name && Cloud.signedIn() && Social.state.me) Social.saveMe(prof.name, Social.state.me.color).catch(() => {});
     const go = () => location.reload();
+    // 散步模式（給家人）：自動建免登入帳號＋名片，有邀請連結就順便送出邀請
+    if (kind === 'walk' && !Cloud.signedIn()) {
+      const close = this.loading('幫你準備好…');
+      (async () => {
+        try { await Cloud.signInAnon(); await Social.saveMe(prof.name || '家人', 'peach'); await Social.refresh(); }
+        catch (e) { console.warn('免登入失敗', e); }
+        close(); Cloud.sync(todayTW()).then(go, go);
+      })();
+      return;
+    }
     if (Cloud.signedIn()) Cloud.sync(todayTW()).then(go, go); else go();
   },
 
@@ -1291,11 +1311,28 @@ const App = {
     this.sheet(`<h2>邀請朋友<button class="icon-btn close" data-act="sheet-close">✕</button></h2>
       <div class="fr-code-box"><small>我的邀請碼</small><b>${esc(me.code)}</b></div>
       <button class="btn primary block" data-act="fr-share">傳邀請連結給朋友</button>
+      <button class="btn block" style="margin-top:8px" data-act="fr-family">👟 傳給爸媽（免登入、散步模式）</button>
       <p class="muted center small-note">對方按「同意」後，就會出現在彼此的愛心牆。</p>
       <div class="fr-or">或輸入朋友的邀請碼</div>
       <div class="fr-add"><input class="ob-input" id="frCode" maxlength="14" placeholder="例如：睡到中午熊" autocomplete="off"><button class="btn" data-act="fr-add">加入</button></div>
       ${Social.state.people.length ? `<div class="fr-list"><p class="fr-lab">我的朋友</p>${Social.state.people.map(p => `<div class="fr-post">${this.avatar(p, 34)}<div class="fr-pt"><b>${esc(p.name)}</b></div><button class="link-btn" data-act="fr-remove" data-id="${p.id}">移除</button></div>`).join('')}</div>` : ''}`,
       (act, el) => { if (/^fr-/.test(act)) { this.onSocial(act, el); return true; } return false; });
+  },
+  openUpgrade() {
+    this.sheet(`<h2>設定 Email<button class="icon-btn close" data-act="sheet-close">✕</button></h2>
+      <p class="muted">設定後，換手機也能用這組 Email 登入，紀錄和朋友都會在。</p>
+      <div class="field"><label>Email</label><input id="upEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off"></div>
+      <div class="field"><label>密碼（至少 6 個字）</label><input id="upPass" type="password" autocomplete="new-password"></div>
+      <button class="btn primary block" data-act="up-go">儲存</button>`, async (act) => {
+      if (act !== 'up-go') return false;
+      const e = document.getElementById('upEmail').value.trim(), pw = document.getElementById('upPass').value;
+      if (!/^\S+@\S+\.\S+$/.test(e)) { this.toast('Email 格式不對'); return true; }
+      if (pw.length < 6) { this.toast('密碼至少 6 個字'); return true; }
+      const close = this.loading('設定中…');
+      try { await Cloud.upgrade(e, pw); close(); this.closeSheet(); this.renderMe(); this.toast('設定好了，之後用這組 Email 登入'); }
+      catch (err) { close(); this.toast(err.message); }
+      return true;
+    });
   },
   openProfileEdit() {
     const pr = Store.pref('profile') || {}, me = Social.state.me;
@@ -1366,6 +1403,13 @@ const App = {
           else { await navigator.clipboard.writeText(text + '\n' + url); this.toast('邀請連結已複製'); }
           break;
         }
+        case 'fr-family': {
+          const url = APP_URL + '?m=walk&f=' + encodeURIComponent(Social.state.me.code), text = '點這個連結，輸入名字就能記每天走幾步，我會幫你加油 💗';
+          if (navigator.share) { try { await navigator.share({ title: '跑跑小咩', text, url }); } catch (e) { /* 取消 */ } }
+          else { await navigator.clipboard.writeText(text + '\n' + url); this.toast('家人連結已複製'); }
+          break;
+        }
+        case 'me-upgrade': this.openUpgrade(); break;
         case 'fr-add': {
           const code = document.getElementById('frCode').value.trim();
           if (!code) { this.toast('輸入朋友的邀請碼'); break; }
@@ -1409,7 +1453,8 @@ const App = {
       <div class="me-2"><button class="btn small ${big ? 'primary' : ''}" data-act="me-big">${big ? '✅ 大字模式：開' : '大字模式：關'}</button>
       ${IS_WALK ? `<button class="btn small" data-act="me-goal">每天目標 ${fmtNum(goal)} 步</button>` : ''}</div></div>`;
     h += `<div class="card"><h3 class="me-t">☁️ 帳號與同步</h3>${Cloud.signedIn()
-      ? `<p class="me-line">已登入：${esc(c.session.email || '')}</p><div class="me-2"><button class="btn small primary" data-act="sync-now">立即同步</button><button class="btn small" data-act="signout">登出</button></div>`
+      ? (Cloud.isAnon() ? `<p class="me-line">免登入帳號：紀錄會自動備份。<br><span class="muted">換手機或刪掉 App 前，記得先設定 Email。</span></p><div class="me-2"><button class="btn small primary" data-act="me-upgrade">設定 Email（保存紀錄）</button><button class="btn small" data-act="sync-now">立即同步</button></div>`
+        : `<p class="me-line">已登入：${esc(c.session.email || '')}</p><div class="me-2"><button class="btn small primary" data-act="sync-now">立即同步</button><button class="btn small" data-act="signout">登出</button></div>`)
       : `<p class="me-line muted">登入後換手機也看得到紀錄，還能加朋友。</p><button class="btn small primary block" data-act="settings">登入／註冊</button>`}</div>`;
     h += `<div class="card"><h3 class="me-t">💾 資料</h3><div class="me-2">
       ${PLAN.length ? `<button class="btn small" data-act="ics-open">加到行事曆</button>` : ''}
@@ -1526,7 +1571,7 @@ const App = {
         if (!n || n < 0 || n > 100000) { this.toast('輸入今天的步數'); break; }
         const d = this.view, old = Store.get('record', d) || {};
         Store.set('record', d, Object.assign({}, sportOf(old) === 'walk' ? old : {}, { status: 'done', sport: 'walk', steps: n, updatedAt: new Date().toISOString() }));
-        this.postFeed(d); this.celebrate(); this.toast(`記好了：${fmtNum(n)} 步 ✨`); this.renderAll(); break;
+        this.postFeed(d); this.celebrate(); this.toast(`記好了：${fmtNum(n)} 步 ✨`); this.renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); break;
       }
       case 'cancel': this.formOpen = false; this.draft = null; this.renderToday(); break;
       case 'save': this.saveForm(); break;

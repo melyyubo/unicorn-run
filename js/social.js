@@ -13,7 +13,8 @@ function feedOf(r) {
   if (!r || !r.status || r.status === 'rest') return null;
   const sp = sportOf(r), st = sportStats(r)[0];
   const label = (SPORTS[sp] ? SPORTS[sp].name : '運動') + (st && st[3] ? ' ' + st[3] + (st[4] ? ' ' + st[4] : '') : '');
-  const mins = r.timeSec ? Math.round(r.timeSec / 60) : (r.km && r.paceSec ? Math.round(r.km * r.paceSec / 60) : 0);
+  const mins = r.timeSec ? Math.round(r.timeSec / 60) : (r.km && r.paceSec ? Math.round(r.km * r.paceSec / 60) : (r.steps ? Math.round(r.steps / 100) : 0)); // 步數約 100 步／分鐘
+  if (sp === 'walk' && r.steps && !r.km) return { sport: sp, label: `走了 ${fmtNum(r.steps)} 步`, mins: Math.min(1440, mins) };
   return { sport: sp, label: label.slice(0, 40), mins: Math.min(1440, mins) };
 }
 function weekMon(d) { return addDays(d, -((dObj(d).getUTCDay() + 6) % 7)); }

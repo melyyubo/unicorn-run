@@ -69,7 +69,7 @@ const Cloud = {
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(authMsg(j));
-    c.session = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (j.expires_in - 60) * 1000, user_id: j.user && j.user.id, email: j.user && j.user.email };
+    c.session = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (j.expires_in - 60) * 1000, user_id: j.user && j.user.id, email: j.user && j.user.email, anon: !!(j.user && j.user.is_anonymous) };
     this.saveCfg(c);
     return c.session;
   },
@@ -89,11 +89,16 @@ const Cloud = {
     if (j.access_token) { this.keep(j); return { session: true }; }
     return { needConfirm: true };
   },
+  // 免登入：家人點連結就自動建一個匿名帳號（不用 Email、密碼）
+  async signInAnon() { const j = await this.call('signup', 'POST', {}); const ses = this.keep(j); ses.anon = true; const c = this.cfg(); c.session = ses; this.saveCfg(c); return ses; },
+  isAnon() { const c = this.cfg(); return !!(c.session && c.session.anon); },
+  // 匿名帳號補上 Email＋密碼：之後換手機也能登入
+  async upgrade(email, password) { const j = await this.call('user', 'PUT', { email, password }, await this.token()); const c = this.cfg(); c.session.anon = false; c.session.email = (j && j.email) || email; this.saveCfg(c); return j; },
   recover(email) { return this.call('recover?redirect_to=' + encodeURIComponent(APP_URL), 'POST', { email }); },
   async setPassword(password) { return this.call('user', 'PUT', { password }, await this.token()); },
   keep(j) {
     const c = this.cfg();
-    c.session = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + ((+j.expires_in || 3600) - 60) * 1000, user_id: j.user && j.user.id, email: j.user && j.user.email };
+    c.session = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + ((+j.expires_in || 3600) - 60) * 1000, user_id: j.user && j.user.id, email: j.user && j.user.email, anon: !!(j.user && j.user.is_anonymous) };
     this.saveCfg(c); return c.session;
   },
   // 信裡的連結點回來時（確認信、重設密碼），網址後面會帶登入資訊
