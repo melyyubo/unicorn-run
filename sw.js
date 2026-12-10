@@ -1,8 +1,8 @@
 // 離線快取：App 本體先存在手機，沒網路也能開
-const CACHE = 'unicorn-run-v29';
+const CACHE = 'unicorn-run-v30';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/style.css',
-  './js/data.js', './js/plan.js', './js/videos.js', './js/art.js', './js/fit.js', './js/sync.js', './js/theme.js', './js/music.js', './js/share.js', './js/social.js', './js/app.js',
+  './js/data.js', './js/plan.js', './js/videos.js', './js/art.js', './js/fit.js', './js/coros.js', './js/sync.js', './js/theme.js', './js/music.js', './js/share.js', './js/social.js', './js/app.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
 ];
 
@@ -18,7 +18,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
   // 雲端同步不快取
-  if (url.hostname.endsWith('supabase.co')) return;
+  if (url.hostname.endsWith('supabase.co') || url.hostname.includes('coros')) return;
   // 影片縮圖：有快取就先用
   if (url.hostname === 'i.ytimg.com') {
     e.respondWith(caches.open('thumbs').then(async c => {
