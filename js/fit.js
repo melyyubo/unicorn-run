@@ -95,7 +95,7 @@ function parseFIT(buf) {
     } else if (global === 18 && !session) {
       session = {
         start: m[2], elapsed: m[7] != null ? m[7] / 1000 : null, timer: m[8] != null ? m[8] / 1000 : null,
-        dist: m[9] != null ? m[9] / 100 : null, avgHr: m[16], maxHr: m[17], ascent: m[22], sport: m[5],
+        dist: m[9] != null ? m[9] / 100 : null, avgHr: m[16], maxHr: m[17], ascent: m[22], sport: m[5], subSport: m[6],
       };
     }
   }
@@ -164,7 +164,7 @@ function summarize(records, session, kind) {
     avgHr: avgHr || null,
     ascent,
     points,
-    sport: session && session.sport != null ? ({ 1: 'run', 2: 'bike', 5: 'swim', 17: 'hike', 11: 'hike', 31: 'climb', 4: 'gym', 10: 'gym' }[session.sport] || null) : null,
+    sport: session && session.sport != null ? ({ 1: session.subSport === 3 ? 'trail' : 'run', 2: 'bike', 5: 'swim', 17: 'hike', 16: 'hike', 11: 'walk', 31: 'climb', 4: 'gym', 10: (session.subSport === 43 || session.subSport === 44) ? 'yoga' : 'gym', 15: 'paddle', 19: 'paddle', 37: 'paddle', 41: 'paddle', 6: 'ball', 8: 'ball', 64: 'ball' }[session.sport] || null) : null,
   };
 }
 

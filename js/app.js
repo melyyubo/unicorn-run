@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '2.4';
+const APP_VERSION = '2.5';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -42,18 +42,28 @@ const PLAN_FIELDS = ['t', 'title', 'km', 'pace', 'todo', 'tip'];
 
 /* ---------- 多運動 ---------- */
 const SPORTS = {
-  run:   { name: '跑步', ico: '👟', en: 'RUN', fields: ['km', 'pace', 'time', 'hr'] },
-  hike:  { name: '爬山', ico: '⛰', en: 'HIKE', fields: ['km', 'ascent', 'time', 'hr', 'place'] },
-  swim:  { name: '游泳', ico: '🏊', en: 'SWIM', fields: ['swimM', 'pace100', 'time', 'hr', 'stroke'] },
-  climb: { name: '攀岩', ico: '🧗', en: 'CLIMB', fields: ['climbType', 'grade', 'sends', 'time', 'hr', 'place'] },
-  bike:  { name: '騎車', ico: '🚴', en: 'RIDE', fields: ['km', 'speed', 'ascent', 'time', 'hr'] },
-  gym:   { name: '重訓', ico: '🏋', en: 'LIFT', fields: ['focus', 'time', 'sets', 'hr'] },
+  run:    { name: '跑步', ico: '👟', en: 'RUN', fields: ['km', 'pace', 'time', 'hr'] },
+  trail:  { name: '越野跑', ico: '🌲', en: 'TRAIL RUN', fields: ['km', 'ascent', 'time', 'hr', 'place'] },
+  hike:   { name: '爬山', ico: '⛰', en: 'HIKE', fields: ['km', 'ascent', 'time', 'hr', 'place'] },
+  walk:   { name: '健走', ico: '🚶', en: 'WALK', fields: ['steps', 'km', 'time', 'hr'] },
+  bike:   { name: '騎車', ico: '🚴', en: 'RIDE', fields: ['km', 'speed', 'ascent', 'time', 'hr'] },
+  swim:   { name: '游泳', ico: '🏊', en: 'SWIM', fields: ['stroke', 'swimM', 'pace100', 'time', 'hr'] },
+  paddle: { name: '划船', ico: '🚣', en: 'PADDLE', fields: ['paddleType', 'km', 'time', 'hr', 'place'] },
+  climb:  { name: '攀岩', ico: '🧗', en: 'CLIMB', fields: ['climbType', 'grade', 'sends', 'time', 'hr', 'place'] },
+  gym:    { name: '重訓', ico: '🏋', en: 'LIFT', fields: ['focus', 'time', 'sets', 'hr'] },
+  yoga:   { name: '瑜伽', ico: '🧘', en: 'YOGA', fields: ['yogaType', 'time', 'hr'] },
+  ball:   { name: '球類', ico: '🏸', en: 'GAME', fields: ['ballType', 'time', 'games', 'wins', 'hr', 'place'] },
+  dance:  { name: '跳舞', ico: '💃', en: 'DANCE', fields: ['danceType', 'time', 'hr'] },
 };
 const STROKES = { free: '自由式', breast: '蛙式', back: '仰式', fly: '蝶式', mix: '混合' };
 const CLIMB_TYPES = { boulder: '抱石', lead: '上攀', outdoor: '戶外' };
 const FOCUS = { upper: '上肢', lower: '下肢', core: '核心', full: '全身' };
+const PADDLE_TYPES = { sup: 'SUP', kayak: '獨木舟', row: '划船' };
+const YOGA_TYPES = { yoga: '瑜伽', pilates: '皮拉提斯', stretch: '伸展' };
+const BALL_TYPES = { badminton: '羽球', tennis: '網球', pingpong: '桌球', basketball: '籃球', volleyball: '排球', other: '其他' };
+const DANCE_TYPES = { kpop: 'K-pop', street: '街舞', jazz: '爵士', ballet: '芭蕾', latin: '國標', other: '其他' };
 const sportOf = r => (r && r.sport) || (r && r.hikeSwap ? 'hike' : 'run');
-const runKm = r => (['run', 'hike'].includes(sportOf(r)) ? +r.km || 0 : 0);   // 跑量只算跑步＋爬山
+const runKm = r => (['run', 'trail', 'hike'].includes(sportOf(r)) ? +r.km || 0 : 0);   // 跑量只算跑步＋越野＋爬山
 const fmtNum = n => Number(n).toLocaleString('en-US');
 // 一筆紀錄的數據（今日卡片與分享圖共用）：[key, 英文標, 中文標, 值, 單位]
 function sportStats(r) {
@@ -61,6 +71,12 @@ function sportStats(r) {
   const time = r.timeSec ? fmtTime(r.timeSec) : (r.paceSec && r.km ? fmtTime(r.paceSec * r.km) : '');
   const add = (k, en, zh, v, u) => { if (v !== '' && v != null && v !== 0 && !Number.isNaN(v)) out.push([k, en, zh, String(v), u || '']); };
   if (s === 'run') { add('km', 'DISTANCE', '距離', r.km ? (+r.km).toFixed(2) : '', 'km'); add('time', 'TIME', '時間', time); add('pace', 'PACE', '配速', r.paceSec ? fmtPace(r.paceSec) : '', '/km'); }
+  if (s === 'trail') { add('km', 'DISTANCE', '距離', r.km ? (+r.km).toFixed(1) : '', 'km'); add('ascent', 'ELEVATION', '爬升', r.ascent ? '+' + fmtNum(r.ascent) : '', 'm'); add('time', 'TIME', '時間', time); }
+  if (s === 'walk') { add('steps', 'STEPS', '步數', r.steps ? fmtNum(r.steps) : ''); add('km', 'DISTANCE', '距離', r.km ? (+r.km).toFixed(1) : '', 'km'); add('time', 'TIME', '時間', time); }
+  if (s === 'paddle') { add('km', 'DISTANCE', '距離', r.km ? (+r.km).toFixed(1) : '', 'km'); add('time', 'TIME', '時間', time); }
+  if (s === 'yoga') add('time', 'DURATION', '時間', time);
+  if (s === 'ball') { add('time', 'DURATION', '時間', time); add('games', 'GAMES', '場數', r.games || ''); add('wins', 'WINS', '勝場', r.wins || ''); }
+  if (s === 'dance') add('time', 'DURATION', '時間', time);
   if (s === 'hike') { add('km', 'DISTANCE', '距離', r.km ? (+r.km).toFixed(1) : '', 'km'); add('ascent', 'ELEVATION', '爬升', r.ascent ? '+' + fmtNum(r.ascent) : '', 'm'); add('time', 'TIME', '時間', time); }
   if (s === 'swim') { add('swimM', 'DISTANCE', '距離', r.swimM ? fmtNum(r.swimM) : '', 'm'); add('time', 'TIME', '時間', time); add('pace100', 'PACE', '配速', r.pace100 ? fmtPace(r.pace100) : '', '/100m'); }
   if (s === 'climb') { add('grade', 'TOP GRADE', '最難', r.grade ? String(r.grade).toUpperCase() : ''); add('sends', 'SENDS', '完攀', r.sends || ''); add('time', 'TIME', '時間', time); }
@@ -84,6 +100,12 @@ const CROWN_RULES = {
   climb: [['grade', '最難完攀', 'HARDEST SEND', r => gradeVal(r.grade), 1], ['sends', '最多完攀', 'MOST SENDS', r => +r.sends || 0, 1]],
   bike: [['km', '最長距離', 'LONGEST RIDE', r => +r.km || 0, 1], ['ascent', '最多爬升', 'BIGGEST CLIMB', r => +r.ascent || 0, 1]],
   gym: [['sets', '最多組數', 'BIGGEST SESSION', r => +r.sets || 0, 1]],
+  trail: [['ascent', '最多爬升', 'BIGGEST CLIMB', r => +r.ascent || 0, 1], ['km', '最長距離', 'LONGEST TRAIL', r => +r.km || 0, 1]],
+  walk: [['steps', '最多步數', 'MOST STEPS', r => +r.steps || 0, 1], ['km', '最長距離', 'LONGEST WALK', r => +r.km || 0, 1]],
+  paddle: [['km', '最長距離', 'LONGEST PADDLE', r => +r.km || 0, 1]],
+  yoga: [['time', '最長練習', 'LONGEST FLOW', r => +r.timeSec || 0, 1]],
+  ball: [['wins', '最多勝場', 'MOST WINS', r => +r.wins || 0, 1], ['time', '打最久', 'LONGEST GAME', r => +r.timeSec || 0, 1]],
+  dance: [['time', '跳最久', 'LONGEST DANCE', r => +r.timeSec || 0, 1]],
 };
 function crownsFor(d) {
   const r = Store.get('record', d); if (!r || r.status === 'rest') return [];
@@ -105,6 +127,12 @@ function sportTitle(r, p) {
   if (s === 'gym') return { upper: 'UPPER BODY DAY', lower: 'LEG DAY', core: 'CORE DAY', full: 'FULL BODY' }[r.focus] || 'STRENGTH';
   if (s === 'bike') return (+r.km || 0) >= 80 ? 'LONG RIDE' : 'RIDE';
   if (s === 'hike') return 'HIKE';
+  if (s === 'trail') return (+r.km || 0) >= 42 ? 'TRAIL ULTRA' : 'TRAIL RUN';
+  if (s === 'walk') return (+r.steps || 0) >= 10000 ? '10K STEPS' : 'WALK';
+  if (s === 'paddle') return { sup: 'SUP', kayak: 'KAYAK', row: 'ROWING' }[r.paddleType] || 'PADDLE';
+  if (s === 'yoga') return { yoga: 'YOGA', pilates: 'PILATES', stretch: 'STRETCH' }[r.yogaType] || 'YOGA';
+  if (s === 'ball') return { badminton: 'BADMINTON', tennis: 'TENNIS', pingpong: 'TABLE TENNIS', basketball: 'BASKETBALL', volleyball: 'VOLLEYBALL' }[r.ballType] || 'GAME DAY';
+  if (s === 'dance') return { kpop: 'K-POP DANCE', street: 'STREET DANCE', jazz: 'JAZZ DANCE', ballet: 'BALLET', latin: 'LATIN DANCE' }[r.danceType] || 'DANCE';
   return null; // 跑步沿用課表類型
 }
 function inPlan(d) { return !!PLAN_MAP[d]; }
@@ -124,7 +152,7 @@ function weekOf(d) {
 function dayIndex(d) { return diffDays(PLAN_START, d); }
 function variantFor(t, rec) {
   if (rec && rec.hikeSwap) return 'hike';
-  if (rec && rec.sport && rec.sport !== 'run') return rec.sport === 'swim' || rec.sport === 'gym' || rec.sport === 'climb' || rec.sport === 'bike' ? 'run' : 'hike';
+  if (rec && rec.sport && rec.sport !== 'run') return { hike: 'hike', walk: 'walk', yoga: 'idle' }[rec.sport] || 'run';
   return { rest: 'sleep', hike: 'hike', race: 'race', recovery: 'walk', shake: 'walk' }[t] || 'run';
 }
 
@@ -375,7 +403,7 @@ const App = {
     const f = this.draft;
     const sport = f.sport || (f.hikeSwap || p.t === 'hike' ? 'hike' : 'run');
     const paceBox = (key, unit) => { const v = f[key]; return `<div class="pace-in" data-pk="${key}"><input type="number" inputmode="numeric" min="0" max="59" data-f="pm" value="${v ? Math.floor(v / 60) : ''}" placeholder="分"><b>'</b><input type="number" inputmode="numeric" min="0" max="59" data-f="ps" value="${v ? String(v % 60).padStart(2, '0') : ''}" placeholder="秒"><b>"</b></div>`; };
-    const segF = (key, map) => `<div class="seg3 wrap">${Object.entries(map).map(([k, l]) => `<button type="button" data-act="setv" data-k="${key}" data-v="${k}" class="${f[key] === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    const segF = (key, map) => `<div class="seg3 wrap n${Object.keys(map).length}">${Object.entries(map).map(([k, l]) => `<button type="button" data-act="setv" data-k="${key}" data-v="${k}" class="${f[key] === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
     const num = (key, label, step, mode) => `<div class="field"><label>${label}</label><input type="number" inputmode="${mode || 'numeric'}" step="${step || 1}" min="0" data-f="${key}" value="${f[key] != null ? f[key] : ''}"></div>`;
     const fieldHTML = k => ({
       km: num('km', '距離 km', '0.01', 'decimal'),
@@ -384,7 +412,7 @@ const App = {
       time: `<div class="field"><label>時間（時:分:秒）</label><input type="text" inputmode="numeric" data-f="time" value="${f.timeSec ? fmtTime(f.timeSec) : ''}" placeholder="1:05:30"></div>`,
       hr: num('hr', '平均心率'),
       ascent: num('ascent', '爬升 m'),
-      place: `<div class="field"><label>${sport === 'climb' ? '岩館／岩場' : '山名／路線'}</label><input type="text" data-f="place" value="${esc(f.place || '')}"></div>`,
+      place: `<div class="field"><label>${{ climb: '岩館／岩場', ball: '球場', paddle: '地點' }[sport] || '山名／路線'}</label><input type="text" data-f="place" value="${esc(f.place || '')}"></div>`,
       swimM: num('swimM', '距離 m', '25'),
       stroke: `<div class="field full"><label>泳式</label>${segF('stroke', STROKES)}</div>`,
       climbType: `<div class="field full"><label>類型</label>${segF('climbType', CLIMB_TYPES)}</div>`,
@@ -393,6 +421,13 @@ const App = {
       speed: num('speed', '均速 km/h', '0.1', 'decimal'),
       sets: num('sets', '總組數'),
       focus: `<div class="field full"><label>部位</label>${segF('focus', FOCUS)}</div>`,
+      steps: num('steps', '步數'),
+      games: num('games', '場數'),
+      wins: num('wins', '勝場'),
+      paddleType: `<div class="field full"><label>類型</label>${segF('paddleType', PADDLE_TYPES)}</div>`,
+      yogaType: `<div class="field full"><label>類型</label>${segF('yogaType', YOGA_TYPES)}</div>`,
+      ballType: `<div class="field full"><label>球類</label>${segF('ballType', BALL_TYPES)}</div>`,
+      danceType: `<div class="field full"><label>舞風</label>${segF('danceType', DANCE_TYPES)}</div>`,
     })[k] || '';
     const scale = (key, cls, from) => { const v = f[key], set = v != null && v !== '', mid = from ? 5 : 0;
       return `<div class="slider ${cls} ${set ? '' : 'unset'}"><input type="range" min="${from}" max="10" step="1" value="${set ? v : mid}" data-f="${key}" data-slider="${from ? 'rpe' : 'pain'}" style="--p:${((set ? v : mid) - from) / (10 - from) * 100}%"><div class="slider-ends"><span>${from ? '很輕鬆' : '不痛'}</span><b class="slider-val" data-sv="${key}">${set ? sliderWord(from ? 'rpe' : 'pain', v) : '滑動選擇'}</b><span>${from ? '極限' : '劇痛'}</span></div></div>`; };
@@ -401,7 +436,7 @@ const App = {
     </div>
     <div class="sport-pick">${Object.entries(SPORTS).map(([k, s]) => `<button type="button" data-act="setv" data-k="sport" data-v="${k}" class="${sport === k ? 'on' : ''}"><span>${s.ico}</span>${s.name}</button>`).join('')}</div>
     <div class="form-grid">
-      ${SPORTS[sport].fields.map(fieldHTML).join('')}
+      ${(() => { const hs = SPORTS[sport].fields.map(fieldHTML); const half = hs.filter(x => !x.includes('field full')); if (half.length % 2) { const i = hs.lastIndexOf(half[half.length - 1]); hs[i] = hs[i].replace('class="field"', 'class="field full"'); } return hs.join(''); })()}
       <div class="field full"><label>體感（多累）</label>${scale('rpe', '', 1)}</div>
       <div class="field full"><label>睡眠</label><div class="seg3">${[['good', '😴 好'], ['ok', '🙂 普通'], ['bad', '🥱 差']].map(([k, l]) => `<button type="button" data-act="setv" data-k="sleep" data-v="${k}" class="${f.sleep === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div class="field full"><label>髖關節疼痛</label>${scale('hip', 'pain', 0)}</div>
@@ -487,7 +522,7 @@ const App = {
     const p0 = eff(this.view);
     f.sport = f.sport || (f.hikeSwap || p0.t === 'hike' ? 'hike' : 'run');
     if (f.sport === 'hike') f.hikeSwap = true; else delete f.hikeSwap;
-    if (['run', 'hike'].includes(f.sport) && f.km && f.timeSec && !f.paceSec) f.paceSec = Math.round(f.timeSec / f.km);
+    if (['run', 'trail', 'hike'].includes(f.sport) && f.km && f.timeSec && !f.paceSec) f.paceSec = Math.round(f.timeSec / f.km);
     if (f.sport === 'run' && f.km && f.paceSec && !f.timeSec) f.timeSec = Math.round(f.paceSec * f.km);
     if (f.sport === 'bike' && f.km && f.timeSec && !f.speed) f.speed = +(f.km / (f.timeSec / 3600)).toFixed(1);
     if (f.sport === 'swim' && f.swimM && f.timeSec && !f.pace100) f.pace100 = Math.round(f.timeSec / (f.swimM / 100));
@@ -828,7 +863,7 @@ const App = {
     const pts = Store.get('track', d);
     const sStats = sportStats(rec), sport = sportOf(rec);
     const crs = crownsFor(d);
-    const PARTS = Object.assign({ route: '路線' }, crs.length ? { crown: '皇冠' } : {}, Object.fromEntries(sStats.map(([k, , zh]) => [k, zh])), { place: rec.place ? (sport === 'climb' ? '岩館' : '地點') : null, date: '日期', title: '標題' });
+    const PARTS = Object.assign({ route: '路線' }, crs.length ? { crown: '皇冠' } : {}, Object.fromEntries(sStats.map(([k, , zh]) => [k, zh])), { place: rec.place ? ({ climb: '岩館', ball: '球場' }[sport] || '地點') : null, date: '日期', title: '標題' });
     Object.keys(PARTS).forEach(k => { if (!PARTS[k]) delete PARTS[k]; });
     const data = Object.fromEntries(Object.keys(PARTS).map(k => [k, true])); data.route = !!(pts && pts.length > 1);
     const defShow = Object.fromEntries(Object.keys(PARTS).map(k => [k, true]));

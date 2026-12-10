@@ -109,9 +109,19 @@ const Share = (() => {
     ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.fillStyle = ACC;
     const band = () => { ctx.beginPath(); ctx.ellipse(cx, topY + w * 0.2, w * 0.52, w * 0.13, 0, 0, 7); ctx.fill(); ctx.stroke(); };
     const dome = (hh) => { ctx.beginPath(); ctx.ellipse(cx, topY + w * 0.14, w * 0.5, w * hh, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); };
-    if (SPORT === 'run' || SPORT === 'gym') {
+    if (SPORT === 'yoga') { // 頭頂小丸子
+      band(); ctx.beginPath(); ctx.arc(cx, topY - w * 0.12, w * 0.17, 0, 7); ctx.fill(); ctx.stroke();
+    } else if (SPORT === 'dance') { // 大蝴蝶結
+      const bx = cx + (flip ? -1 : 1) * w * 0.34, by = topY + w * 0.02;
+      ctx.translate(bx, by); ctx.rotate((flip ? -1 : 1) * 0.5); ctx.fillStyle = '#F4A6C8';
+      for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(sd * w * 0.3, -w * 0.24, sd * w * 0.3, 0); ctx.quadraticCurveTo(sd * w * 0.3, w * 0.24, 0, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+      ctx.fillStyle = ACC; ctx.beginPath(); ctx.arc(0, 0, w * 0.075, 0, 7); ctx.fill(); ctx.stroke();
+    } else if (SPORT === 'walk' || SPORT === 'ball') { // 遮陽帽：帽頂＋前帽簷
+      dome(0.34); ctx.beginPath(); ctx.ellipse(cx + (flip ? -1 : 1) * w * 0.38, topY + w * 0.15, w * 0.34, w * 0.08, 0, 0, 7); ctx.fill(); ctx.stroke();
+      if (SPORT === 'ball') { ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(cx, topY - w * 0.1, w * 0.07, 0, 7); ctx.fill(); ctx.stroke(); }
+    } else if (SPORT === 'run' || SPORT === 'gym' || SPORT === 'trail') {
       band(); ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(cx - w * 0.5, topY + w * 0.2, w * 0.07, 0, 7); ctx.fill(); ctx.stroke();
-    } else if (SPORT === 'hike') {
+    } else if (SPORT === 'hike' || SPORT === 'paddle') {
       dome(0.36); ctx.beginPath(); ctx.ellipse(cx, topY + w * 0.15, w * 0.72, w * 0.1, 0, 0, 7); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(cx - w * 0.45, topY + w * 0.02); ctx.lineTo(cx + w * 0.45, topY + w * 0.02); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = lw * 1.4; ctx.stroke();
     } else if (SPORT === 'swim') {

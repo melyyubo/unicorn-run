@@ -133,6 +133,12 @@ const ICONS = {
   climb: `<path d="M8 44 L16 6 H40 L44 44 Z" fill="${V}"/><circle cx="22" cy="16" r="4" fill="${Y}"/><circle cx="33" cy="24" r="4.5" fill="${P}"/><circle cx="20" cy="33" r="4" fill="${M}"/><circle cx="34" cy="38" r="3.5" fill="${R}"/>`,
   bike: `<circle cx="12" cy="32" r="9" fill="${W}"/><circle cx="36" cy="32" r="9" fill="${W}"/><path d="M12 32 L20 18 H32 L36 32 M20 18 L26 32 H12 M30 13 H35 M18 15 H23" fill="none"/><circle cx="26" cy="32" r="2.5" fill="${L}"/>`,
   gym: `<rect x="4" y="16" width="7" height="16" rx="2" fill="${P}"/><rect x="11" y="12" width="6" height="24" rx="2" fill="${R}"/><rect x="37" y="16" width="7" height="16" rx="2" fill="${P}"/><rect x="31" y="12" width="6" height="24" rx="2" fill="${R}"/><rect x="17" y="21" width="14" height="6" rx="2" fill="${W}"/>`,
+  trail: `<path d="M24 4 L38 22 H31 L42 36 H6 L17 22 H10 Z" fill="${G}"/><rect x="21" y="36" width="6" height="8" rx="1.5" fill="${Y}"/>`,
+  walk: `<path d="M10 30 Q6 18 12 13 Q19 10 20 20 Q20 28 16 31 Q12 33 10 30 Z" fill="${P}"/><circle cx="9" cy="8" r="2.6" fill="${P}"/><circle cx="15" cy="6" r="2.6" fill="${P}"/><circle cx="21" cy="8" r="2.4" fill="${P}"/><path d="M28 42 Q24 30 30 25 Q37 22 38 32 Q38 40 34 43 Q30 45 28 42 Z" fill="${M}"/><circle cx="27" cy="20" r="2.6" fill="${M}"/><circle cx="33" cy="18" r="2.6" fill="${M}"/><circle cx="39" cy="20" r="2.4" fill="${M}"/>`,
+  yoga: `<circle cx="24" cy="10" r="6" fill="${Y}"/><path d="M24 17 V30 M12 22 Q18 26 24 24 Q30 26 36 22" fill="none"/><path d="M6 40 Q14 30 24 34 Q34 30 42 40 Z" fill="${V}"/>`,
+  ball: `<path d="M20 30 L8 8 Q14 4 20 6 Q24 3 28 6 Q34 4 40 8 L28 30 Z" fill="${W}"/><path d="M20 6 L22 30 M28 6 L26 30" fill="none"/><rect x="18" y="29" width="12" height="8" rx="3" fill="${R}"/><circle cx="24" cy="41" r="4" fill="${R}"/>`,
+  paddle: `<path d="M10 6 L30 30" fill="none" stroke-width="4"/><ellipse cx="34" cy="34" rx="6" ry="10" fill="${Y}" transform="rotate(-42 34 34)"/><path d="M4 42 Q10 37 16 42 T28 42 T40 42 T46 41" fill="none" stroke="${V}"/>`,
+  dance: `<path d="M18 36 V10 L40 5 V30" fill="none"/><path d="M18 10 L40 5 V12 L18 17 Z" fill="${L}"/><ellipse cx="13" cy="37" rx="6" ry="5" fill="${P}"/><ellipse cx="35" cy="31" rx="6" ry="5" fill="${V}"/>`,
   crown: `<path d="M6 38 V16 L16 26 L24 8 L32 26 L42 16 V38 Z" fill="${Y}"/><circle cx="6" cy="14" r="3" fill="${Y}"/><circle cx="24" cy="7" r="3" fill="${Y}"/><circle cx="42" cy="14" r="3" fill="${Y}"/><circle cx="24" cy="30" r="3.5" fill="${P}"/>`,
   bubble: `<circle cx="18" cy="28" r="12" fill="${M}"/><circle cx="34" cy="14" r="8" fill="${P}"/><circle cx="38" cy="36" r="5" fill="${W}"/>`,
 };
@@ -140,7 +146,7 @@ const EMOJI_ICON = {
   '🦄': 'uni', '📅': 'cal', '🌸': 'onsen', '🏰': 'castle', '⭐': 'star', '🌟': 'star', '☆': 'star0', '✨': 'spark', '✏': 'pencil',
   '📝': 'note', '✅': 'check', '🔧': 'wrench', '💤': 'zzz', '🌙': 'moon', '⛰': 'mtn', '🏅': 'medal', '🔔': 'bell', '💾': 'save',
   '🗑': 'trash', '📤': 'share', '📋': 'clip', '📊': 'chart', '🎯': 'target', '🎬': 'film', '🎆': 'fire', '🍯': 'honey', '🍬': 'candy',
-  '💧': 'drop', '💡': 'bulb', '💜': 'heart', '💗': 'heart', '♥': 'heart', '🎲': 'dice', '👑': 'crown', '👟': 'shoe', '🏊': 'swim', '🧗': 'climb', '🚴': 'bike', '🏋': 'gym', '📷': 'camera', '📸': 'camera', '💬': 'speech', '⛔': 'stop', '⚠': 'warn', '⚙': 'gear',
+  '💧': 'drop', '💡': 'bulb', '💜': 'heart', '💗': 'heart', '♥': 'heart', '🎲': 'dice', '👑': 'crown', '👟': 'shoe', '🏊': 'swim', '🧗': 'climb', '🚴': 'bike', '🏋': 'gym', '🌲': 'trail', '🚶': 'walk', '🧘': 'yoga', '🏸': 'ball', '🚣': 'paddle', '💃': 'dance', '📷': 'camera', '📸': 'camera', '💬': 'speech', '⛔': 'stop', '⚠': 'warn', '⚙': 'gear',
   '☁': 'cloud', '😴': 'sleep', '🙂': 'smile', '🥱': 'yawn', '⌚': 'watch', '🫧': 'bubble', '🌈': 'rainbow', '⚡': 'bolt', '🔥': 'flame', '🍃': 'leaf', '🩹': 'bandage', '🎀': 'bow', '🧾': 'note',
 };
 function ic(name, cls) {
