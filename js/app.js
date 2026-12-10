@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '3.8.3';
+const APP_VERSION = '3.9';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -200,7 +200,7 @@ const App = {
     localStorage.setItem('ur:version', APP_VERSION);
     this.seed();
     this.initSwipe();
-    Coros.handleRedirect().then(ok => { if (ok) { this.toast('已連結 COROS ✅ 正在抓最近的運動'); this.corosSync(true); } else if (Coros.connected() && (!Coros.lastAt() || Date.now() - new Date(Coros.lastAt()) > 30 * 60 * 1000)) this.corosSync(false); })
+    Coros.handleRedirect().then(ok => { if (ok) { this.toast('已連結 COROS ✅ 正在抓最近的運動'); this.corosSync(true); } else if (Coros.connected() && (!Coros.lastAt() || Date.now() - new Date(Coros.lastAt()) > 30 * 60 * 1000)) this.corosSync(false).then(() => this.corosBackfill()); else this.corosBackfill(); })
       .catch(e => this.toast(e.message));
     if (IS_OWNER && !Store.pref('profile')) Store.setPref('profile', { mode: 'owner' });
     const qm = new URLSearchParams(location.search).get('m');
@@ -693,7 +693,7 @@ const App = {
     if (!a || !a.start || !(a.km > 0 || a.timeSec > 0)) return null;
     const d = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(a.start), old = Store.get('record', d);
     if (old && old.status && old.src !== 'coros') return null;
-    if (old && old.src === 'coros' && (old.actId === name || (old.km || 0) >= (a.km || 0))) return null;
+    if (old && old.src === 'coros' && !(old.lite && old.actId === name) && (old.actId === name || (old.km || 0) >= (a.km || 0))) return null;
     const r = { status: 'done', km: a.km, timeSec: a.timeSec, paceSec: a.km && a.timeSec ? Math.round(a.timeSec / a.km) : null, hr: a.avgHr || undefined, src: 'coros', actId: name, updatedAt: new Date().toISOString() };
     if (a.sport) r.sport = a.sport;
     if (a.sport === 'swim') { r.swimM = Math.round(a.km * 1000); r.pace100 = a.km && a.timeSec ? Math.round(a.timeSec / (a.km * 10)) : null; r.paceSec = null; }
@@ -709,7 +709,7 @@ const App = {
     const files = await Coros.fits(from, to), days = [];
     let bad = 0;
     for (const f of files) {
-      try { const a = await parseActivityFile(new File([f.bytes], /\.fit$/i.test(f.name) ? f.name : f.name + '.fit')); const d = this.corosApply(a, f.name); if (d) days.push(d); }
+      try { const a = await parseActivityFile(new File([f.bytes], f.name)); const d = this.corosApply(a, f.labelId || f.name); if (d) days.push(d); }
       catch (e) { bad++; }
     }
     return { n: files.length, days, bad, skip: files.length - days.length - bad, found: files.found, raw: files.raw };
@@ -729,20 +729,83 @@ const App = {
     } catch (e) { Coros.setDiag({ ok: false, msg: e.message }); if (loud) this.toast(e.message); }
     finally { close(); if (this.meSheet) this.renderMe(); }
   },
-  // 匯入以前的紀錄：一週一週往回抓（COROS 每天最多給 50 個檔案）
-  async corosHistory(weeks) {
-    const close = this.loading('匯入以前的紀錄…', '一週一週往回抓，請稍等');
-    let got = 0, n = 0;
+  // 舊紀錄第 1 步：只用清單摘要（日期・距離・時間），不佔檔案額度，一次抓完
+  corosLite(a) {
+    if (!a.date || !(a.km > 0 || a.timeSec > 0)) return null;
+    const d = a.date, old = Store.get('record', d);
+    if (old && old.status) return null;   // 那天已經有紀錄（手動或 COROS）就不動
+    const sp = this.corosSport(a.sportType);
+    const r = { status: 'done', km: a.km || 0, timeSec: a.timeSec || undefined, src: 'coros', actId: a.labelId, lite: true, updatedAt: new Date().toISOString() };
+    if (sp) r.sport = sp;
+    if (a.km && a.timeSec && (!sp || ['run', 'trail', 'walk', 'hike'].includes(sp))) r.paceSec = Math.round(a.timeSec / a.km);
+    if (sp === 'bike' && a.km && a.timeSec) r.speed = +(a.km / (a.timeSec / 3600)).toFixed(1);
+    if (sp === 'swim') r.swimM = Math.round((a.km || 0) * 1000);
+    Object.keys(r).forEach(k => r[k] == null && delete r[k]);
+    Store.set('record', d, r);
+    return d;
+  },
+  corosSport(c) {
+    c = +c;
+    if (c >= 100 && c <= 103) return c === 102 ? 'trail' : 'run';
+    if (c === 104 || c === 105) return 'hike';
+    if (c >= 200 && c < 300) return 'bike';
+    if (c >= 300 && c < 400) return 'swim';
+    if (c === 900) return 'walk';
+    if (c === 402) return 'gym';
+    return null;
+  },
+  // 舊紀錄：選範圍 → 一個月一個月查清單，先放摘要，再排隊補路線和心率
+  async corosHistory(months) {
+    const close = this.loading('匯入以前的紀錄…', '先抓日期、距離、時間');
+    let got = 0, seen = 0;
+    const q = Coros.queue(), inQ = new Set(q.map(x => x.labelId));
     try {
-      const t = todayTW();
-      for (let w = 0; w < weeks; w++) {
-        const to = addDays(t, -7 * w), from = addDays(to, -6);
-        const r = await this.corosPull(from, to); got += r.days.length; n += r.n;
-        if (n >= 48) break;
+      let to = todayTW();
+      for (let m = 0; m < months; m++) {
+        const from = addDays(to, -30);
+        const acts = await Coros.list(from, to, 100);
+        seen += acts.length;
+        for (const a of acts) {
+          if (this.corosLite(a)) got++;
+          const r = a.date && Store.get('record', a.date);
+          const need = !a.date || (r && r.src === 'coros' && r.lite && r.actId === a.labelId);   // 清單沒寫日期：直接排隊抓檔案
+          if (need && !inQ.has(a.labelId)) { q.push({ labelId: a.labelId, sportType: a.sportType, date: a.date }); inQ.add(a.labelId); }
+        }
+        to = addDays(from, -1);
+        await new Promise(r => setTimeout(r, 250));   // 慢慢問，不要被 COROS 當成異常
       }
-      this.toast(`匯入完成：${got} 筆${n >= 48 ? '（今天額度用完，明天再按一次可以抓更早的）' : ''}`);
-    } catch (e) { this.toast(got ? `已匯入 ${got} 筆，之後中斷：${e.message}` : e.message); }
-    finally { close(); this.renderAll(); }
+      Coros.setQueue(q);
+      Coros.setDiag({ ok: true, msg: `舊紀錄：清單 ${seen} 筆，新增 ${got} 筆${q.length ? `・還有 ${q.length} 筆在補路線和心率` : ''}` });
+      this.toast(`匯入 ${got} 筆舊紀錄 ✨${q.length ? ' 路線和心率會每天慢慢補上' : ''}`);
+    } catch (e) {
+      Coros.setQueue(q);
+      Coros.setDiag({ ok: false, msg: `舊紀錄中斷（已匯入 ${got} 筆）：${e.message}` });
+      this.toast(got ? `已匯入 ${got} 筆，之後中斷：${e.message}` : e.message);
+    } finally { close(); this.renderAll(); }
+    this.corosBackfill();
+  },
+  // 舊紀錄第 2 步：背景補 .fit（每天最多 45 個），換上完整的路線、心率、爬升
+  async corosBackfill() {
+    if (this._filling || !Coros.connected()) return;
+    let q = Coros.queue(); if (!q.length) return;
+    this._filling = true; let done = 0;
+    try {
+      while (q.length && Coros.quotaLeft() > 0) {
+        const it = q[0];
+        const r = Store.get('record', it.date);
+        if (!it.date || (r && r.src === 'coros' && r.lite && r.actId === it.labelId)) {
+          const f = await Coros.fitOf(it);
+          if (f) { try { const a = await parseActivityFile(new File([f.bytes], f.name)); if (this.corosApply(a, it.labelId)) done++; } catch (e) { /* 讀不懂就保留摘要 */ } }
+        }
+        q.shift(); Coros.setQueue(q);
+        await new Promise(r => setTimeout(r, 300));
+      }
+    } catch (e) { /* 額度用完或斷線：明天再繼續 */ }
+    finally {
+      this._filling = false;
+      if (done) { this.toast(`補上 ${done} 筆路線和心率${q.length ? `，還有 ${q.length} 筆明天繼續` : ''}`); this.renderAll(); }
+      else if (this.meSheet) this.renderMe();
+    }
   },
   useActivity() {
     const a = Store.get('activity', this.view); if (!a) return;
@@ -1623,6 +1686,7 @@ const App = {
     return `<div class="coros-box"><b>⌚ COROS 已連結</b><p class="muted">${at ? '上次同步：' + new Date(at).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '還沒同步'}</p>
       ${dg ? `<p class="coros-diag ${dg.ok ? '' : 'err'}">${esc(dg.msg)}${dg.kinds ? `<small>${esc(dg.kinds)}</small>` : ''}</p>` : ''}
       <div class="me-2"><button class="btn small primary" data-act="coros-sync">立即同步</button><button class="btn small" data-act="coros-hist">匯入以前的紀錄</button></div>
+      ${Coros.queue().length ? `<p class="muted" style="margin:8px 0 0">還有 ${Coros.queue().length} 筆在補路線和心率（每天最多 45 筆，會自動繼續）</p>` : ''}
       <p class="center" style="margin:8px 0 0"><button class="link-btn" data-act="coros-off">取消連結</button></p></div>`;
   },
   meSheetHTML(k) { const x = this.meSections()[k]; return `<h2>${x.ic} ${x.t}<button class="icon-btn close" data-act="sheet-close">✕</button></h2>${x.body}`; },
@@ -1763,7 +1827,10 @@ const App = {
       case 'cal-today': this.calMonth = null; this.renderPlan(); break;
       case 'coros-connect': Coros.connect().catch(e => this.toast(e.message)); break;
       case 'coros-sync': this.corosSync(true); break;
-      case 'coros-hist': if (confirm('匯入過去 8 週的 COROS 運動？已經手動記錄的日子不會被蓋掉。')) this.corosHistory(8); break;
+      case 'coros-hist': this.sheet(`<h2>⌚ 匯入以前的紀錄<button class="icon-btn close" data-act="sheet-close">✕</button></h2>
+        <p class="muted">先一次抓好日期、距離、時間；路線和心率每天在背景補（COROS 每天最多給 50 個檔案）。已經記過的日子不會被蓋掉。</p>
+        <div class="me-2"><button class="btn small" data-act="ch-go" data-v="6">半年</button><button class="btn small primary" data-act="ch-go" data-v="12">一年</button><button class="btn small" data-act="ch-go" data-v="36">三年</button><button class="btn small" data-act="ch-go" data-v="60">五年</button></div>`,
+        (act, el) => { if (act !== 'ch-go') return false; this.closeSheet(); this.corosHistory(+el.dataset.v); return true; }); break;
       case 'coros-off': if (confirm('取消連結 COROS？已經帶入的紀錄會留著。')) { Coros.disconnect(); this.renderMe(); this.toast('已取消連結'); } break;
       case 'plan-tab': this.planTab = el.dataset.v; this.renderPlan(); window.scrollTo(0, 0); break;
       case 'zone-open': this.openZone(el.dataset.z); break;

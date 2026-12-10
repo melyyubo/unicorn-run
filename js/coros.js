@@ -105,60 +105,99 @@ const Coros = (() => {
     return res;
   }
 
-  // 抓一段日期的 .fit 檔（每次最多 10 個；COROS 每天最多 50 個）
+  // ---------- 清單：每筆運動的編號＋摘要（日期、距離、時間） ----------
   const ymd = d => d.replace(/-/g, '');
   const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-  // 從回應裡找出每筆運動的編號（labelId）和運動代碼（sportType）
-  function findActs(res) {
-    const acts = [], seen = new Set();
+  const pad = n => String(n).padStart(2, '0');
+  const isoDay = dt => `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+  function toDay(v) {
+    if (v == null || v === '') return null;
+    const s = String(v);
+    let m = s.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/); if (m) return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+    m = s.match(/^(\d{4})(\d{2})(\d{2})$/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+    if (/^\d{10,13}$/.test(s)) { const n = +s; return isoDay(new Date(s.length > 10 ? n : n * 1000)); }
+    return null;
+  }
+  function toSec(v) {
+    if (v == null || v === '') return null;
+    if (typeof v === 'string' && v.includes(':')) { const p = v.split(':').map(Number); return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1]; }
+    const n = +v; if (!n) return null;
+    return n > 360000 ? Math.round(n / 1000) : Math.round(n);
+  }
+  const toKm = (v, keyKm) => { const n = parseFloat(v); if (!n) return null; return keyKm || n < 400 ? +n.toFixed(2) : +(n / 1000).toFixed(2); };
+  const pick = (o, ks) => { for (const k of ks) if (o[k] != null && o[k] !== '') return [k, o[k]]; return [null, null]; };
+
+  function parseList(res) {
+    const acts = [], seen = new Map();
+    const add = a => { if (!a.labelId) return; const k = String(a.labelId); const o = seen.get(k); if (o) { Object.keys(a).forEach(x => { if (o[x] == null && a[x] != null) o[x] = a[x]; }); return; } a.labelId = k; seen.set(k, a); acts.push(a); };
     const walk = o => {
       if (!o || typeof o !== 'object') return;
       if (Array.isArray(o)) return o.forEach(walk);
       const id = o.labelId || o.label_id, sp = o.sportType != null ? o.sportType : o.sport_type;
-      if (id && sp != null && !seen.has(String(id))) { seen.add(String(id)); acts.push({ labelId: String(id), sportType: +sp }); }
+      if (id && sp != null) {
+        const [, dv] = pick(o, ['date', 'day', 'happenDay', 'startDay', 'localStartTime', 'startTime', 'start_time', 'startTimestamp']);
+        const [dk, kv] = pick(o, ['distanceKm', 'distance_km', 'distance', 'totalDistance']);
+        const [, tv] = pick(o, ['durationSec', 'duration', 'totalTime', 'total_time', 'workoutTime', 'time']);
+        add({ labelId: id, sportType: +sp, date: toDay(dv), km: toKm(kv, /km/i.test(dk || '')), timeSec: toSec(tv) });
+      }
       Object.values(o).forEach(walk);
     };
     walk(res && res.structuredContent);
     for (const c of (res && res.content) || []) {
       if (c.type !== 'text' || !c.text) continue;
-      try { walk(JSON.parse(c.text)); } catch (e) { /* 不是 JSON */ }
-      // 純文字：labelId: xxx … sportType: 100
-      const re = /label[_ ]?id["'\s:=]+["']?([\w-]+)[\s\S]{0,200}?sport[_ ]?type["'\s:=]+(\d+)/gi; let m;
-      while ((m = re.exec(c.text))) if (!seen.has(m[1])) { seen.add(m[1]); acts.push({ labelId: m[1], sportType: +m[2] }); }
+      try { walk(JSON.parse(c.text)); continue; } catch (e) { /* 純文字 */ }
+      // 純文字：一筆一段（以編號或 labelId 分段）
+      const blocks = c.text.split(/\n(?=\s*\d+[.)]\s)/);
+      for (const b of blocks) {
+        const id = (b.match(/label[_ ]?id["'\s:=]+["']?([\w-]+)/i) || [])[1];
+        const sp = (b.match(/sport[_ ]?type["'\s:=]+(\d+)/i) || b.match(/Sport\s*\((\d+)\)/) || [])[1];
+        if (!id || sp == null) continue;
+        const dm = b.match(/(\d{4})-(\d{2})-(\d{2})/), km = (b.match(/Distance[^\d]{0,6}([\d.]+)\s*km/i) || b.match(/([\d.]+)\s*km\b/i) || [])[1];
+        const tm = (b.match(/Duration[^\d]{0,6}(\d+:\d{2}(?::\d{2})?)/i) || [])[1];
+        add({ labelId: id, sportType: +sp, date: dm ? `${dm[1]}-${dm[2]}-${dm[3]}` : null, km: km ? +(+km).toFixed(2) : null, timeSec: tm ? toSec(tm) : null });
+      }
     }
     return acts;
   }
   const textOf = res => ((res && res.content) || []).filter(c => c.type === 'text').map(c => c.text).join(' ');
+  async function list(fromD, toD, limit) {
+    const res = await call('querySportRecords', { startDate: ymd(fromD), endDate: ymd(toD), limit: limit || 20 });
+    const acts = parseList(res);
+    acts.raw = textOf(res).slice(0, 160) || JSON.stringify((res && res.structuredContent) || {}).slice(0, 160);
+    return acts;
+  }
 
-  function grab(res, out, urls) {
+  // ---------- .fit 檔：COROS 每人每天最多 50 個，我們自己留 5 個緩衝 ----------
+  const QUOTA = 45;
+  const today = () => isoDay(new Date());
+  const quotaLeft = () => { const q = load().q || {}; return q.day === today() ? Math.max(0, QUOTA - q.n) : QUOTA; };
+  const useQuota = n => { const st = load(), q = st.q && st.q.day === today() ? st.q : { day: today(), n: 0 }; q.n += n; st.q = q; save(st); };
+  async function fitOf(a) {
+    if (quotaLeft() < 1) { const e = new Error('今天的 COROS 檔案額度用完了，明天會自動繼續'); e.quota = true; throw e; }
+    const res = await call('downloadActivityFitFiles', { labelId: a.labelId, sportType: a.sportType });
+    useQuota(1);
+    const out = [], urls = [];
     for (const c of (res && res.content) || []) {
       const r = c.resource || c;
-      if (r.blob) out.push({ name: (r.uri || r.name || 'a.fit').split('/').pop(), bytes: unb64(r.blob) });
-      else if (c.type === 'text' && c.text) {
-        if (/still in progress/i.test(c.text)) continue;
-        (c.text.match(/https?:\/\/[^\s)"'\]]+/g) || []).forEach(u => urls.push(u));
-      } else if (c.type === 'resource_link' && c.uri) urls.push(c.uri);
+      if (r.blob) out.push(unb64(r.blob));
+      else if (c.type === 'text' && c.text) { if (/still in progress/i.test(c.text)) return null; (c.text.match(/https?:\/\/[^\s)"'\]]+/g) || []).forEach(u => urls.push(u)); }
+      else if (c.type === 'resource_link' && c.uri) urls.push(c.uri);
     }
+    for (const u of urls) { if (out.length) break; try { const r = await fetch(u); if (r.ok) out.push(new Uint8Array(await r.arrayBuffer())); } catch (e) { /* 略過 */ } }
+    return out[0] ? { labelId: a.labelId, name: a.labelId + '.fit', bytes: out[0] } : null;
   }
 
-  // 先查清單 → 再用清單上的編號一筆一筆拿 .fit 檔
+  // 最近幾天：查清單 → 逐筆拿 .fit
   async function fits(fromD, toD) {
-    const list = await call('querySportRecords', { startDate: ymd(fromD), endDate: ymd(toD), limit: 20 });
-    const acts = findActs(list), out = [], urls = [];
-    out.raw = textOf(list).slice(0, 160) || JSON.stringify(list && list.structuredContent || {}).slice(0, 160);
-    out.found = acts.length;
-    if (!acts.length) return out;
-    for (const a of acts.slice(0, 10)) {
-      const res = await call('downloadActivityFitFiles', { labelId: a.labelId, sportType: a.sportType });
-      grab(res, out, urls);
-    }
-    for (const u of urls) {
-      try { const r = await fetch(u); if (r.ok) out.push({ name: (u.split('?')[0].split('/').pop() || 'a') + (/\.fit$/i.test(u.split('?')[0]) ? '' : '.fit'), bytes: new Uint8Array(await r.arrayBuffer()) }); }
-      catch (e) { /* 下載不到就略過 */ }
-    }
-    if (!out.length && urls.length) throw new Error('COROS 的檔案下載不到（' + urls.length + ' 個連結）');
+    const acts = await list(fromD, toD), out = [];
+    out.raw = acts.raw; out.found = acts.length; out.acts = acts;
+    for (const a of acts.slice(0, 10)) { const f = await fitOf(a).catch(e => { if (e.quota) return null; throw e; }); if (f) out.push(f); }
     return out;
   }
+
+  // 背景補檔佇列（舊紀錄先放摘要，之後每天補路線和心率）
+  const queue = () => load().queue || [];
+  const setQueue = q => save(Object.assign(load(), { queue: q }));
 
   return {
     connected: () => !!load().refresh || !!load().access,
@@ -166,7 +205,7 @@ const Coros = (() => {
     markSync: () => save(Object.assign(load(), { syncAt: new Date().toISOString() })),
     diag: () => load().diag || null,
     setDiag: d => save(Object.assign(load(), { diag: Object.assign({ at: new Date().toISOString() }, d) })),
-    disconnect: () => { const st = load(); save({ clientId: st.clientId, ru: st.ru }); sid = null; ready = false; },
-    connect, handleRedirect, fits, call,
+    disconnect: () => { const st = load(); save({ clientId: st.clientId, ru: st.ru, q: st.q }); sid = null; ready = false; },
+    connect, handleRedirect, fits, list, fitOf, call, quotaLeft, queue, setQueue, parseList,
   };
 })();
