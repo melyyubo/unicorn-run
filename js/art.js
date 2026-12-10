@@ -141,13 +141,15 @@ const ICONS = {
   dance: `<path d="M18 36 V10 L40 5 V30" fill="none"/><path d="M18 10 L40 5 V12 L18 17 Z" fill="${L}"/><ellipse cx="13" cy="37" rx="6" ry="5" fill="${P}"/><ellipse cx="35" cy="31" rx="6" ry="5" fill="${V}"/>`,
   crown: `<path d="M6 38 V16 L16 26 L24 8 L32 26 L42 16 V38 Z" fill="${Y}"/><circle cx="6" cy="14" r="3" fill="${Y}"/><circle cx="24" cy="7" r="3" fill="${Y}"/><circle cx="42" cy="14" r="3" fill="${Y}"/><circle cx="24" cy="30" r="3.5" fill="${P}"/>`,
   bubble: `<circle cx="18" cy="28" r="12" fill="${M}"/><circle cx="34" cy="14" r="8" fill="${P}"/><circle cx="38" cy="36" r="5" fill="${W}"/>`,
+  eye: `<path d="M4 24 Q24 7 44 24 Q24 41 4 24 Z" fill="${W}"/><circle cx="24" cy="24" r="7.5" fill="${V}"/>`,
+  music: `<path d="M18 36 V11 L40 6 V30" fill="none"/><path d="M18 11 L40 6 V13 L18 18 Z" fill="${P}"/><ellipse cx="13" cy="37" rx="6" ry="5" fill="${Y}"/><ellipse cx="35" cy="31" rx="6" ry="5" fill="${M}"/>`,
 };
 const EMOJI_ICON = {
   '🦄': 'uni', '📅': 'cal', '🌸': 'onsen', '🏰': 'castle', '⭐': 'star', '🌟': 'star', '☆': 'star0', '✨': 'spark', '✏': 'pencil',
   '📝': 'note', '✅': 'check', '🔧': 'wrench', '💤': 'zzz', '🌙': 'moon', '⛰': 'mtn', '🏅': 'medal', '🔔': 'bell', '💾': 'save',
   '🗑': 'trash', '📤': 'share', '📋': 'clip', '📊': 'chart', '🎯': 'target', '🎬': 'film', '🎆': 'fire', '🍯': 'honey', '🍬': 'candy',
   '💧': 'drop', '💡': 'bulb', '💜': 'heart', '💗': 'heart', '♥': 'heart', '🎲': 'dice', '👑': 'crown', '👟': 'shoe', '🏊': 'swim', '🧗': 'climb', '🚴': 'bike', '🏋': 'gym', '🌲': 'trail', '🚶': 'walk', '🧘': 'yoga', '🏸': 'ball', '🚣': 'paddle', '💃': 'dance', '📷': 'camera', '📸': 'camera', '💬': 'speech', '⛔': 'stop', '⚠': 'warn', '⚙': 'gear',
-  '☁': 'cloud', '😴': 'sleep', '🙂': 'smile', '🥱': 'yawn', '⌚': 'watch', '🫧': 'bubble', '🌈': 'rainbow', '⚡': 'bolt', '🔥': 'flame', '🍃': 'leaf', '🩹': 'bandage', '🎀': 'bow', '🧾': 'note',
+  '☁': 'cloud', '😴': 'sleep', '🙂': 'smile', '🥱': 'yawn', '⌚': 'watch', '🫧': 'bubble', '🌈': 'rainbow', '⚡': 'bolt', '🔥': 'flame', '🍃': 'leaf', '🩹': 'bandage', '🎀': 'bow', '🧾': 'note', '👀': 'eye', '🎵': 'music',
 };
 function ic(name, cls) {
   const b = ICONS[name]; if (!b) return '';

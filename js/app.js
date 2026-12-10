@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '3.3';
+const APP_VERSION = '3.4';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -166,8 +166,15 @@ const App = {
   sumMode: 'week',
   vidLang: 'all',
 
+  initMusic() {
+    if (!Store.pref('musicBg', false)) return;
+    const go = () => { document.removeEventListener('pointerdown', go, true); if (Store.pref('musicBg', false) && !Music.bgOn()) Music.startBg(Store.pref('musicPiece', 'canon')); };
+    document.addEventListener('pointerdown', go, true);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) Music.stopBg(); else if (Store.pref('musicBg', false)) document.addEventListener('pointerdown', go, true); });
+  },
   init() {
     Store.load();
+    try { this.initMusic(); } catch (e) { /* 音樂失敗不影響 App */ }
     // 有新版本時提示（App 放在網路上，打開就會自動抓最新版）
     const seen = localStorage.getItem('ur:version');
     if (seen && seen !== APP_VERSION) setTimeout(() => this.toast(`已更新到新版本 ${APP_VERSION} ✨`), 1500);
@@ -360,9 +367,14 @@ const App = {
         <div class="actions"><button class="btn small primary" data-act="use-activity">帶入今天的紀錄</button></div></div></div>`;
     }
 
-    // 課表卡（沒有課表的人不顯示，直接給記錄按鈕）
-    const ti = TYPE_INFO[p.t] || TYPE_INFO.free;
-    if (!(NO_PLAN && !inPlan(d))) h += `<div class="card">
+    // 課表卡（沒有課表的人不顯示，直接給記錄按鈕）；記完了：紀錄在前、課表縮成一行
+    const ti = TYPE_INFO[p.t] || TYPE_INFO.free, showPlan = !(NO_PLAN && !inPlan(d)), doneDay = !!(rec && rec.status && !this.formOpen);
+    if (doneDay) {
+      h += IS_WALK ? this.walkCard(d, rec) : this.recordCard(d, p, rec);
+      if (showPlan) h += `<div class="card plan-mini"><span class="chip">${ti.icon} ${ti.name}</span><div class="pm-t">${esc(p.title)}</div>
+        <div class="pm-sub">課表：${p.km ? (+p.km) + ' km・' : ''}${esc(p.pace || '')}</div></div>`;
+    }
+    if (showPlan && !doneDay) h += `<div class="card">
       <div class="plan-art">${unicornSVG({ variant: variantFor(p.t, rec), size: 118, trail: true })}</div>
       <div class="plan-head"><span class="chip">${ti.icon} ${ti.name}</span>${p.modified ? '<span class="chip butter">已調整</span>' : ''}${p.swapWith ? `<span class="chip pink">與 ${md(p.swapWith)} 對調</span>` : ''}</div>
       <div class="plan-title">${esc(p.title)}</div>
@@ -376,7 +388,7 @@ const App = {
     </div>`;
 
     // 紀錄卡（散步模式：大大的步數卡）
-    h += IS_WALK && !this.formOpen ? this.walkCard(d, rec) : this.recordCard(d, p, rec);
+    if (!doneDay) h += IS_WALK && !this.formOpen ? this.walkCard(d, rec) : this.recordCard(d, p, rec);
 
     // 賽後紀錄（C4）
     if (RACE_DATE && (d === RACE_DATE || (d > RACE_DATE && d <= addDays(RACE_DATE, 3)))) h += this.raceCard();
@@ -438,7 +450,7 @@ const App = {
       <div class="walk-in"><input id="walkSteps" type="number" inputmode="numeric" min="0" max="100000" placeholder="${n ? '改成…' : '輸入步數'}" aria-label="步數"><button class="btn primary" data-act="walk-save">${n ? '更新' : '儲存'}</button></div>
       <p class="muted" style="font-size:12px;margin:8px 0 0">步數可以看 iPhone 的「健康」App</p>
       <div class="walk-week">${wk.map(w => `<div class="${w.x === d ? 't' : ''}"><i style="height:${Math.max(4, w.n / mx * 46)}px"></i>${wd(w.x)}</div>`).join('')}</div>
-      <div class="qr-sub"><button class="link-btn" data-act="start" data-s="done">多填一點</button>${n ? `<button class="link-btn" data-act="share-open">✨ 分享</button>` : ''}</div>
+      <div class="qr-sub"><button class="link-btn" data-act="start" data-s="done">多填一點</button></div>
     </div>`;
     return h;
   },
@@ -450,13 +462,12 @@ const App = {
       h += `<div class="row wrap"><span class="chip">${st}</span><span class="chip butter">${SPORTS[sportOf(rec)].ico} ${SPORTS[sportOf(rec)].name}</span>${rec.hikeSwap && sportOf(rec) === 'hike' && p.t !== 'hike' ? '<span class="chip white">以山代訓</span>' : ''}${rec.src === 'coros' ? '<span class="chip white">⌚ COROS</span>' : ''}${rec.src === 'fit' ? '<span class="chip white">⌚ 手錶檔</span>' : ''}</div>`;
       const ss = sportStats(rec).slice(0, 4), crs = crownsFor(d);
       if (crs.length) h += `<div class="crown-row">${crs.map(c => `<span class="crown-chip">👑 ${c.zh}</span>`).join('')}</div>`;
-      h += `<div class="saved-summary">
-        ${ss.map(([k, en, zh, v, u]) => `<div><b>${esc(v)}${u && u !== 'bpm' ? `<small>${u}</small>` : ''}</b><span>${zh}</span></div>`).join('')}
-        <div><b>${rec.rpe || '–'}</b><span>RPE</span></div>
-        <div><b>${rec.hip != null ? rec.hip : '–'}／${rec.arch != null ? rec.arch : '–'}</b><span>髖痛／足弓痛</span></div>
-      </div>`;
+      const cells = ss.map(([k, en, zh, v, u]) => `<div><b>${esc(v)}${u && u !== 'bpm' ? `<small>${u}</small>` : ''}</b><span>${zh}</span></div>`);
+      if (rec.rpe) cells.push(`<div><b>${rec.rpe}</b><span>體感 RPE</span></div>`);
+      if (rec.hip != null || rec.arch != null) cells.push(`<div><b>${rec.hip != null ? rec.hip : '–'}／${rec.arch != null ? rec.arch : '–'}</b><span>髖痛／足弓痛</span></div>`);
+      if (cells.length) h += `<div class="saved-summary c${cells.length === 4 || cells.length === 2 ? 2 : cells.length === 1 ? 1 : 3}">${cells.join('')}</div>`;
       if (rec.note) h += `<div class="note-quote">${esc(rec.note)}</div>`;
-      h += `<div class="plan-actions"><button class="btn small primary" data-act="share-open">✨ 做分享圖</button><button class="btn small" data-act="form-open">✏️ 編輯</button></div>`;
+      h += `<div class="plan-actions one"><button class="btn small" data-act="form-open">✏️ 編輯紀錄</button></div>`;
       return h + `</div>`;
     }
     if (!rec && !this.formOpen && NO_PLAN) {
@@ -630,6 +641,7 @@ const App = {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   },
   celebrate() {
+    try { Music.cheer(); } catch (e) { /* ignore */ }
     const art = document.querySelector('.plan-art .unicorn'); if (art) { art.classList.remove('jump'); void art.offsetWidth; art.classList.add('jump'); }
     const em = ['⭐', '✨', '💜', '🌟', '💗'];
     for (let i = 0; i < 12; i++) {
@@ -973,7 +985,7 @@ const App = {
     const defShow = Object.fromEntries(Object.keys(PARTS).map(k => [k, true]));
     const o = {
       theme: Store.pref('shareTheme3', 'cocoa'), font: Store.pref('shareFont3', 'round'),
-      mascot: Store.pref('shareMascot', 'flock'), heart: Store.pref('shareHeart3', 'jelly'), heartColor: Store.pref('shareHeartColor', 'theme'), stickerText: Store.pref('shareStickerText', ''), heartSize: Store.pref('shareHeartSize', 'm'), routeStyle: Store.pref('shareRoute', sport === 'climb' ? 'rope' : 'yarn'), sticker: Store.pref('shareSticker', 'none'), show: Object.assign({}, defShow, Store.pref('shareShow', {})), sport, seed: 1,
+      music: Store.pref('shareMusic', 'canon'), mascot: Store.pref('shareMascot', 'flock'), heart: Store.pref('shareHeart3', 'jelly'), heartColor: Store.pref('shareHeartColor', 'theme'), stickerText: Store.pref('shareStickerText', ''), heartSize: Store.pref('shareHeartSize', 'm'), routeStyle: Store.pref('shareRoute', sport === 'climb' ? 'rope' : 'yarn'), sticker: Store.pref('shareSticker', 'none'), show: Object.assign({}, defShow, Store.pref('shareShow', {})), sport, seed: 1,
     };
     if (!Share.THEMES[o.theme]) o.theme = 'cocoa';
     if (!Share.FONTS[o.font]) o.font = 'round';
@@ -981,7 +993,7 @@ const App = {
     if (!Share.STICKERS[o.sticker]) o.sticker = 'none';
     if (!Share.HEARTS[o.heart]) o.heart = 'jelly';
     if (!Share.HCOLORS[o.heartColor]) o.heartColor = 'theme';
-    const PREF = { theme: 'shareTheme3', font: 'shareFont3', mascot: 'shareMascot', heart: 'shareHeart3', heartColor: 'shareHeartColor', heartSize: 'shareHeartSize', sticker: 'shareSticker', routeStyle: 'shareRoute' };
+    const PREF = { music: 'shareMusic', theme: 'shareTheme3', font: 'shareFont3', mascot: 'shareMascot', heart: 'shareHeart3', heartColor: 'shareHeartColor', heartSize: 'shareHeartSize', sticker: 'shareSticker', routeStyle: 'shareRoute' };
     const opt = (k, v, inner) => `<button data-act="sh" data-k="${k}" data-v="${v}" class="${o[k] === v ? 'on' : ''}">${inner}</button>`;
     const part = (k, n) => `<button data-act="sh-part" data-k="${k}" class="part ${o.show[k] && data[k] ? 'on' : ''} ${data[k] ? '' : 'nodata'}">${n}${data[k] ? '' : '<small>沒資料</small>'}</button>`;
     const themeSw = () => Object.entries(Share.THEMES).map(([k, t]) =>
@@ -993,6 +1005,7 @@ const App = {
       <p class="share-hint">長按圖片可「拷貝」或「加入照片」</p>
       <div class="row share-actions" id="stillActs"><button class="btn primary" style="flex:1" data-act="share-go">📤 分享／存到照片</button><button class="btn" data-act="share-copy">📋 去背複製</button></div>
       <div class="row share-actions" id="animActs" hidden><button class="btn primary" style="flex:1" data-act="share-video">🎬 存成影片／分享</button></div>
+      <div id="animMusic" hidden><div class="lab">🎵 配樂（古典樂，點一下試聽）</div><div class="seg-tabs">${opt('music', 'none', '不要')}${Object.entries(Music.PIECES).map(([k, n]) => opt('music', k, n)).join('')}</div></div>
       <div class="lab">要放什麼（點一下開關）</div><div class="parts">${Object.entries(PARTS).map(([k, n]) => part(k, n)).join('')}</div>
       ${data.route ? `<div class="lab">路線樣式</div><div class="seg-tabs">${Object.entries(Share.RSTYLES).map(([k, n]) => opt('routeStyle', k, n)).join('')}</div>` : ''}
       <div class="lab">小羊</div><div class="seg-tabs">${Object.entries(Share.MASCOTS).map(([k, n]) => opt('mascot', k, n)).join('')}<button data-act="sh-shuffle">🎲 換花色</button></div>
@@ -1033,7 +1046,9 @@ const App = {
       if (!cv.captureStream || !window.MediaRecorder) return rej(new Error('這台手機不支援錄影片'));
       const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
       const type = types.find(x => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x)) || '';
-      const mr = new MediaRecorder(cv.captureStream(30), type ? { mimeType: type, videoBitsPerSecond: 6e6 } : undefined);
+      const vs = cv.captureStream(30), at = o.music !== 'none' ? Music.track(o.music, 4.6) : null; // 配樂：App 自己演奏的古典樂
+      if (at) vs.addTrack(at);
+      const mr = new MediaRecorder(vs, type ? { mimeType: type, videoBitsPerSecond: 6e6 } : undefined);
       const chunks = []; mr.ondataavailable = e => e.data.size && chunks.push(e.data);
       mr.onstop = () => res(new Blob(chunks, { type: (type || 'video/webm').split(';')[0] }));
       const t0 = performance.now(), off = document.createElement('canvas');
@@ -1059,6 +1074,7 @@ const App = {
       if (act === 'sh') {
         o[el.dataset.k] = el.dataset.v; Store.setPref(PREF[el.dataset.k], el.dataset.v);
         document.querySelectorAll(`#sheetRoot [data-act=sh][data-k="${el.dataset.k}"]`).forEach(b => b.classList.toggle('on', b === el));
+        if (el.dataset.k === 'music') { if (el.dataset.v !== 'none') Music.preview(el.dataset.v); return true; }
         if (el.dataset.k === 'sticker') { const t = document.getElementById('stkText'); t.hidden = el.dataset.v !== 'custom'; if (!t.hidden && !t.value) t.focus(); }
         if (el.dataset.k === 'theme' || el.dataset.k === 'heartColor') drawSw();
         paint(); return true;
@@ -1073,7 +1089,7 @@ const App = {
         const anim = el.dataset.v === 'anim'; animOn = anim;
         el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el));
         document.getElementById('shareImg').hidden = anim; document.getElementById('shareAnim').hidden = !anim;
-        document.getElementById('stillActs').hidden = anim; document.getElementById('animActs').hidden = !anim;
+        document.getElementById('stillActs').hidden = anim; document.getElementById('animActs').hidden = !anim; document.getElementById('animMusic').hidden = !anim;
         document.querySelector('.share-hint').hidden = anim;
         if (anim) requestAnimationFrame(animLoop);
         return true;
@@ -1232,9 +1248,9 @@ const App = {
     const c = FR_COLORS[p && p.color] || FR_COLORS.pink;
     return `<span class="av" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px;background:${c[0]};color:${c[1]}">${esc(((p && p.name) || '咩').slice(0, 1))}</span>`;
   },
-  heart(color, w, inner) {
+  heart(color, w, inner, fs = 7) {
     const c = FR_COLORS[color] || FR_COLORS.pink;
-    return `<svg width="${w}" height="${Math.round(w * 0.94)}" viewBox="0 0 34 32" aria-hidden="true"><path d="M17 30C5 21 1 15 1 9.5 1 5 4.5 1.5 9 1.5c3.4 0 6 2 8 4.8 2-2.8 4.6-4.8 8-4.8 4.5 0 8 3.5 8 8 0 5.5-4 11.5-16 20.5z" fill="${c[0]}"/>${inner ? `<text x="17" y="15.5" font-size="7" font-weight="900" fill="${c[1]}" text-anchor="middle">${esc(inner)}</text>` : ''}</svg>`;
+    return `<svg width="${w}" height="${Math.round(w * 0.94)}" viewBox="0 0 34 32" aria-hidden="true"><path d="M17 30C5 21 1 15 1 9.5 1 5 4.5 1.5 9 1.5c3.4 0 6 2 8 4.8 2-2.8 4.6-4.8 8-4.8 4.5 0 8 3.5 8 8 0 5.5-4 11.5-16 20.5z" fill="${c[0]}"/>${inner ? `<text x="17" y="${12 + fs * 0.5}" font-size="${fs}" font-weight="900" fill="${c[1]}" text-anchor="middle">${esc(inner)}</text>` : ''}</svg>`;
   },
   hm(m) { return m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ' ' + (m % 60) + 'm' : ''}` : `${m}m`; },
   renderFriends() {
@@ -1380,6 +1396,12 @@ const App = {
         }
         case 'me-edit': this.openProfileEdit(); break;
         case 'me-replan': this.openOnboard(1); break;
+        case 'me-bgm': { const on = !Store.pref('musicBg', false); Store.setPref('musicBg', on); if (on) Music.startBg(Store.pref('musicPiece', 'canon')); else Music.stopBg(); this.renderMe(); break; }
+        case 'me-sfx': { const on = Store.pref('musicSfx', true) === false; Store.setPref('musicSfx', on); this.renderMe(); if (on) Music.cheer(); break; }
+        case 'me-piece': {
+          const ks = Object.keys(Music.PIECES), nx = ks[(ks.indexOf(Store.pref('musicPiece', 'canon')) + 1) % ks.length];
+          Store.setPref('musicPiece', nx); if (Store.pref('musicBg', false)) Music.startBg(nx); else Music.preview(nx, 5); this.renderMe(); break;
+        }
         case 'me-big': { const v = !Store.pref('bigText', IS_WALK); Store.setPref('bigText', v); document.documentElement.classList.toggle('big', v); this.renderMe(); break; }
         case 'me-goal': { const opts = [3000, 4000, 5000, 6000, 8000, 10000], cur = +Store.pref('walkGoal', 6000); const nx = opts[(opts.indexOf(cur) + 1) % opts.length] || 6000; Store.setPref('walkGoal', nx); this.renderMe(); this.toast(`每天目標 ${fmtNum(nx)} 步`); break; }
         case 'fr-invite': this.openInvite(); break;
@@ -1443,12 +1465,18 @@ const App = {
     const name = (me && me.name) || pr.name || '小咩';
     const planLine = IS_OWNER ? `${RACE_NAME}・${RACE_DATE.replace(/-/g, '/')}・${PLAN.length} 天課表` : GEN ? `${RACE_NAME}・${RACE_DATE.replace(/-/g, '/')}・每週跑 ${pr.days} 天` : IS_WALK ? '散步就好：每天記步數' : '各種運動：自由記錄，沒有排課表';
     const left = RACE_DATE ? diffDays(todayTW(), RACE_DATE) : null;
-    let h = `<div class="me-head">${this.heart((me && me.color) || 'pink', 84, '')}<div class="me-name">${esc(name)}</div>
+    let h = `<div class="me-head">${this.heart((me && me.color) || 'pink', 84, ([...name][0] || '').toUpperCase(), 11)}<div class="me-name">${esc(name)}</div>
       <div class="me-sub">${left != null && left >= 0 ? `距離${esc(RACE_NAME)}還有 ${left} 天` : '一起動起來'}</div>
       <button class="btn small" data-act="me-edit">✏️ 編輯名片</button></div>`;
     const big = !!Store.pref('bigText', IS_WALK), goal = +Store.pref('walkGoal', 6000);
-    h += `<div class="card"><h3 class="me-t">📅 使用方式</h3><p class="me-line">${esc(planLine)}</p>
-      ${IS_OWNER ? '' : `<button class="btn small block" data-act="me-replan">換使用方式（散步／各種運動／比賽課表）</button>`}</div>`;
+    if (!IS_OWNER) h += `<div class="card"><h3 class="me-t">📅 使用方式</h3><p class="me-line">${esc(planLine)}</p>
+      <button class="btn small block" data-act="me-replan">更換使用方式</button></div>`;
+    const bgOn = !!Store.pref('musicBg', false), sfx = Store.pref('musicSfx', true) !== false, pc = Store.pref('musicPiece', 'canon');
+    h += `<div class="card"><h3 class="me-t">🎵 音樂（古典樂）</h3>
+      <div class="me-2"><button class="btn small ${bgOn ? 'primary' : ''}" data-act="me-bgm">${bgOn ? '✅ 背景音樂：開' : '背景音樂：關'}</button>
+      <button class="btn small" data-act="me-piece">曲子：${Music.PIECES[pc] || '卡農'}</button>
+      <button class="btn small ${sfx ? 'primary' : ''}" data-act="me-sfx">${sfx ? '✅ 完成音效：開' : '完成音效：關'}</button></div>
+      <p class="muted" style="font-size:12px;margin:8px 0 0;text-align:center">iPhone 側邊靜音鍵打開時聽不到</p></div>`;
     h += `<div class="card"><h3 class="me-t">👀 好讀設定</h3>
       <div class="me-2"><button class="btn small ${big ? 'primary' : ''}" data-act="me-big">${big ? '✅ 大字模式：開' : '大字模式：關'}</button>
       ${IS_WALK ? `<button class="btn small" data-act="me-goal">每天目標 ${fmtNum(goal)} 步</button>` : ''}</div></div>`;
@@ -1461,8 +1489,9 @@ const App = {
       <button class="btn small" data-act="csv">匯出 CSV</button>
       <button class="btn small" data-act="backup">備份</button>
       <label class="btn small" style="display:inline-flex;align-items:center;justify-content:center">還原備份<input type="file" accept=".json,application/json" data-act="restore-file" hidden></label>
-      <button class="btn small" data-act="reset">重置全部</button></div></div>
-      <p class="muted center">跑跑小咩 v${APP_VERSION}</p>`;
+      </div></div>
+      <p class="muted center">跑跑小咩 v${APP_VERSION}</p>
+      <p class="center"><button class="link-btn danger-link" data-act="reset">重置全部資料</button></p>`;
     document.getElementById('tab-me').innerHTML = ICO(h);
   },
 
