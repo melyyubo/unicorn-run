@@ -590,3 +590,11 @@ canvas.share-preview, img.share-preview, .share-preview { border: 0 !important; 
 .bar.one i.goal { background: #E3D6F3 !important; }
 .bar-row .lbl { font-size: 14px; }
 .bar-row .lbl b, .bar-row .lbl span:last-child { font-variant-numeric: tabular-nums; }
+
+/* v2.5 多運動：12 種 = 4×3 對稱；類型按鈕依數量排成對稱格 */
+.sport-pick { grid-template-columns: repeat(4, 1fr) !important; gap: 6px !important; }
+.sport-pick button { font-size: 12.5px !important; padding: 8px 2px !important; white-space: nowrap; }
+.seg3.wrap.n4 { grid-template-columns: repeat(2, 1fr); }
+.seg3.wrap.n5 { grid-template-columns: repeat(6, 1fr); }
+.seg3.wrap.n5 button { grid-column: span 2; }
+.seg3.wrap.n5 button:nth-child(n+4) { grid-column: span 3; }
