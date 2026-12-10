@@ -846,3 +846,22 @@ details.move-row .mr-b { padding: 0 14px 12px 48px; font-size: 14px; display: fl
 .rec-tiles .e .ic { width: 26px; height: 26px; }
 .rec-tiles b { font-size: 14px; font-weight: 900; }
 .rec-tiles small { font-size: 10px; color: var(--muted); }
+/* v3.7 去重複：頂部數字只在課表頁；課表卡精簡 */
+.stats { display: none !important; }
+.plan-card { position: relative; padding: 18px 18px 16px; }
+.plan-card .pc-title { font-size: 22px; font-weight: 900; line-height: 1.3; padding-right: 110px; display: flex; align-items: center; gap: 6px; }
+.plan-card .pc-title .ic { width: 26px; height: 26px; flex: none; }
+.plan-card .pc-edit { position: absolute; right: 12px; bottom: 12px; width: 38px; height: 38px; border-radius: 50%; background: var(--lav); border: 0; display: grid; place-items: center; cursor: pointer; }
+.plan-card .pc-edit .ic { width: 20px; height: 20px; }
+.plan-card .pc-line { font-size: 16px; font-weight: 800; margin-top: 8px; }
+.plan-card .pc-sub { font-size: 13px; color: var(--muted); margin-top: 2px; padding-right: 44px; }
+.plan-card .plan-head { margin-top: 6px; }
+.plan-card.rest { padding: 22px 18px; }
+.plan-card .plan-art { top: -18px; }
+.plan-line { text-align: center; font-size: 13px; color: var(--muted); margin: -4px 0 12px; }
+.race-line { display: flex; align-items: center; gap: 6px; background: #FFFFFF; border-radius: 999px; padding: 9px 16px; margin: 0 0 12px; font-size: 14px; box-shadow: 0 1px 0 var(--hair); }
+.race-line .ic { width: 20px; height: 20px; }
+.race-line span { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 700; }
+.plan-card .pc-edit { position: static; width: 32px; height: 32px; margin-left: 2px; }
+.plan-card .pc-edit .ic { width: 17px; height: 17px; }
+.plan-card .pc-sub { padding-right: 0; }
