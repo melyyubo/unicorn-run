@@ -676,7 +676,7 @@ body:has(#sheetRoot .sheet-wrap) { overflow: hidden; }
 .fr-colors button.on { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ink); }
 .fr-code-box { background: var(--butter); border-radius: 18px; text-align: center; padding: 14px 10px; margin: 4px 0 12px; }
 .fr-code-box small { display: block; font-size: 12px; color: #6B5310; font-weight: 700; }
-.fr-code-box b { font-size: 34px; letter-spacing: 6px; font-weight: 900; color: var(--ink); }
+.fr-code-box b { font-size: 30px; letter-spacing: 2px; font-weight: 900; color: var(--ink); }
 .fr-or { text-align: center; color: var(--muted); font-size: 12px; margin: 16px 0 8px; }
 .fr-add { display: grid; grid-template-columns: 1fr 84px; gap: 8px; }
 .fr-add .ob-input { margin: 0; text-transform: uppercase; letter-spacing: 3px; text-align: center; }
@@ -724,3 +724,32 @@ input[type=date].ob-input { display: block; }
 .ob-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .ob-seg button { border: 0; border-radius: 14px; background: #fff; min-height: 46px; font: inherit; font-size: 14px; font-weight: 800; color: var(--ink); padding: 0 2px; }
 .ob-seg button.on { background: var(--ink); color: #fff; }
+
+/* ===== v3.2 家人模式／散步模式 ===== */
+.ob-choice .c-walk { background: #D6F0E4; }
+html.big { zoom: 1.14; }
+.quick-rec { text-align: center; }
+.quick-rec h2 { justify-content: center; }
+.qr-sports { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0 4px; }
+.qr-sports button { border: 0; border-radius: 18px; background: #fff; padding: 14px 4px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; font: inherit; font-weight: 800; font-size: 14px; color: var(--ink); }
+.qr-sports button .ic { width: 30px; height: 30px; }
+.qr-sports button.more { background: rgba(255,255,255,.55); color: #6B5A4E; }
+.qr-sub { display: flex; justify-content: center; gap: 18px; margin-top: 10px; }
+.walk-card { text-align: center; }
+.walk-big { font-size: 64px; font-weight: 900; line-height: 1; letter-spacing: -1px; margin: 6px 0 2px; }
+.walk-big small { font-size: 18px; margin-left: 4px; letter-spacing: 0; }
+.walk-goal { height: 12px; border-radius: 99px; background: rgba(255,255,255,.7); overflow: hidden; margin: 10px 6px 4px; }
+.walk-goal i { display: block; height: 100%; border-radius: 99px; background: var(--ink); }
+.walk-in { display: flex; gap: 8px; margin-top: 14px; }
+.walk-in input { flex: 1; min-width: 0; font: inherit; font-size: 22px; font-weight: 800; text-align: center; border: 0; border-radius: 16px; padding: 14px 10px; background: #fff; color: var(--ink); }
+.walk-in .btn { font-size: 18px; padding: 0 22px; }
+.walk-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; align-items: end; height: 70px; margin: 14px 4px 0; }
+.walk-week div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; font-size: 11px; color: #6B5A4E; font-weight: 700; }
+.walk-week i { width: 70%; border-radius: 8px; background: rgba(74,42,31,.18); min-height: 4px; }
+.walk-week .t i { background: var(--ink); }
+.more-fields { margin-top: 10px; }
+.more-fields > summary { list-style: none; cursor: pointer; text-align: center; font-weight: 800; font-size: 14px; color: #6B5A4E; padding: 10px; border-radius: 14px; background: rgba(255,255,255,.55); }
+.more-fields > summary::-webkit-details-marker { display: none; }
+.more-fields[open] > summary { margin-bottom: 8px; }
+.fr-reqs .fr-post { gap: 8px; }
+.card.mintish { background: #D6F0E4; }
