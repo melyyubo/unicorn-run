@@ -632,3 +632,4 @@ img { -webkit-user-drag: none; }
 .sheet { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 body:has(#sheetRoot .sheet-wrap) { overflow: hidden; }
 .tabbar { background: #FBF7F2 !important; }
+.sum-ic { font-size: 0; line-height: 1; margin-top: 2px; } .sum-ic .ic { width: 15px; height: 15px; margin-right: 1px; }
