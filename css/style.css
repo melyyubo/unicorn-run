@@ -773,3 +773,40 @@ html.big { zoom: 1.14; }
 .plan-mini .pm-t { font-weight: 900; font-size: 17px; margin: 6px 0 2px; }
 .plan-mini .pm-sub { font-size: 13px; color: var(--muted); }
 .danger-link { color: var(--muted); font-size: 12px; text-decoration: underline; opacity: .8; }
+/* v3.5 月曆課表＋收合 */
+.cal-card { padding: 14px 12px; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.cal-title { font-weight: 900; font-size: 18px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-wd span { text-align: center; font-size: 11px; font-weight: 800; color: var(--muted); padding-bottom: 2px; }
+.cal-d { position: relative; border: 0; background: #FFFFFF; border-radius: 12px; aspect-ratio: 1 / 1.15; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 5px 0 0; font: inherit; color: var(--ink); cursor: pointer; }
+.cal-d b { font-size: 13px; font-weight: 800; line-height: 1; }
+.cal-d .cal-ic { height: 20px; margin-top: 3px; display: flex; align-items: center; }
+.cal-d .cal-ic .ic { width: 18px; height: 18px; }
+.cal-d.future .cal-ic { opacity: .45; }
+.cal-d.inplan { background: #EEE6FB; }
+.cal-d.did { background: #FFD9E8; }
+.cal-d.today { box-shadow: inset 0 0 0 2px var(--ink); }
+.cal-d .cal-dot { display: none; }
+.cal-legend { display: flex; justify-content: center; gap: 14px; margin: 10px 0 4px; font-size: 12px; color: var(--muted); }
+.cal-legend .lg { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.cal-legend .lg.did { background: #FFD9E8; } .cal-legend .lg.inplan { background: #EEE6FB; }
+.cal-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.cal-sum > div { background: var(--bg, #FBF7F2); border-radius: 14px; padding: 8px 4px; text-align: center; }
+.cal-sum b { display: block; font-size: 18px; font-weight: 900; }
+.cal-sum b small { font-size: 11px; margin-left: 2px; opacity: .7; }
+.cal-sum span { font-size: 11px; color: var(--muted); }
+.week-line { padding: 12px 16px; }
+.week-line .wl-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; font-size: 14px; }
+.week-line .wl-top b { font-size: 16px; }
+.plan-cta { margin: 0 0 12px; }
+.day-plan, .day-rec { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; margin: 4px 0 12px; }
+.day-plan b { font-size: 18px; } .day-plan small { color: var(--muted); }
+.day-rec .saved-summary { width: 100%; }
+.fold-sub { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-top: 2px; }
+.fold-body { padding: 0 16px 14px; }
+details.zone summary .z-today { margin-left: 6px; font-size: 11px; padding: 1px 8px; }
+details.zone summary .z-n { margin-left: auto; font-weight: 600; font-size: 12px; padding-left: 8px; }
+details.zone > summary { display: flex; align-items: center; }
+details.zone > summary .z-n { margin-left: auto; margin-right: 10px; }
+details.zone > summary::after { margin-left: 0; }
