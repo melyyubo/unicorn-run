@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '3.7';
+const APP_VERSION = '3.8';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -180,6 +180,8 @@ const App = {
     if (seen && seen !== APP_VERSION) setTimeout(() => this.toast(`已更新到新版本 ${APP_VERSION} ✨`), 1500);
     localStorage.setItem('ur:version', APP_VERSION);
     this.seed();
+    Coros.handleRedirect().then(ok => { if (ok) { this.toast('已連結 COROS ✅ 正在抓最近的運動'); this.corosSync(true); } else if (Coros.connected() && (!Coros.lastAt() || Date.now() - new Date(Coros.lastAt()) > 30 * 60 * 1000)) this.corosSync(false); })
+      .catch(e => this.toast(e.message));
     if (IS_OWNER && !Store.pref('profile')) Store.setPref('profile', { mode: 'owner' });
     const qm = new URLSearchParams(location.search).get('m');
     if (qm === 'walk' || qm === 'free') { localStorage.setItem('ur:mode-hint', qm); if (!new URLSearchParams(location.search).get('f')) history.replaceState(null, '', location.pathname); }
@@ -665,6 +667,59 @@ const App = {
       this.renderToday();
     } catch (e) { this.toast('讀取失敗：' + e.message); }
     finally { close(); }
+  },
+  // COROS：把手錶的一筆運動變成當天紀錄（手動記的不覆蓋）
+  corosApply(a, name) {
+    if (!a || !a.start || !(a.km > 0 || a.timeSec > 0)) return null;
+    const d = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(a.start), old = Store.get('record', d);
+    if (old && old.status && old.src !== 'coros') return null;
+    if (old && old.src === 'coros' && (old.actId === name || (old.km || 0) >= (a.km || 0))) return null;
+    const r = { status: 'done', km: a.km, timeSec: a.timeSec, paceSec: a.km && a.timeSec ? Math.round(a.timeSec / a.km) : null, hr: a.avgHr || undefined, src: 'coros', actId: name, updatedAt: new Date().toISOString() };
+    if (a.sport) r.sport = a.sport;
+    if (a.sport === 'swim') { r.swimM = Math.round(a.km * 1000); r.pace100 = a.km && a.timeSec ? Math.round(a.timeSec / (a.km * 10)) : null; r.paceSec = null; }
+    if (a.sport === 'bike' && a.km && a.timeSec) { r.speed = +(a.km / (a.timeSec / 3600)).toFixed(1); r.paceSec = null; }
+    if (a.ascent && (a.ascent > 150 || a.sport === 'hike' || a.sport === 'trail')) r.ascent = a.ascent;
+    if (eff(d).t === 'hike' && a.sport === 'hike') r.hikeSwap = true;
+    Object.keys(r).forEach(k => r[k] == null && delete r[k]);
+    Store.set('record', d, r);
+    if (a.points && a.points.length > 1) Store.set('track', d, a.points);
+    return d;
+  },
+  async corosPull(from, to) {
+    const files = await Coros.fits(from, to), days = [];
+    for (const f of files) {
+      try { const a = await parseActivityFile(new File([f.bytes], /\.fit$/i.test(f.name) ? f.name : f.name + '.fit')); const d = this.corosApply(a, f.name); if (d) days.push(d); }
+      catch (e) { /* 讀不懂的檔案略過 */ }
+    }
+    return { n: files.length, days };
+  },
+  // 打開 App／按同步：抓最近 3 天
+  async corosSync(loud) {
+    if (!Coros.connected()) return;
+    const close = loud ? this.loading('同步 COROS…') : () => {};
+    try {
+      const t = todayTW(), r = await this.corosPull(addDays(t, -2), t);
+      Coros.markSync();
+      r.days.forEach(d => this.postFeed(d));
+      if (r.days.length) { this.celebrate(); this.toast(`COROS 帶入 ${r.days.length} 筆紀錄 ✨`); this.renderAll(); }
+      else if (loud) this.toast('COROS 沒有新的運動');
+    } catch (e) { if (loud) this.toast(e.message); }
+    finally { close(); if (this.meSheet) this.renderMe(); }
+  },
+  // 匯入以前的紀錄：一週一週往回抓（COROS 每天最多給 50 個檔案）
+  async corosHistory(weeks) {
+    const close = this.loading('匯入以前的紀錄…', '一週一週往回抓，請稍等');
+    let got = 0, n = 0;
+    try {
+      const t = todayTW();
+      for (let w = 0; w < weeks; w++) {
+        const to = addDays(t, -7 * w), from = addDays(to, -6);
+        const r = await this.corosPull(from, to); got += r.days.length; n += r.n;
+        if (n >= 48) break;
+      }
+      this.toast(`匯入完成：${got} 筆${n >= 48 ? '（今天額度用完，明天再按一次可以抓更早的）' : ''}`);
+    } catch (e) { this.toast(got ? `已匯入 ${got} 筆，之後中斷：${e.message}` : e.message); }
+    finally { close(); this.renderAll(); }
   },
   useActivity() {
     const a = Store.get('activity', this.view); if (!a) return;
@@ -1527,16 +1582,23 @@ const App = {
         <p class="muted" style="font-size:12px;margin:10px 0 0;text-align:center">iPhone 側邊靜音鍵打開時聽不到</p>` },
       read: { ic: '👀', t: '好讀設定', sub: `大字${big ? '開' : '關'}`, body: `<div class="me-2"><button class="btn small ${big ? 'primary' : ''}" data-act="me-big">${big ? '✅ 大字模式：開' : '大字模式：關'}</button>
         ${IS_WALK ? `<button class="btn small" data-act="me-goal">每天目標 ${fmtNum(goal)} 步</button>` : ''}</div>` },
-      account: { ic: '☁️', t: '帳號與同步', sub: Cloud.signedIn() ? (Cloud.isAnon() ? '免登入' : '已登入') : '還沒登入', body: Cloud.signedIn()
-        ? (Cloud.isAnon() ? `<p class="me-line">免登入帳號：紀錄會自動備份。<br><span class="muted">換手機或刪掉 App 前，記得先設定 Email。</span></p><div class="me-2"><button class="btn small primary" data-act="me-upgrade">設定 Email（保存紀錄）</button><button class="btn small" data-act="sync-now">立即同步</button></div>`
-          : `<p class="me-line">已登入：${esc(c.session.email || '')}</p><div class="me-2"><button class="btn small primary" data-act="sync-now">立即同步</button><button class="btn small" data-act="signout">登出</button></div>`)
-        : `<p class="me-line muted">登入後換手機也看得到紀錄，還能加朋友。</p><button class="btn small primary block" data-act="settings">登入／註冊</button>` },
+      account: { ic: '☁️', t: '帳號與同步', sub: (Cloud.signedIn() ? (Cloud.isAnon() ? '免登入' : '已登入') : '還沒登入') + (Coros.connected() ? '・COROS' : ''), body: this.corosHTML() + (Cloud.signedIn()
+        ? (Cloud.isAnon() ? `<p class="me-line">免登入帳號：紀錄會自動備份。<br><span class="muted">換手機或刪掉 App 前，記得先設定 Email。</span></p><div class="me-2"><button class="btn small primary" data-act="me-upgrade">設定 Email（保存紀錄）</button><button class="btn small" data-act="sync-now">雲端備份</button></div>`
+          : `<p class="me-line">已登入：${esc(c.session.email || '')}</p><div class="me-2"><button class="btn small" data-act="sync-now">雲端備份</button><button class="btn small" data-act="signout">登出</button></div>`)
+        : `<p class="me-line muted">登入後換手機也看得到紀錄，還能加朋友。</p><button class="btn small primary block" data-act="settings">登入／註冊</button>`) },
       data: { ic: '💾', t: '資料', sub: '備份・匯出', body: `<div class="me-2">
         ${PLAN.length ? `<button class="btn small" data-act="ics-open">加到行事曆</button>` : ''}
         <button class="btn small" data-act="csv">匯出 CSV</button>
         <button class="btn small" data-act="backup">備份</button>
         <label class="btn small" style="display:inline-flex;align-items:center;justify-content:center">還原備份<input type="file" accept=".json,application/json" data-act="restore-file" hidden></label></div>` },
     };
+  },
+  corosHTML() {
+    if (!Coros.connected()) return `<div class="coros-box"><b>⌚ COROS 手錶</b><p class="muted">連結後，跑完打開 App 就自動帶入紀錄和路線。</p><button class="btn small primary block" data-act="coros-connect">連結 COROS</button></div>`;
+    const at = Coros.lastAt();
+    return `<div class="coros-box"><b>⌚ COROS 已連結</b><p class="muted">${at ? '上次同步：' + new Date(at).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '還沒同步'}</p>
+      <div class="me-2"><button class="btn small primary" data-act="coros-sync">立即同步</button><button class="btn small" data-act="coros-hist">匯入以前的紀錄</button></div>
+      <p class="center" style="margin:8px 0 0"><button class="link-btn" data-act="coros-off">取消連結</button></p></div>`;
   },
   meSheetHTML(k) { const x = this.meSections()[k]; return `<h2>${x.ic} ${x.t}<button class="icon-btn close" data-act="sheet-close">✕</button></h2>${x.body}`; },
   openMe(k) { this.sheet(this.meSheetHTML(k), () => false); this.meSheet = k; },
@@ -1674,6 +1736,10 @@ const App = {
       case 'pf': this.planFilter = el.dataset.f; this.renderPlan(); break;
       case 'cal-m': { const [y, m] = (this.calMonth || todayTW().slice(0, 7)).split('-').map(Number), x = new Date(Date.UTC(y, m - 1 + +el.dataset.n, 1)); this.calMonth = x.toISOString().slice(0, 7); this.renderPlan(); break; }
       case 'cal-today': this.calMonth = null; this.renderPlan(); break;
+      case 'coros-connect': Coros.connect().catch(e => this.toast(e.message)); break;
+      case 'coros-sync': this.corosSync(true); break;
+      case 'coros-hist': if (confirm('匯入過去 8 週的 COROS 運動？已經手動記錄的日子不會被蓋掉。')) this.corosHistory(8); break;
+      case 'coros-off': if (confirm('取消連結 COROS？已經帶入的紀錄會留著。')) { Coros.disconnect(); this.renderMe(); this.toast('已取消連結'); } break;
       case 'plan-tab': this.planTab = el.dataset.v; this.renderPlan(); window.scrollTo(0, 0); break;
       case 'zone-open': this.openZone(el.dataset.z); break;
       case 'fr-tab': this.frTab = el.dataset.v; this.renderFriends(); window.scrollTo(0, 0); break;
