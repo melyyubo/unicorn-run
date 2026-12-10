@@ -41,8 +41,23 @@ const Store = {
   reset() { this.data = null; try { localStorage.removeItem(LS_DATA); } catch (e) { /* ignore */ } this.load(); },
 };
 
+// 雲端位址與公開金鑰（publishable key 本來就是給 App 內嵌用的；每個人的資料由資料庫權限隔開）
+const CLOUD_DEFAULT = { url: 'https://cepupjojlzqbxewmfmdy.supabase.co', anon: 'sb_publishable_uP6LMUxWjDJVezVbqN6SJA_2_5XUNdy' };
+const APP_URL = 'https://melyyubo.github.io/unicorn-run/';
+
+function authMsg(j) {
+  const m = String(j.error_description || j.msg || j.message || j.error || '');
+  if (/invalid login credentials/i.test(m)) return 'Email 或密碼不對';
+  if (/email not confirmed/i.test(m)) return '還沒確認 Email：去信箱點確認信';
+  if (/already registered|already been registered/i.test(m)) return '這個 Email 已經註冊過，直接登入就好';
+  if (/password should be at least/i.test(m)) return '密碼至少 6 個字';
+  if (/rate limit|too many/i.test(m)) return '寄信太頻繁，請過幾分鐘再試';
+  if (/invalid.*email|unable to validate email/i.test(m)) return 'Email 格式不對';
+  return m || '登入失敗，請再試一次';
+}
+
 const Cloud = {
-  cfg() { return lsGet(LS_CLOUD) || {}; },
+  cfg() { const c = lsGet(LS_CLOUD) || {}; if (!c.url) c.url = CLOUD_DEFAULT.url; if (!c.anon) c.anon = CLOUD_DEFAULT.anon; return c; },
   saveCfg(c) { lsSet(LS_CLOUD, c); },
   configured() { const c = this.cfg(); return !!(c.url && c.anon); },
   signedIn() { const c = this.cfg(); return !!(c.session && c.session.refresh_token); },
@@ -53,12 +68,44 @@ const Cloud = {
       method: 'POST', headers: { apikey: c.anon, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
     });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error_description || j.msg || '登入失敗');
+    if (!r.ok) throw new Error(authMsg(j));
     c.session = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (j.expires_in - 60) * 1000, user_id: j.user && j.user.id, email: j.user && j.user.email };
     this.saveCfg(c);
     return c.session;
   },
   signIn(email, password) { return this.auth({ email, password }, 'password'); },
+  async call(path, method, body, tok) {
+    const c = this.cfg();
+    const r = await fetch(c.url.replace(/\/$/, '') + '/auth/v1/' + path, {
+      method, headers: Object.assign({ apikey: c.anon, 'Content-Type': 'application/json' }, tok ? { Authorization: 'Bearer ' + tok } : {}), body: body ? JSON.stringify(body) : undefined,
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(authMsg(j));
+    return j;
+  },
+  // 註冊：關掉「確認信」時會直接登入；開著時回傳 needConfirm
+  async signUp(email, password) {
+    const j = await this.call('signup?redirect_to=' + encodeURIComponent(APP_URL), 'POST', { email, password });
+    if (j.access_token) { this.keep(j); return { session: true }; }
+    return { needConfirm: true };
+  },
+  recover(email) { return this.call('recover?redirect_to=' + encodeURIComponent(APP_URL), 'POST', { email }); },
+  async setPassword(password) { return this.call('user', 'PUT', { password }, await this.token()); },
+  keep(j) {
+    const c = this.cfg();
+    c.session = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + ((+j.expires_in || 3600) - 60) * 1000, user_id: j.user && j.user.id, email: j.user && j.user.email };
+    this.saveCfg(c); return c.session;
+  },
+  // 信裡的連結點回來時（確認信、重設密碼），網址後面會帶登入資訊
+  async fromLink() {
+    const h = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+    if (!h.get('access_token') && !h.get('error')) return null;
+    history.replaceState(null, '', location.pathname + location.search);
+    if (h.get('error')) return { error: h.get('error_description') || '連結已失效，請重新寄一次' };
+    const user = await this.call('user', 'GET', null, h.get('access_token')).catch(() => ({}));
+    this.keep({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: h.get('expires_in'), user });
+    return { type: h.get('type') || 'signup' };
+  },
   async token() {
     const c = this.cfg();
     if (!c.session) throw new Error('尚未登入');

@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '2.6';
+const APP_VERSION = '2.7';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -193,6 +193,23 @@ const App = {
     });
     this.today = todayTW();
     if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+    Cloud.fromLink().then(r => {
+      if (!r) return;
+      if (r.error) { this.toast(r.error); return; }
+      if (r.type === 'recovery') this.openNewPassword();
+      else { this.toast('Email 確認完成，已登入 🎉'); this.doSync(); }
+    }).catch(() => {});
+  },
+  openNewPassword() {
+    this.sheet(`<h2>設定新密碼<button class="icon-btn close" data-act="sheet-close">✕</button></h2>
+      <div class="field"><label>新密碼（至少 6 個字）</label><input id="newPw" type="password" autocomplete="new-password"></div>
+      <button class="btn primary block" style="margin-top:12px" data-act="set-pw">儲存新密碼</button>`, async (act) => {
+      if (act !== 'set-pw') return false;
+      const pw = document.getElementById('newPw').value;
+      if (pw.length < 6) { this.toast('密碼至少 6 個字'); return true; }
+      try { await Cloud.setPassword(pw); this.closeSheet(); this.toast('新密碼已儲存，之後用它登入'); } catch (e) { this.toast(e.message); }
+      return true;
+    });
   },
 
   // 初次使用：匯入 Notebook 課表裡 12/05–12/07 已完成的紀錄
@@ -1039,15 +1056,15 @@ const App = {
   openSettings() {
     const c = Cloud.cfg();
     const draw = () => `<h2>⚙︎ 設定<button class="icon-btn close" data-act="sheet-close">✕</button></h2>
-      <div class="card" style="margin-top:0"><h3 style="margin-top:0">☁️ 雲端同步＋小咩教練</h3>
+      <div class="card" style="margin-top:0"><h3 style="margin-top:0">☁️ 帳號與同步</h3>
         ${Cloud.signedIn() ? `<div class="okmsg">已登入：${esc(c.session.email || '')}</div>
           <div class="row"><button class="btn small primary" data-act="sync-now">立即同步</button><button class="btn small" data-act="signout">登出</button></div>`
-        : `<p class="muted">手機和電腦看到同一份紀錄、COROS 自動帶入、每天的教練回饋，都需要先設定雲端。第一次設定會由 Claude 帶你完成。</p>
-          <div class="field"><label>Supabase 網址</label><input data-c="url" value="${esc(c.url || '')}" placeholder="https://xxxx.supabase.co" autocapitalize="off"></div>
-          <div class="field" style="margin-top:6px"><label>Supabase 公開金鑰（anon key）</label><input data-c="anon" value="${esc(c.anon || '')}" autocapitalize="off"></div>
-          <div class="field" style="margin-top:6px"><label>Email</label><input data-c="email" type="email" value="${esc((c.session && c.session.email) || c.email || '')}" autocapitalize="off"></div>
-          <div class="field" style="margin-top:6px"><label>密碼</label><input data-c="password" type="password" autocomplete="current-password"></div>
-          <button class="btn primary block" style="margin-top:10px" data-act="signin">登入並同步</button>`}
+        : `<p class="muted">登入後，換手機或用電腦都看得到同一份紀錄。不登入也能用，紀錄會存在這支手機。</p>
+          <div class="seg-tabs auth-seg"><button data-act="auth-mode" data-v="in" class="${this.authMode !== 'up' ? 'on' : ''}">登入</button><button data-act="auth-mode" data-v="up" class="${this.authMode === 'up' ? 'on' : ''}">第一次用？註冊</button></div>
+          <div class="field" style="margin-top:8px"><label>Email</label><input data-c="email" type="email" inputmode="email" autocomplete="email" value="${esc(c.email || '')}" autocapitalize="off"></div>
+          <div class="field" style="margin-top:6px"><label>密碼${this.authMode === 'up' ? '（至少 6 個字）' : ''}</label><input data-c="password" type="password" autocomplete="${this.authMode === 'up' ? 'new-password' : 'current-password'}"></div>
+          <button class="btn primary block" style="margin-top:10px" data-act="${this.authMode === 'up' ? 'signup' : 'signin'}">${this.authMode === 'up' ? '註冊並開始' : '登入'}</button>
+          ${this.authMode === 'up' ? '' : '<button class="link-btn" data-act="forgot">忘記密碼？</button>'}`}
       </div>
       <div class="card"><h3 style="margin-top:0">🔔 提醒</h3><button class="btn small" data-act="ics-open">加到行事曆（Google／iPhone）</button></div>
       <div class="card"><h3 style="margin-top:0">💾 資料</h3><div class="tools">
@@ -1056,14 +1073,29 @@ const App = {
         <button class="btn small" data-act="csv">匯出 CSV</button>
         <button class="btn small" data-act="reset">重置全部</button></div></div>
       <p class="muted" style="text-align:center">跑跑小咩 v${APP_VERSION}・資料先存在這支手機，連上網路後同步</p>`;
-    this.sheet(draw(), async (act) => {
-      if (act === 'signin') {
-        const box = document.getElementById('sheetRoot');
-        const v = k => (box.querySelector(`[data-c="${k}"]`) || {}).value || '';
-        const cfg = Cloud.cfg(); cfg.url = v('url').trim(); cfg.anon = v('anon').trim(); cfg.email = v('email').trim(); Cloud.saveCfg(cfg);
-        const close = this.loading('登入中…');
-        try { await Cloud.signIn(cfg.email, v('password')); close(); this.closeSheet(); await this.doSync(); }
-        catch (e) { close(); this.toast(e.message); }
+    this.sheet(draw(), async (act, el) => {
+      const box = document.getElementById('sheetRoot');
+      const v = k => ((box.querySelector(`[data-c="${k}"]`) || {}).value || '').trim();
+      if (act === 'auth-mode') { this.authMode = el.dataset.v; this.sheetUpdate(draw()); return true; }
+      if (act === 'signin' || act === 'signup') {
+        const email = v('email'), pw = v('password');
+        if (!/^\S+@\S+\.\S+$/.test(email)) { this.toast('請填 Email'); return true; }
+        if (pw.length < 6) { this.toast('密碼至少 6 個字'); return true; }
+        const cfg = Cloud.cfg(); cfg.email = email; Cloud.saveCfg(cfg);
+        const close = this.loading(act === 'signup' ? '註冊中…' : '登入中…');
+        try {
+          if (act === 'signup') {
+            const r = await Cloud.signUp(email, pw); close();
+            if (r.needConfirm) { this.authMode = 'in'; this.sheetUpdate(draw()); this.toast('確認信已寄出：去信箱點連結，再回來登入'); return true; }
+          } else { await Cloud.signIn(email, pw); close(); }
+          this.closeSheet(); this.toast(act === 'signup' ? '註冊完成 🎉' : '登入成功'); await this.doSync();
+        } catch (e) { close(); this.toast(e.message); }
+        return true;
+      }
+      if (act === 'forgot') {
+        const email = v('email');
+        if (!/^\S+@\S+\.\S+$/.test(email)) { this.toast('先在上面填 Email，再按忘記密碼'); return true; }
+        try { await Cloud.recover(email); this.toast('重設密碼的信已寄出，去信箱點連結'); } catch (e) { this.toast(e.message); }
         return true;
       }
       if (act === 'signout') { Cloud.signOut(); this.sheetUpdate(draw()); this.toast('已登出'); return true; }
@@ -1080,7 +1112,7 @@ const App = {
   },
 
   async doSync() {
-    if (!Cloud.configured() || !Cloud.signedIn()) { this.toast('還沒設定雲端同步，資料目前存在這支手機'); this.openSettings(); return; }
+    if (!Cloud.configured() || !Cloud.signedIn()) { this.toast('登入後就能同步，紀錄目前存在這支手機'); this.openSettings(); return; }
     if (!navigator.onLine) { this.toast('目前離線，紀錄已存在手機，有網路再同步'); return; }
     const close = this.loading('同步中…', '上傳紀錄、抓 COROS 與教練回饋');
     try {
