@@ -613,3 +613,6 @@ canvas.share-preview, img.share-preview, .share-preview { border: 0 !important; 
 /* 分享選單裡的小選項列一律等寬撐滿（對稱） */
 #sheetRoot .seg-tabs:not(.wrap) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 #sheetRoot .seg-tabs:not(.wrap) button { white-space: nowrap; }
+/* v2.7 登入 */
+.link-btn { display: block; margin: 10px auto 0; background: none; border: 0; color: var(--ink); opacity: .6; font-weight: 700; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.card .btn.small[data-act="ics-open"] { display: flex; width: 100%; justify-content: center; }
