@@ -878,3 +878,60 @@ details.move-row .mr-b { padding: 0 14px 12px 48px; font-size: 14px; display: fl
 #tab-today.slide-l { animation: slideL .22s ease-out; }
 #tab-today.slide-r { animation: slideR .22s ease-out; }
 .rest-note { text-align: center; font-weight: 800; font-size: 16px; margin: 14px 0 6px; }
+/* v3.10 我的：方塊改橫排，整頁不用滑 */
+.me-tiles .tile { flex-direction: row; justify-content: flex-start; text-align: left; padding: 12px 12px; gap: 10px; }
+.me-tiles .tile .tile-ic { width: 40px; height: 40px; border-radius: 14px; flex: none; }
+.me-tiles .tile .tile-ic .ic { width: 24px; height: 24px; }
+.me-tiles .tile .tile-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.me-ver { margin: 4px 0 0; font-size: 12px; }
+/* v3.10 統計：本週進度 */
+.wk-top { display: flex; justify-content: space-between; align-items: baseline; font-weight: 900; }
+.wk-top small { font-size: 12px; color: var(--muted); font-weight: 700; margin-left: 4px; }
+.wk-top b { font-size: 26px; }
+.wk-bar { height: 10px; border-radius: 99px; background: var(--lav); overflow: hidden; margin: 8px 0 12px; }
+.wk-bar i { display: block; height: 100%; border-radius: 99px; background: var(--ink); }
+.wk-cols { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; font-size: 11px; color: var(--muted); font-weight: 800; }
+.wk-cols > div.t { color: var(--ink); }
+.wk-cols > div.f { opacity: .55; }
+.wk-col { position: relative; display: block; height: 64px; margin: 0 auto 4px; width: 16px; }
+.wk-col u, .wk-col i { position: absolute; bottom: 0; left: 0; right: 0; border-radius: 6px; }
+.wk-col u { background: var(--lav); }
+.wk-col i { background: var(--ink); }
+.wk-col em { position: absolute; bottom: 0; left: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--t-acc, var(--pink2)); }
+.wk-nums, .wk-all { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; gap: 6px; }
+.wk-nums { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--hair); }
+.wk-nums b, .wk-all b { display: block; font-size: 20px; font-weight: 900; }
+.wk-nums b small, .wk-all b small { font-size: 11px; margin-left: 2px; }
+.wk-nums span, .wk-all span { font-size: 11px; color: var(--muted); }
+/* v3.10 保養：今天做這組＋本週圓點＋打勾 */
+.care-today .ct-row { display: flex; align-items: center; gap: 12px; }
+.care-today .tile-ic { width: 52px; height: 52px; border-radius: 18px; background: var(--lav); display: grid; place-items: center; flex: none; }
+.care-today .tile-ic .ic { width: 30px; height: 30px; }
+.care-today .ct-tx { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.care-today .ct-tx b { font-size: 18px; font-weight: 900; }
+.care-today .ct-tx small { font-size: 12px; color: var(--muted); }
+.care-today .btn { flex: none; min-width: 84px; }
+.care-today .ct-dots { display: flex; align-items: center; gap: 6px; margin-top: 12px; }
+.care-today .ct-dots i { flex: 1; height: 8px; border-radius: 99px; background: var(--lav); }
+.care-today .ct-dots i.on { background: var(--ink); }
+.care-today .ct-dots span { font-size: 12px; font-weight: 900; margin-left: 4px; }
+.care-week .cw-top { display: flex; justify-content: space-between; align-items: baseline; }
+.care-week .cw-top b { font-size: 13px; }
+.cw-days { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 11px; font-weight: 800; color: var(--muted); }
+.cw-days > div.t { color: var(--ink); }
+.cw-days > div.f { opacity: .5; }
+.cw-days i { display: block; width: 26px; height: 26px; border-radius: 50%; margin: 0 auto 4px; background: var(--lav); }
+.cw-days i.lv1 { background: linear-gradient(to top, var(--t-acc, var(--pink2)) 50%, var(--lav) 50%); }
+.cw-days i.lv2 { background: var(--t-acc, var(--pink2)); }
+.zone-tiles { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.zone-tiles .tile { padding: 12px 6px 10px; border-radius: 18px; }
+.zone-tiles .tile .tile-ic { width: 38px; height: 38px; border-radius: 13px; }
+.zone-tiles .tile .tile-ic .ic { width: 22px; height: 22px; }
+.zone-tiles .tile b { font-size: 13px; }
+.zone-tiles .tile.hot { box-shadow: 0 1px 0 var(--hair); background: var(--soft-bg, var(--lav)); }
+.mv-hint { font-size: 12px; color: var(--muted); text-align: center; margin: 4px 0 8px; }
+.mv-wrap { display: flex; align-items: flex-start; gap: 8px; }
+.mv-wrap details.move-row { flex: 1; min-width: 0; }
+.mv-check { flex: none; width: 40px; height: 40px; margin-top: 3px; border-radius: 50%; border: 0; background: #FFFFFF; box-shadow: 0 1px 0 var(--hair); font: inherit; font-size: 18px; font-weight: 900; color: #FFFFFF; cursor: pointer; }
+.mv-wrap.ok .mv-check { background: var(--ink); }
+.mv-wrap.ok .mr-t { text-decoration: line-through; opacity: .6; }
