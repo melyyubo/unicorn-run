@@ -877,3 +877,4 @@ details.move-row .mr-b { padding: 0 14px 12px 48px; font-size: 14px; display: fl
 @keyframes slideR { from { transform: translateX(-28px); opacity: .4; } to { transform: none; opacity: 1; } }
 #tab-today.slide-l { animation: slideL .22s ease-out; }
 #tab-today.slide-r { animation: slideR .22s ease-out; }
+.rest-note { text-align: center; font-weight: 800; font-size: 16px; margin: 14px 0 6px; }
