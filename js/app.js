@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '3.9.2';
+const APP_VERSION = '3.10';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -63,6 +63,10 @@ const YOGA_TYPES = { yoga: '瑜伽', pilates: '皮拉提斯', stretch: '伸展' 
 const BALL_TYPES = { badminton: '羽球', tennis: '網球', pingpong: '桌球', basketball: '籃球', volleyball: '排球', other: '其他' };
 const DANCE_TYPES = { kpop: 'K-pop', street: '街舞', jazz: '爵士', ballet: '芭蕾', latin: '國標', other: '其他' };
 const sportOf = r => (r && r.sport) || (r && r.hikeSwap ? 'hike' : 'run');
+// 完成狀態：手錶帶進來的也會判斷——跑步距離不到課表 8 成就算「微調」
+const statusOf = (r, d) => { if (!r || !r.status) return ''; if (r.status !== 'done') return r.status; const p = inPlan(d) ? eff(d) : null;
+  return p && p.km && r.km && ['run', 'trail'].includes(sportOf(r)) && r.km < p.km * 0.8 ? 'adj' : 'done'; };
+const STATUS_ZH = { done: '✅ 完成', adj: '🔧 微調', rest: '💤 休息' };
 const runKm = r => (['run', 'trail', 'hike'].includes(sportOf(r)) ? +r.km || 0 : 0);   // 跑量只算跑步＋越野＋爬山
 const fmtNum = n => Number(n).toLocaleString('en-US');
 // 一筆紀錄的數據（今日卡片與分享圖共用）：[key, 英文標, 中文標, 值, 單位]
@@ -474,9 +478,9 @@ const App = {
   },
   recordCard(d, p, rec) {
     const editing = this.formOpen || (!rec);
-    let h = `<div class="card pinkish" id="recordCard"><h2>📝 今日紀錄</h2>`;
+    let h = `<div class="card pinkish" id="recordCard"><h2>📝 ${d === todayTW() ? '今日紀錄' : '這天紀錄'}</h2>`;
     if (rec && !this.formOpen) {
-      const st = { done: '✅ 已完成', adj: '🔧 微調完成', rest: '💤 休息／改期' }[rec.status] || '已記錄';
+      const st = { done: '✅ 已完成', adj: '🔧 微調完成', rest: '💤 休息／改期' }[statusOf(rec, d)] || '已記錄';
       h += `<div class="row wrap"><span class="chip">${st}</span><span class="chip butter">${SPORTS[sportOf(rec)].ico} ${SPORTS[sportOf(rec)].name}</span>${rec.hikeSwap && sportOf(rec) === 'hike' && p.t !== 'hike' ? '<span class="chip white">以山代訓</span>' : ''}${rec.src === 'coros' ? '<span class="chip white">⌚ COROS</span>' : ''}${rec.src === 'fit' ? '<span class="chip white">⌚ 手錶檔</span>' : ''}</div>`;
       const ss = sportStats(rec).slice(0, 4), crs = crownsFor(d);
       if (crs.length) h += `<div class="crown-row">${crs.map(c => `<span class="crown-chip">👑 ${c.zh}</span>`).join('')}</div>`;
@@ -779,8 +783,9 @@ const App = {
         await new Promise(r => setTimeout(r, 250));   // 慢慢問，不要被 COROS 當成異常
       }
       Coros.setQueue(q);
-      Coros.setDiag({ ok: true, msg: `舊紀錄：清單 ${seen} 筆，先放摘要 ${got} 筆，排隊抓檔案 ${q.length} 筆`, kinds: got ? '' : raw });
-      this.toast(seen ? `找到 ${seen} 筆：先放 ${got} 筆${q.length ? `，${q.length} 筆每天在背景抓（每天 45 筆）` : ''}` : 'COROS 清單是空的');
+      const days = Math.ceil(q.length / 45);
+      Coros.setDiag({ ok: true, msg: `找到 ${seen} 筆舊紀錄${got ? `，已放上月曆 ${got} 筆` : ''}${q.length ? `，其他 ${q.length} 筆會在背景慢慢補（約 ${days} 天）` : ''}`, kinds: got ? '' : raw });
+      this.toast(seen ? (got ? `已放上月曆 ${got} 筆` : `找到 ${seen} 筆`) + (q.length ? `，其他約 ${days} 天補完` : '') : 'COROS 沒有找到紀錄');
     } catch (e) {
       Coros.setQueue(q);
       Coros.setDiag({ ok: false, msg: `舊紀錄中斷（已匯入 ${got} 筆）：${e.message}` });
@@ -921,6 +926,7 @@ const App = {
     if (!tabs.some(x => x[0] === this.planTab)) this.planTab = 'cal';
     let h = `<div class="pg-tabs">${tabs.map(([k, l]) => `<button data-act="plan-tab" data-v="${k}" class="${this.planTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
     if (this.planTab === 'stat') {
+      h += this.weekCard();
       h += `<div class="card"><div class="seg-tabs">${[['week', '每週'], ['month', '每月']].map(([k, l]) => `<button data-act="sum" data-m="${k}" class="${this.sumMode === k ? 'on' : ''}">${l}</button>`).join('')}</div>${this.summaryTable()}</div>`;
       document.getElementById('tab-plan').innerHTML = ICO(h); return;
     }
@@ -972,7 +978,7 @@ const App = {
     if (ip) h += `<div class="day-plan"><span class="chip">${ti.icon} ${ti.name}</span><b>${esc(p.title)}</b><small>${p.km ? (+p.km) + ' km・' : ''}${esc(p.pace || '')}</small></div>`;
     if (r && r.status) {
       const ss = sportStats(r).slice(0, 3);
-      h += r.status === 'rest' ? `<p class="center muted">💤 休息日</p>` : `<div class="day-rec"><span class="chip butter">${SPORTS[sportOf(r)].ico} ${SPORTS[sportOf(r)].name}</span>
+      h += r.status === 'rest' ? `<p class="center muted">💤 休息日</p>` : `<div class="day-rec"><div class="row wrap" style="justify-content:center">${ip ? `<span class="chip ${statusOf(r, d) === 'adj' ? 'white' : ''}">${STATUS_ZH[statusOf(r, d)]}</span>` : ''}<span class="chip butter">${SPORTS[sportOf(r)].ico} ${SPORTS[sportOf(r)].name}</span></div>
         <div class="saved-summary c${ss.length === 2 ? 2 : ss.length === 1 ? 1 : 3}">${ss.map(([k, en, zh, v, u]) => `<div><b>${esc(v)}${u && u !== 'bpm' ? `<small>${u}</small>` : ''}</b><span>${zh}</span></div>`).join('')}</div></div>`;
     } else if (!ip) h += `<p class="center muted">${d > todayTW() ? '還沒到' : '這天沒有紀錄'}</p>`;
     const done = r && r.status && r.status !== 'rest';
@@ -984,6 +990,25 @@ const App = {
     });
   },
 
+  // 統計頁最上面：本週進度（已跑／課表）＋每天小長條＋全部累計
+  weekCard() {
+    const t = todayTW(), rs = Store.all('record');
+    const ws = IS_OWNER && PLAN_START && inPlan(t) ? addDays(PLAN_START, Math.floor(dayIndex(t) / 7) * 7) : addDays(t, -((dObj(t).getUTCDay() + 6) % 7));
+    const days = [...Array(7)].map((_, i) => addDays(ws, i));
+    const kmOf = r => r && r.status && r.status !== 'rest' && ['run', 'trail', 'hike'].includes(sportOf(r)) ? (+r.km || 0) : 0;
+    let km = 0, goal = 0, runs = 0, moves = 0;
+    const cols = days.map(d => { const r = rs[d], p = inPlan(d) ? eff(d) : null, k = kmOf(r), g = p && p.km ? +p.km : 0;
+      km += k; goal += g; if (k) runs++; if (r && r.status && r.status !== 'rest') moves++; return { d, k, g, did: !!(r && r.status && r.status !== 'rest') }; });
+    const mx = Math.max(1, ...cols.map(c => Math.max(c.k, c.g)));
+    const pct = goal ? Math.min(100, km / goal * 100) : 0;
+    let tot = 0, n = 0, long = 0;
+    Object.values(rs).forEach(r => { const k = kmOf(r); if (k) { tot += k; n++; long = Math.max(long, k); } });
+    return `<div class="card wk-card"><div class="wk-top"><span>本週 <small>${md(ws)}–${md(days[6])}</small></span><b>${km.toFixed(1)}${goal ? `<small> / ${goal.toFixed(0)} km</small>` : '<small> km</small>'}</b></div>
+      ${goal ? `<div class="wk-bar"><i style="width:${pct}%"></i></div>` : ''}
+      <div class="wk-cols">${cols.map(c => `<div class="${c.d === t ? 't' : ''} ${c.d > t ? 'f' : ''}"><span class="wk-col">${c.g ? `<u style="height:${c.g / mx * 100}%"></u>` : ''}${c.k ? `<i style="height:${c.k / mx * 100}%"></i>` : c.did ? '<em></em>' : ''}</span>${wd(c.d)}</div>`).join('')}</div>
+      <div class="wk-nums"><div><b>${runs}</b><span>本週跑步</span></div><div><b>${moves}</b><span>本週運動天</span></div><div><b>${goal ? Math.round(pct) + '%' : '–'}</b><span>課表進度</span></div></div></div>
+      <div class="card wk-all"><div><b>${tot.toFixed(0)}<small>km</small></b><span>全部里程</span></div><div><b>${n}</b><span>跑步次數</span></div><div><b>${long.toFixed(1)}<small>km</small></b><span>最長一次</span></div></div>`;
+  },
   summaryTable() {
     const recs = Store.all('record');
     const groups = new Map();
@@ -1081,14 +1106,47 @@ const App = {
   },
 
   /* ---------- 髖足踝專區 ---------- */
+  // 保養打勾紀錄：prefs.care = { 日期: { 分類: [做完的動作序號] } }，只留 90 天
+  care(d) { return (Store.pref('care', {}) || {})[d] || {}; },
+  careToggle(d, z, i) {
+    const all = Object.assign({}, Store.pref('care', {})), day = Object.assign({}, all[d]), n = new Set(day[z] || []);
+    n.has(i) ? n.delete(i) : n.add(i);
+    if (n.size) day[z] = [...n]; else delete day[z];
+    if (Object.keys(day).length) all[d] = day; else delete all[d];
+    const cut = addDays(todayTW(), -90); Object.keys(all).forEach(k => { if (k < cut) delete all[k]; });
+    Store.setPref('care', all);
+    const r = ZONE_ROUTINES[z]; return r && n.size === r.items.length;
+  },
+  careLevel(d) { // 0 沒做、1 做一點、2 做完一組
+    const c = this.care(d); let lv = 0;
+    Object.entries(c).forEach(([z, n]) => { const r = ZONE_ROUTINES[z]; if (!r || !n.length) return; lv = Math.max(lv, n.length >= r.items.length ? 2 : 1); });
+    return lv;
+  },
   renderZone() {
     const d = todayTW(), p = eff(d);
-    const zs = this.todaysZones(p);
-    let h = '';
+    const zs = this.todaysZones(p), z0 = zs[0], r0 = ZONE_ROUTINES[z0];
     const favIds = Object.keys(Store.all('fav')).filter(id => Store.get('fav', id));
+    let h = '';
+    // 今天做這組
+    if (r0) {
+      const got = (this.care(d)[z0] || []).length, all = r0.items.length, fin = got >= all;
+      const mins = (r0.when.match(/約\s*(\d+)\s*分鐘/) || [])[1];
+      h += `<div class="card care-today ${fin ? 'fin' : ''}"><p class="fr-lab">今天做這組</p>
+        <div class="ct-row"><span class="tile-ic">${r0.emoji}</span><div class="ct-tx"><b>${esc(r0.name)}</b><small>${all} 個動作${mins ? `・約 ${mins} 分鐘` : ''}</small></div>
+        <button class="btn ${fin ? '' : 'primary'}" data-act="zone-open" data-z="${z0}">${fin ? '✓ 做完了' : got ? '繼續' : '開始'}</button></div>
+        <div class="ct-dots">${r0.items.map((_, i) => `<i class="${i < got ? 'on' : ''}"></i>`).join('')}<span>${got}/${all}</span></div></div>`;
+    }
+    // 本週保養
+    const ws = addDays(d, -((dObj(d).getUTCDay() + 6) % 7));
+    let streak = 0; for (let x = this.careLevel(d) === 2 ? d : addDays(d, -1); this.careLevel(x) === 2; x = addDays(x, -1)) streak++;
+    h += `<div class="card care-week"><div class="cw-top"><p class="fr-lab">本週保養</p>${streak ? `<b>連續 ${streak} 天 🔥</b>` : ''}</div>
+      <div class="cw-days">${[...Array(7)].map((_, i) => { const x = addDays(ws, i), lv = this.careLevel(x);
+        return `<div class="${x === d ? 't' : ''} ${x > d ? 'f' : ''}"><i class="lv${lv}"></i>${wd(x)}</div>`; }).join('')}</div></div>`;
+    // 所有分類（今天的排前面）
+    const counts = {}; Object.values(Store.pref('care', {}) || {}).forEach(day => Object.entries(day).forEach(([z, n]) => { const r = ZONE_ROUTINES[z]; if (r && n.length >= r.items.length) counts[z] = (counts[z] || 0) + 1; }));
     const zEntries = Object.entries(ZONE_ROUTINES).sort((a, b) => (zs.includes(b[0]) ? 1 : 0) - (zs.includes(a[0]) ? 1 : 0));
-    h += `<div class="tile-grid">${zEntries.map(([k, r]) => `<button class="tile ${zs.includes(k) ? 'hot' : ''}" data-act="zone-open" data-z="${k}">
-      ${zs.includes(k) ? '<span class="tile-tag">今天</span>' : ''}<span class="tile-ic">${r.emoji}</span><b>${esc(r.name)}</b><small>${r.items.length} 個動作・${(VIDEOS[k] || []).length} 部影片</small></button>`).join('')}
+    h += `<div class="tile-grid zone-tiles">${zEntries.map(([k, r]) => `<button class="tile ${zs.includes(k) ? 'hot' : ''}" data-act="zone-open" data-z="${k}">
+      <span class="tile-ic">${r.emoji}</span><b>${esc(r.name)}</b><small>${counts[k] ? `做過 ${counts[k]} 次` : `${r.items.length} 個動作`}</small></button>`).join('')}
       ${favIds.length ? `<button class="tile" data-act="zone-open" data-z="_fav"><span class="tile-ic">⭐</span><b>我的收藏</b><small>${favIds.length} 部影片</small></button>` : ''}</div>`;
     document.getElementById('tab-zone').innerHTML = ICO(h);
   },
@@ -1103,14 +1161,19 @@ const App = {
       const r = ZONE_ROUTINES[key], vids = (VIDEOS[key] || []).filter(v => this.vidLang === 'all' || v.lang === this.vidLang);
       let h = `<h2>${r.emoji} ${esc(r.name)}<button class="icon-btn close" data-act="sheet-close">✕</button></h2><p class="muted" style="margin:-4px 0 8px">${esc(r.when)}</p>
         <div class="pg-tabs"><button data-act="zp" data-v="moves" class="${pane === 'moves' ? 'on' : ''}">動作（${r.items.length}）</button><button data-act="zp" data-v="vids" class="${pane === 'vids' ? 'on' : ''}">影片（${(VIDEOS[key] || []).length}）</button></div>`;
-      if (pane === 'moves') h += r.items.map((it, i) => `<details class="move-row"><summary><b class="tm-n">${i + 1}</b><span class="mr-t">${esc(it.n.replace(/\s*\(.*\)$/, ''))}<small>${esc(it.reps)}</small></span></summary>
-          <div class="mr-b"><span class="chip white rep">${esc(it.band)}</span><div>${esc(it.cue)}</div><div class="muted">💡 ${esc(it.why)}</div></div></details>`).join('');
+      if (pane === 'moves') { const got = new Set(this.care(d)[key] || []);
+        h += `<p class="mv-hint">做完一個就按右邊打勾</p>` + r.items.map((it, i) => `<div class="mv-wrap ${got.has(i) ? 'ok' : ''}"><details class="move-row"><summary><b class="tm-n">${i + 1}</b><span class="mr-t">${esc(it.n.replace(/\s*\(.*\)$/, ''))}<small>${esc(it.reps)}</small></span></summary>
+          <div class="mr-b"><span class="chip white rep">${esc(it.band)}</span><div>${esc(it.cue)}</div><div class="muted">💡 ${esc(it.why)}</div></div></details>
+          <button class="mv-check" data-act="zc" data-i="${i}" aria-label="做完了">${got.has(i) ? '✓' : ''}</button></div>`).join(''); }
       else h += `<div class="seg-tabs">${[['all', '全部'], ['zh', '中文'], ['en', 'English']].map(([k, l]) => `<button data-act="zl" data-l="${k}" class="${this.vidLang === k ? 'on' : ''}">${l}</button>`).join('')}</div>`
         + (vids.length ? vids.map(v => this.videoRow(v)).join('') : `<p class="muted center">這個分類目前沒有${this.vidLang === 'zh' ? '中文' : '英文'}影片。</p>`);
       return h;
     };
     this.sheet(draw(), (act, el) => {
       if (act === 'zp') { pane = el.dataset.v; this.sheetUpdate(draw()); return true; }
+      if (act === 'zc') { const fin = this.careToggle(d, key, +el.dataset.i); this.sheetUpdate(draw()); this.renderZone();
+        if (fin) { this.toast(`${ZONE_ROUTINES[key].name} 做完了！`); try { Music.cheer(); } catch (e) { /* ignore */ } }
+        return true; }
       if (act === 'zl') { this.vidLang = el.dataset.l; this.sheetUpdate(draw()); return true; }
       return false;
     });
@@ -1492,7 +1555,7 @@ const App = {
         const myC = S.cheers.some(c => c.from_id === uid && c.to_id === p.id && c.d === t && c.kind === (today ? 'cheer' : 'poke'));
         const n = today ? S.cheers.filter(c => c.to_id === p.id && c.d === t && c.kind === 'cheer').length : 0;
         h += `<div class="fr-post">${this.avatar(p, 40)}<div class="fr-pt"><b>${esc(p.name)}</b> ${today ? esc(today.label) : '今天還沒動'}
-          <small>${today ? (today.mins ? today.mins + ' 分鐘' : '今天') : last ? `${md(last.d)} ${esc(last.label)}` : '這週還沒有紀錄'}</small></div>
+          <small>${today ? (today.mins ? today.mins + ' 分鐘' : '今天') : last ? `上次：${md(last.d)} ${esc(last.label)}` : '這週還沒有紀錄'}</small></div>
           ${today ? `<button class="fr-cheer ${myC ? 'on' : ''}" data-act="fr-cheer" data-id="${p.id}" data-k="cheer">♥ ${myC ? '已加油' : '加油'}${n ? ' ' + n : ''}</button>`
             : `<button class="fr-cheer poke ${myC ? 'on' : ''}" data-act="fr-cheer" data-id="${p.id}" data-k="poke">${myC ? '已戳' : '戳一下'}</button>`}</div>`;
       }
@@ -1655,9 +1718,8 @@ const App = {
     h += `<div class="card theme-card"><p class="fr-lab">主題色</p><div class="theme-dots">${Object.entries(Theme.LIST).map(([k, t]) =>
       `<button data-act="theme-set" data-v="${k}" class="${k === tc ? 'on' : ''}" aria-label="${t.name}"><i style="background:linear-gradient(135deg, ${t.bg} 0 50%, ${t.ink} 50% 78%, ${t.acc} 78%)"></i><span>${t.name}</span></button>`).join('')}</div></div>`;
     const sec = this.meSections();
-    h += `<div class="tile-grid">${Object.entries(sec).map(([k, x]) => `<button class="tile" data-act="set-open" data-v="${k}"><span class="tile-ic">${x.ic}</span><b>${x.t}</b><small>${x.sub}</small></button>`).join('')}</div>
-      <p class="muted center">跑跑小咩 v${APP_VERSION}</p>
-      <p class="center"><button class="link-btn danger-link" data-act="reset">重置全部資料</button></p>`;
+    h += `<div class="tile-grid me-tiles">${Object.entries(sec).map(([k, x]) => `<button class="tile" data-act="set-open" data-v="${k}"><span class="tile-ic">${x.ic}</span><span class="tile-tx"><b>${x.t}</b><small>${x.sub}</small></span></button>`).join('')}</div>
+      <p class="muted center me-ver">跑跑小咩 v${APP_VERSION}</p>`;
     if (this.meSheet && sec[this.meSheet] && document.querySelector('#sheetRoot .sheet')) this.sheetUpdate(this.meSheetHTML(this.meSheet));
     document.getElementById('tab-me').innerHTML = ICO(h);
   },
@@ -1680,7 +1742,8 @@ const App = {
         ${PLAN.length ? `<button class="btn small" data-act="ics-open">加到行事曆</button>` : ''}
         <button class="btn small" data-act="csv">匯出 CSV</button>
         <button class="btn small" data-act="backup">備份</button>
-        <label class="btn small" style="display:inline-flex;align-items:center;justify-content:center">還原備份<input type="file" accept=".json,application/json" data-act="restore-file" hidden></label></div>` },
+        <label class="btn small" style="display:inline-flex;align-items:center;justify-content:center">還原備份<input type="file" accept=".json,application/json" data-act="restore-file" hidden></label></div>
+        <p class="center" style="margin:16px 0 0"><button class="link-btn danger-link" data-act="reset">重置全部資料</button></p>` },
     };
   },
   corosHTML() {
@@ -1690,7 +1753,7 @@ const App = {
     return `<div class="coros-box"><b>⌚ COROS 已連結</b><p class="muted">${at ? '上次同步：' + new Date(at).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '還沒同步'}</p>
       ${dg ? `<p class="coros-diag ${dg.ok ? '' : 'err'}">${esc(dg.msg)}${dg.kinds ? `<small>${esc(dg.kinds)}</small>` : ''}</p>` : ''}
       <div class="me-2"><button class="btn small primary" data-act="coros-sync">立即同步</button><button class="btn small" data-act="coros-hist">匯入以前的紀錄</button></div>
-      ${Coros.queue().length ? `<p class="muted" style="margin:8px 0 0">還有 ${Coros.queue().length} 筆在補路線和心率（每天最多 45 筆，會自動繼續）</p>` : ''}
+      ${Coros.queue().length ? `<p class="muted" style="margin:8px 0 0">還有 ${Coros.queue().length} 筆在背景補（約 ${Math.ceil(Coros.queue().length / 45)} 天，打開 App 就會繼續）</p>` : ''}
       <p class="center" style="margin:8px 0 0"><button class="link-btn" data-act="coros-off">取消連結</button></p></div>`;
   },
   meSheetHTML(k) { const x = this.meSections()[k]; return `<h2>${x.ic} ${x.t}<button class="icon-btn close" data-act="sheet-close">✕</button></h2>${x.body}`; },
