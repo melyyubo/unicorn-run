@@ -945,3 +945,15 @@ details.move-row .mr-b { padding: 0 14px 12px 48px; font-size: 14px; display: fl
 .push-row i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,.15); transition: left .2s; }
 .push-row.on i { background: var(--ink); }
 .push-row.on i::after { left: 21px; }
+
+/* v3.12 散步模式（家人）：月曆寫步數、達標用主色 */
+.cal-d .cal-st { font-size: 11px; font-weight: 800; margin-top: 6px; letter-spacing: -.2px; }
+.cal-d.did.goal { background: var(--ink) !important; color: #fff; }
+.cal-d.goal.today { box-shadow: inset 0 0 0 3px var(--t-acc, var(--pink2)); }
+.cal-legend .lg.goal { background: var(--ink); }
+.walk-cols .wk-col u { background: none; border-top: 2px dashed var(--lav); border-radius: 0; }
+.walk-cols .wk-col i { opacity: .3; }
+.walk-cols .wk-col i.ok { opacity: 1; }
+.walk-week i.ok, .walk-week .t i.ok { background: var(--ink); }
+.walk-week .t i { background: rgba(74,42,31,.3); }
+.walk-week .t { color: var(--ink); }
