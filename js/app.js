@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '3.10';
+const APP_VERSION = '3.11';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -206,6 +206,7 @@ const App = {
     this.initSwipe();
     Coros.handleRedirect().then(ok => { if (ok) { this.toast('已連結 COROS ✅ 正在抓最近的運動'); this.corosSync(true); } else if (Coros.connected() && (!Coros.lastAt() || Date.now() - new Date(Coros.lastAt()) > 30 * 60 * 1000)) this.corosSync(false).then(() => this.corosBackfill()); else this.corosBackfill(); })
       .catch(e => this.toast(e.message));
+    setTimeout(() => { try { Push.refresh(this.pushUpcoming()).catch(() => {}); } catch (e) { /* 通知失敗不影響 App */ } }, 3000);
     if (IS_OWNER && !Store.pref('profile')) Store.setPref('profile', { mode: 'owner' });
     const qm = new URLSearchParams(location.search).get('m');
     if (qm === 'walk' || qm === 'free') { localStorage.setItem('ur:mode-hint', qm); if (!new URLSearchParams(location.search).get('f')) history.replaceState(null, '', location.pathname); }
@@ -1738,6 +1739,7 @@ const App = {
         ? (Cloud.isAnon() ? `<p class="me-line">免登入帳號：紀錄會自動備份。<br><span class="muted">換手機或刪掉 App 前，記得先設定 Email。</span></p><div class="me-2"><button class="btn small primary" data-act="me-upgrade">設定 Email（保存紀錄）</button><button class="btn small" data-act="sync-now">雲端備份</button></div>`
           : `<p class="me-line">已登入：${esc(c.session.email || '')}</p><div class="me-2"><button class="btn small" data-act="sync-now">雲端備份</button><button class="btn small" data-act="signout">登出</button></div>`)
         : `<p class="me-line muted">登入後換手機也看得到紀錄，還能加朋友。</p><button class="btn small primary block" data-act="settings">登入／註冊</button>`) },
+      push: { ic: '🔔', t: '通知', sub: Push.on() ? '開著' : '關', body: this.pushHTML() },
       data: { ic: '💾', t: '資料', sub: '備份・匯出', body: `<div class="me-2">
         ${PLAN.length ? `<button class="btn small" data-act="ics-open">加到行事曆</button>` : ''}
         <button class="btn small" data-act="csv">匯出 CSV</button>
@@ -1823,7 +1825,23 @@ const App = {
     });
   },
 
-  postFeed(d) { if (Cloud.signedIn() && Social.state.me) Social.post([d]).catch(() => {}); },
+  postFeed(d) { if (Cloud.signedIn() && Social.state.me) Social.post([d]).catch(() => {}); try { Push.markDone(d); } catch (e) { /* ignore */ } },
+  // 通知：未來 14 天早上要說的話（只有排了課表的日子）
+  pushUpcoming() {
+    const out = {}, t = todayTW();
+    for (let i = 0; i < 14; i++) { const d = addDays(t, i); if (!inPlan(d)) continue; const p = eff(d);
+      out[d] = p.t === 'rest' ? { rest: true } : { t: `${p.title}${p.km ? `・${+p.km} km` : ''}${p.pace ? `・${p.pace}` : ''}`.slice(0, 90) }; }
+    return out;
+  },
+  pushHTML() {
+    if (!Cloud.signedIn()) return `<p class="me-line muted">要先到「帳號與同步」登入，才能收通知。</p>`;
+    if (Push.isIOS() && !Push.standalone()) return `<p class="me-line">iPhone 要先把 App 加到主畫面：<br>Safari 下面的「分享」→「加入主畫面」，再從主畫面的小羊圖示打開。</p>`;
+    if (!Push.supported()) return `<p class="me-line muted">這個瀏覽器不支援通知。</p>`;
+    if (!Push.on()) return `<p class="me-line">早上告訴你今天的課表、晚上提醒記錄、朋友幫你加油時通知你。</p><button class="btn primary block" data-act="push-on">🔔 開啟通知</button>`;
+    const p = Push.prefs(), row = (k, t, sub) => `<button class="push-row ${p[k] ? 'on' : ''}" data-act="push-pref" data-k="${k}"><span><b>${t}</b><small>${sub}</small></span><i></i></button>`;
+    return row('morning', '早上 7 點', '今天的課表（休息日說休息）') + row('evening', '晚上 9 點', '今天還沒記錄才提醒') + row('friends', '朋友', '幫你加油、戳你一下')
+      + `<div class="me-2" style="margin-top:10px"><button class="btn small" data-act="push-test">傳一則測試通知</button><button class="btn small" data-act="push-off">關閉通知</button></div>`;
+  },
   async doSync() {
     if (!Cloud.configured() || !Cloud.signedIn()) { this.toast('登入後就能同步，紀錄目前存在這支手機'); this.openSettings(); return; }
     if (!navigator.onLine) { this.toast('目前離線，紀錄已存在手機，有網路再同步'); return; }
@@ -1898,6 +1916,10 @@ const App = {
         <p class="muted">先一次抓好日期、距離、時間；路線和心率每天在背景補（COROS 每天最多給 50 個檔案）。已經記過的日子不會被蓋掉。</p>
         <div class="me-2"><button class="btn small" data-act="ch-go" data-v="6">半年</button><button class="btn small primary" data-act="ch-go" data-v="12">一年</button><button class="btn small" data-act="ch-go" data-v="36">三年</button><button class="btn small" data-act="ch-go" data-v="60">五年</button></div>`,
         (act, el) => { if (act !== 'ch-go') return false; this.closeSheet(); this.corosHistory(+el.dataset.v); return true; }); break;
+      case 'push-on': Push.enable(this.pushUpcoming()).then(() => { this.toast('通知開好了 🔔'); this.renderMe(); }, e => this.toast(e.message)); break;
+      case 'push-off': Push.disable().then(() => { this.toast('已關閉通知'); this.renderMe(); }); break;
+      case 'push-pref': { const k = el.dataset.k; Push.setPref(k, !Push.prefs()[k]).catch(e => this.toast('雲端錯誤：' + e.message)); this.renderMe(); break; }
+      case 'push-test': Push.test().then(n => this.toast(n ? '送出了，幾秒內會收到' : '找不到這支手機的訂閱，請關掉再開一次'), e => this.toast('失敗：' + e.message)); break;
       case 'coros-off': if (confirm('取消連結 COROS？已經帶入的紀錄會留著。')) { Coros.disconnect(); this.renderMe(); this.toast('已取消連結'); } break;
       case 'plan-tab': this.planTab = el.dataset.v; this.renderPlan(); window.scrollTo(0, 0); break;
       case 'zone-open': this.openZone(el.dataset.z); break;
