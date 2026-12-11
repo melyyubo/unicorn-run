@@ -50,9 +50,9 @@ const Push = (() => {
     if (on()) await patch({ [k]: v });
   }
   // 每天第一次打開 App：更新未來 14 天早上要說的話
-  async function refresh(upcoming) {
+  async function refresh(upcoming, force) {
     const o = load();
-    if (!on() || !Cloud.signedIn() || o.upAt === todayTW()) return;
+    if (!on() || !Cloud.signedIn() || (!force && o.upAt === todayTW())) return;
     await patch({ upcoming, updated_at: new Date().toISOString() });
     o.upAt = todayTW(); save(o);
   }
