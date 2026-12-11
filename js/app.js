@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '3.9';
+const APP_VERSION = '3.9.1';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -757,26 +757,28 @@ const App = {
   // 舊紀錄：選範圍 → 一個月一個月查清單，先放摘要，再排隊補路線和心率
   async corosHistory(months) {
     const close = this.loading('匯入以前的紀錄…', '先抓日期、距離、時間');
-    let got = 0, seen = 0;
+    let got = 0, seen = 0, raw = '';
     const q = Coros.queue(), inQ = new Set(q.map(x => x.labelId));
     try {
       let to = todayTW();
       for (let m = 0; m < months; m++) {
         const from = addDays(to, -30);
         const acts = await Coros.list(from, to, 100);
+        if (!raw && acts.raw) raw = acts.raw;
         seen += acts.length;
         for (const a of acts) {
           if (this.corosLite(a)) got++;
           const r = a.date && Store.get('record', a.date);
-          const need = !a.date || (r && r.src === 'coros' && r.lite && r.actId === a.labelId);   // 清單沒寫日期：直接排隊抓檔案
+          // 摘要讀不出來（沒日期、沒距離）而且那天沒紀錄：排隊直接抓檔案；摘要建好的也排隊補路線
+          const need = !a.date || !r || !r.status || (r.src === 'coros' && r.lite && r.actId === a.labelId);
           if (need && !inQ.has(a.labelId)) { q.push({ labelId: a.labelId, sportType: a.sportType, date: a.date }); inQ.add(a.labelId); }
         }
         to = addDays(from, -1);
         await new Promise(r => setTimeout(r, 250));   // 慢慢問，不要被 COROS 當成異常
       }
       Coros.setQueue(q);
-      Coros.setDiag({ ok: true, msg: `舊紀錄：清單 ${seen} 筆，新增 ${got} 筆${q.length ? `・還有 ${q.length} 筆在補路線和心率` : ''}` });
-      this.toast(`匯入 ${got} 筆舊紀錄 ✨${q.length ? ' 路線和心率會每天慢慢補上' : ''}`);
+      Coros.setDiag({ ok: true, msg: `舊紀錄：清單 ${seen} 筆，先放摘要 ${got} 筆，排隊抓檔案 ${q.length} 筆`, kinds: got ? '' : raw });
+      this.toast(seen ? `找到 ${seen} 筆：先放 ${got} 筆${q.length ? `，${q.length} 筆每天在背景抓（每天 45 筆）` : ''}` : 'COROS 清單是空的');
     } catch (e) {
       Coros.setQueue(q);
       Coros.setDiag({ ok: false, msg: `舊紀錄中斷（已匯入 ${got} 筆）：${e.message}` });

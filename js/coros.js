@@ -157,13 +157,19 @@ const Coros = (() => {
         add({ labelId: id, sportType: +sp, date: dm ? `${dm[1]}-${dm[2]}-${dm[3]}` : null, km: km ? +(+km).toFixed(2) : null, timeSec: tm ? toSec(tm) : null });
       }
     }
+    // 再掃一次整段文字，補上分段漏掉的「編號＋運動代碼」（每天同步用的就是這個方法）
+    for (const c of (res && res.content) || []) {
+      if (c.type !== 'text' || !c.text) continue;
+      const re = /label[_ ]?id["'\s:=]+["']?([\w-]+)[\s\S]{0,200}?sport[_ ]?type["'\s:=]+(\d+)/gi; let m;
+      while ((m = re.exec(c.text))) add({ labelId: m[1], sportType: +m[2], date: null, km: null, timeSec: null });
+    }
     return acts;
   }
   const textOf = res => ((res && res.content) || []).filter(c => c.type === 'text').map(c => c.text).join(' ');
   async function list(fromD, toD, limit) {
     const res = await call('querySportRecords', { startDate: ymd(fromD), endDate: ymd(toD), limit: limit || 20 });
     const acts = parseList(res);
-    acts.raw = textOf(res).slice(0, 160) || JSON.stringify((res && res.structuredContent) || {}).slice(0, 160);
+    acts.raw = textOf(res).slice(0, 240) || JSON.stringify((res && res.structuredContent) || {}).slice(0, 160);
     return acts;
   }
 
