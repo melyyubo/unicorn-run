@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '3.9.1';
+const APP_VERSION = '3.9.2';
 
 /* ========== 日期工具（以台灣時間為準） ========== */
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -544,7 +544,7 @@ const App = {
     const showAll = !simple || this.allSports || !favs.length;
     const sportKeys = showAll ? Object.keys(SPORTS) : [...new Set([...favs, sport])];
     const painOn = IS_OWNER || ['run', 'trail'].includes(sport) || f.hip != null || f.arch != null;
-    const extras = `<div class="field full"><label>體感（多累）</label>${scale('rpe', '', 1)}</div>
+    const extras = `${rest ? '' : `<div class="field full"><label>體感（多累）</label>${scale('rpe', '', 1)}</div>`}
       <div class="field full"><label>睡眠</label><div class="seg3">${[['good', '😴 好'], ['ok', '🙂 普通'], ['bad', '🥱 差']].map(([k, l]) => `<button type="button" data-act="setv" data-k="sleep" data-v="${k}" class="${f.sleep === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       ${painOn ? `<div class="field full"><label>髖關節疼痛</label>${scale('hip', 'pain', 0)}</div>
       <div class="field full"><label>足弓疼痛</label>${scale('arch', 'pain', 0)}</div>` : ''}
@@ -552,14 +552,14 @@ const App = {
     h += `${NO_PLAN ? (rest ? `<p class="center"><b>💤 今天休息</b>　<button class="link-btn" data-act="setv" data-k="status" data-v="done">改成有運動</button></p>` : '') : `<div class="status-seg">
       ${[['done', '✅ 完成'], ['adj', '🔧 微調'], ['rest', '💤 休息']].map(([k, l]) => `<button type="button" data-act="setv" data-k="status" data-v="${k}" class="${f.status === k ? 'on' : ''}">${l}</button>`).join('')}
     </div>`}
-    ${NO_PLAN && rest ? '' : `<div class="sport-pick">${sportKeys.map(k => [k, SPORTS[k]]).map(([k, s]) => `<button type="button" data-act="setv" data-k="sport" data-v="${k}" class="${sport === k ? 'on' : ''}"><span>${s.ico}</span>${s.name}</button>`).join('')}${showAll ? '' : `<button type="button" data-act="all-sports"><span>⋯</span>更多</button>`}</div>`}
+    ${rest ? `<p class="rest-note">💤 今天休息，好好恢復</p>` : `<div class="sport-pick">${sportKeys.map(k => [k, SPORTS[k]]).map(([k, s]) => `<button type="button" data-act="setv" data-k="sport" data-v="${k}" class="${sport === k ? 'on' : ''}"><span>${s.ico}</span>${s.name}</button>`).join('')}${showAll ? '' : `<button type="button" data-act="all-sports"><span>⋯</span>更多</button>`}</div>`}
     <div class="form-grid">
-      ${NO_PLAN && rest ? '' : (() => { const hs = SPORTS[sport].fields.map(fieldHTML); const half = hs.filter(x => !x.includes('field full')); if (half.length % 2) { const i = hs.lastIndexOf(half[half.length - 1]); hs[i] = hs[i].replace('class="field"', 'class="field full"'); } return hs.join(''); })()}
-      ${simple ? '' : extras}
+      ${rest ? '' : (() => { const hs = SPORTS[sport].fields.map(fieldHTML); const half = hs.filter(x => !x.includes('field full')); if (half.length % 2) { const i = hs.lastIndexOf(half[half.length - 1]); hs[i] = hs[i].replace('class="field"', 'class="field full"'); } return hs.join(''); })()}
+      ${simple || rest ? '' : extras}
     </div>
-    ${simple ? `<details class="more-fields" ${f.rpe != null || f.note || f.sleep ? 'open' : ''}><summary>＋ 多填一點（選填）：體感、睡眠、心得</summary><div class="form-grid">${extras}</div></details>` : ''}
+    ${simple || rest ? `<details class="more-fields" ${f.rpe != null || f.note || f.sleep ? 'open' : ''}><summary>＋ 多填一點（選填）：${rest ? '睡眠、疼痛、心得' : '體感、睡眠、心得'}</summary><div class="form-grid">${extras}</div></details>` : ''}
     <div class="row wrap" style="margin-top:12px">
-      <label class="btn small butter" style="display:inline-flex;align-items:center;gap:4px">⌚ 匯入手錶檔<input type="file" accept=".fit,.gpx,application/octet-stream,application/gpx+xml" data-act="fit" hidden></label>
+      ${rest ? '' : `<label class="btn small butter" style="display:inline-flex;align-items:center;gap:4px">⌚ 匯入手錶檔<input type="file" accept=".fit,.gpx,application/octet-stream,application/gpx+xml" data-act="fit" hidden></label>`}
       ${f.status === 'rest' && inPlan(d) ? `<button class="btn small pink" data-act="swap-open">⇄ 改期：和某天對調</button>` : ''}
     </div>
     <div class="row" style="margin-top:14px">
@@ -645,8 +645,10 @@ const App = {
     if (!f.status) { this.toast('先選「完成／微調／休息」'); return; }
     ['km', 'hr', 'ascent', 'swimM', 'sends', 'speed', 'sets', 'steps'].forEach(k => { if (f[k] === '' || f[k] == null || isNaN(+f[k])) delete f[k]; else f[k] = +f[k]; });
     const p0 = eff(this.view);
-    f.sport = f.sport || (f.hikeSwap || p0.t === 'hike' ? 'hike' : 'run');
-    if (f.sport === 'hike') f.hikeSwap = true; else delete f.hikeSwap;
+    // 休息：只留休息相關的欄位（睡眠、疼痛、心得、改期）
+    if (f.status === 'rest') ['km', 'paceSec', 'timeSec', 'hr', 'ascent', 'swimM', 'pace100', 'sends', 'speed', 'sets', 'steps', 'sport', 'hikeSwap', 'rpe', 'src', 'actId', 'lite'].forEach(k => delete f[k]);
+    else f.sport = f.sport || (f.hikeSwap || p0.t === 'hike' ? 'hike' : 'run');
+    if (f.sport === 'hike') f.hikeSwap = true; else if (f.status !== 'rest') delete f.hikeSwap;
     if (['run', 'trail', 'hike'].includes(f.sport) && f.km && f.timeSec && !f.paceSec) f.paceSec = Math.round(f.timeSec / f.km);
     if (f.sport === 'run' && f.km && f.paceSec && !f.timeSec) f.timeSec = Math.round(f.paceSec * f.km);
     if (f.sport === 'bike' && f.km && f.timeSec && !f.speed) f.speed = +(f.km / (f.timeSec / 3600)).toFixed(1);
