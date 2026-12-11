@@ -61,9 +61,10 @@ const Push = (() => {
 
   async function test() {
     const c = Cloud.cfg();
-    const r = await fetch(fnUrl(), { method: 'POST', headers: { apikey: c.anon, Authorization: 'Bearer ' + (await Cloud.token()), 'Content-Type': 'application/json' }, body: JSON.stringify({ test: true }) });
+    const r = await fetch(fnUrl(), { method: 'POST', headers: { apikey: c.anon, Authorization: 'Bearer ' + (await Cloud.token()), 'Content-Type': 'application/json' }, body: JSON.stringify({ test: true, endpoint: load().endpoint }) });
     const j = await r.json();
     if (!r.ok || j.error) throw new Error(j.error || r.status);
+    if (!j.sent) throw new Error(j.err || '沒有找到這支手機的訂閱');
     return j.sent;
   }
 
