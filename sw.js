@@ -1,8 +1,8 @@
 // 離線快取：App 本體先存在手機，沒網路也能開
-const CACHE = 'unicorn-run-v37';
+const CACHE = 'unicorn-run-v38';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/style.css',
-  './js/data.js', './js/plan.js', './js/videos.js', './js/art.js', './js/fit.js', './js/coros.js', './js/sync.js', './js/theme.js', './js/music.js', './js/share.js', './js/social.js', './js/app.js',
+  './js/data.js', './js/plan.js', './js/videos.js', './js/art.js', './js/fit.js', './js/coros.js', './js/push.js', './js/sync.js', './js/theme.js', './js/music.js', './js/share.js', './js/social.js', './js/app.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
 ];
 
@@ -37,5 +37,20 @@ self.addEventListener('fetch', e => {
     if (!hit) return (await net) || c.match('./index.html');
     const timeout = new Promise(r => setTimeout(() => r(null), 1500));
     return (await Promise.race([net, timeout])) || hit;
+  }));
+});
+
+// 推播通知：伺服器送來 {title, body, tag, url}
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || '跑跑小咩', {
+    body: d.body || '', tag: d.tag || 'ur', icon: './icons/icon-192.png', badge: './icons/icon-192.png', data: { url: d.url || './' },
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    const c = cs.find(x => 'focus' in x);
+    return c ? c.focus() : self.clients.openWindow(e.notification.data && e.notification.data.url || './');
   }));
 });
