@@ -957,3 +957,19 @@ details.move-row .mr-b { padding: 0 14px 12px 48px; font-size: 14px; display: fl
 .walk-week i.ok, .walk-week .t i.ok { background: var(--ink); }
 .walk-week .t i { background: rgba(74,42,31,.3); }
 .walk-week .t { color: var(--ink); }
+
+/* 測試模式標籤（?demo=walk／run／new） */
+.demo-pill { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 4px); z-index: 300; background: var(--ink); color: #fff; font-size: 12px; padding: 5px 12px; border-radius: 99px; text-decoration: none; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+.demo-pill b { color: var(--t-acc, #F7A8C8); font-weight: 700; }
+
+/* Apple 健康捷徑步驟 */
+.hl-steps { margin: 4px 0 12px; padding-left: 22px; line-height: 1.6; font-size: 15px; }
+.hl-steps li { margin: 4px 0; }
+/* 賽前裝備清單 */
+.kit-n { float: right; font-size: 14px; color: var(--muted); font-weight: 600; }
+.kit { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.kit button { display: flex; align-items: center; gap: 8px; text-align: left; padding: 9px 10px; border-radius: 12px; border: 0; background: var(--lav); color: var(--ink); font: inherit; font-size: 14px; }
+.kit button i { flex: none; width: 18px; height: 18px; border-radius: 6px; background: #fff; }
+.kit button.on { background: var(--ink); color: #fff; }
+.kit button.on i { background: var(--t-acc, #F7A8C8); }
+.kit button.on i::after { content: '✓'; display: block; text-align: center; font-size: 13px; line-height: 18px; color: var(--ink); font-style: normal; font-weight: 700; }

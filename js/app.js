@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '3.12.1';
+const APP_VERSION = '3.13';
 // 保養動作：散步模式（家人）用長輩版
 const ZR = IS_WALK ? WALK_ROUTINES : ZONE_ROUTINES;
 
@@ -166,6 +166,7 @@ function variantFor(t, rec) {
 }
 
 /* ========== App ========== */
+const RACE_KIT = ['號碼布＋別針', '計時晶片', '跑鞋、襪子', '比賽衣褲', '保暖外套／雨衣', '能量膠', '鹽錠', '手錶充飽電', '凡士林（防磨）', '早餐提早吃', '交通、集合時間', '衛生紙、零錢'];
 const App = {
   tab: 'today',
   view: todayTW(),
@@ -244,6 +245,10 @@ const App = {
       }
     });
     this.today = todayTW();
+    if (DEMO) { const b = document.createElement('a'); b.className = 'demo-pill'; b.href = '?demo=off'; b.innerHTML = '測試模式・不會動到真資料　<b>結束 ✕</b>'; document.body.appendChild(b); }
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* ignore */ }
+    this.quietSync(5000, true);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.quietSync(1500, true); });
     if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
     Cloud.fromLink().then(r => {
       if (!r) return;
@@ -419,6 +424,13 @@ const App = {
 
     // 紀錄卡（散步模式：大大的步數卡）
     if (!doneDay) h += IS_WALK && !this.formOpen ? this.walkCard(d, rec) : this.recordCard(d, p, rec);
+
+    // 賽前一天＋比賽當天：裝備清單（可打勾）
+    if (RACE_DATE && !IS_WALK && (d === RACE_DATE || d === addDays(RACE_DATE, -1))) {
+      const kit = Store.pref('raceKit', {}), done = RACE_KIT.filter((_, i) => kit[i]).length;
+      h += `<div class="card"><h2>📋 ${d === RACE_DATE ? '出門前再看一次' : '今晚把裝備準備好'}<span class="kit-n">${done}/${RACE_KIT.length}</span></h2><div class="kit">${RACE_KIT.map((x, i) =>
+        `<button class="${kit[i] ? 'on' : ''}" data-act="kit" data-i="${i}"><i></i>${esc(x)}</button>`).join('')}</div></div>`;
+    }
 
     // 賽後紀錄（C4）
     if (RACE_DATE && (d === RACE_DATE || (d > RACE_DATE && d <= addDays(RACE_DATE, 3)))) h += this.raceCard();
@@ -1793,11 +1805,13 @@ const App = {
           : `<p class="me-line">已登入：${esc(c.session.email || '')}</p><div class="me-2"><button class="btn small" data-act="sync-now">雲端備份</button><button class="btn small" data-act="signout">登出</button></div>`)
         : `<p class="me-line muted">登入後換手機也看得到紀錄，還能加朋友。</p><button class="btn small primary block" data-act="settings">登入／註冊</button>`) },
       push: { ic: '🔔', t: '通知', sub: Push.on() ? '開著' : '關', body: this.pushHTML() },
-      data: { ic: '💾', t: '資料', sub: '備份・匯出', body: `<div class="me-2">
+      ...(IS_WALK ? { health: { ic: '💗', t: '自動步數', sub: Store.pref('stepKey') ? '捷徑已設定' : 'Apple 健康', body: this.healthHTML() } } : {}),
+      data: { ic: '💾', t: '資料', sub: IS_OWNER && Cloud.signedIn() && this.fullBackupAge() > 7 ? '⚠️ 該備份了' : Cloud.signedIn() ? '自動備份中' : '只在這支手機', body: `${this.backupLine()}<div class="me-2">
         ${PLAN.length ? `<button class="btn small" data-act="ics-open">加到行事曆</button>` : ''}
         <button class="btn small" data-act="csv">匯出 CSV</button>
         <button class="btn small" data-act="backup">備份</button>
         <label class="btn small" style="display:inline-flex;align-items:center;justify-content:center">還原備份<input type="file" accept=".json,application/json" data-act="restore-file" hidden></label></div>
+        ${IS_OWNER && Cloud.signedIn() ? `<button class="btn small block" style="margin-top:10px" data-act="full-backup">💾 下載全部人的雲端備份${this.fullBackupAge() > 7 ? '（該備份了）' : ''}</button><p class="muted center" style="font-size:12px;margin:6px 0 0">上次：${Store.pref('fullBackupAt') ? md(Store.pref('fullBackupAt')) : '還沒'}・建議每週一次</p>` : ''}
         <p class="center" style="margin:16px 0 0"><button class="link-btn danger-link" data-act="reset">重置全部資料</button></p>` },
     };
   },
@@ -1878,7 +1892,64 @@ const App = {
     });
   },
 
-  postFeed(d) { if (Cloud.signedIn() && Social.state.me) Social.post([d]).catch(() => {}); try { Push.markDone(d); } catch (e) { /* ignore */ } },
+  postFeed(d) { if (Cloud.signedIn() && Social.state.me) Social.post([d]).catch(() => {}); try { Push.markDone(d); } catch (e) { /* ignore */ } this.quietSync(); },
+  // 自動備份：記錄後幾秒、打開 App 時，有沒上傳的就默默同步（不叫教練、不跳訊息）
+  quietSync(wait = 4000, pull) {
+    if (DEMO || !Cloud.signedIn()) return;
+    clearTimeout(this._qs);
+    this._qs = setTimeout(() => {
+      if (!navigator.onLine || (!pull && !Object.keys(Store.data.meta.dirty || {}).length)) return;
+      const before = JSON.stringify(Store.data.records);
+      Cloud.sync(null).then(() => {
+        if (this.meSheet === 'data') this.renderMe();
+        // 拉到新的紀錄（例如捷徑送來的步數）→ 重畫、讓朋友看得到
+        if (JSON.stringify(Store.data.records) !== before && !this.formOpen && !document.querySelector('#sheetRoot .sheet')) {
+          this.renderAll(); const t = todayTW(), r = Store.get('record', t);
+          if (r && r.src === 'health' && Social.state.me) Social.post([t]).catch(() => {});
+        }
+      }).catch(() => {});
+    }, wait);
+  },
+  fullBackupAge() { const a = Store.pref('fullBackupAt'); return a ? diffDays(a, todayTW()) : 99; },
+  async fullBackup() {
+    const close = this.loading('打包全部資料…');
+    try {
+      const c = Cloud.cfg();
+      const r = await fetch(c.url.replace(/\/$/, '') + '/functions/v1/push', { method: 'POST', headers: { apikey: c.anon, Authorization: 'Bearer ' + (await Cloud.token()), 'Content-Type': 'application/json' }, body: JSON.stringify({ backup: true }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || r.status);
+      this.download(JSON.stringify(j), `跑跑小咩_全部備份_${todayTW()}.json`, 'application/json');
+      Store.setPref('fullBackupAt', todayTW()); this.toast('備份好了，存到「檔案」或雲端硬碟 ✅'); this.renderMe();
+    } catch (e) { this.toast('備份失敗：' + e.message); } finally { close(); }
+  },
+  // Apple 健康：網頁 App 讀不到健康資料 → 用 iPhone「捷徑」每天自動把步數送到雲端（每人一把步數鑰匙）
+  stepUrl() { const k = Store.pref('stepKey'); return k ? `${Cloud.cfg().url.replace(/\/$/, '')}/functions/v1/push?key=${k}&steps=` : ''; },
+  healthHTML() {
+    if (!Cloud.signedIn()) return `<p class="me-line muted">要先到「帳號與同步」登入，才能自動帶入步數。</p>`;
+    if (!Store.pref('stepKey')) return `<p class="me-line">用 iPhone 的「捷徑」App，每天晚上自動把 Apple 健康的步數記進來，不用自己打。</p><button class="btn primary block" data-act="health-key">開始設定</button>`;
+    return `<ol class="hl-steps">
+      <li>按下面的「複製網址」</li>
+      <li>打開「捷徑」App → 右上角 <b>＋</b></li>
+      <li>加入動作「<b>尋找健康樣本</b>」：類型選「步數」，開始日期選「今天」</li>
+      <li>加入動作「<b>計算統計數據</b>」：選「總和」</li>
+      <li>加入動作「<b>取得 URL 的內容</b>」：網址貼上剛剛複製的，最後面接上「統計數據」變數</li>
+      <li>到「自動化」→ 新增「特定時間」每天 20:30 → 執行這個捷徑，選「立即執行」</li></ol>
+      <div class="me-2"><button class="btn small primary" data-act="health-copy">複製網址</button><button class="btn small" data-act="health-key">換一把鑰匙</button></div>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">網址就像鑰匙，不要傳給別人。送進來的步數，打開 App 時會自動出現。</p>`;
+  },
+  async healthKey() {
+    const k = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    try {
+      await Cloud.rest('step_keys?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: Cloud.cfg().session.user_id, key: k }) });
+      Store.setPref('stepKey', k); this.renderMe(); this.toast('鑰匙做好了，照著步驟設定捷徑');
+    } catch (e) { this.toast('設定失敗：' + e.message); }
+  },
+  backupLine() {
+    const last = Store.data.meta.lastSync, n = Object.keys(Store.data.meta.dirty || {}).length;
+    if (!Cloud.signedIn()) return `<p class="me-line">⚠️ 紀錄只存在這支手機。<br><span class="muted">登入就會自動備份到雲端；不想登入的話，偶爾按「備份」存一份檔案。</span></p>`;
+    const t = last ? new Date(last).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '還沒';
+    return `<p class="me-line">☁️ 自動備份開著・上次 ${t}${n ? `<br><span class="muted">還有 ${n} 筆等網路上傳</span>` : ''}</p>`;
+  },
   // 通知：未來 14 天早上要說的話（只有排了課表的日子）
   pushUpcoming() {
     const out = {}, t = todayTW();
@@ -1987,6 +2058,10 @@ const App = {
       case 'reset': this.confirmReset(); break;
       case 'settings': this.openSettings(); break;
       case 'sync-now': this.doSync(); break;
+      case 'full-backup': this.fullBackup(); break;
+      case 'health-key': this.healthKey(); break;
+      case 'health-copy': navigator.clipboard.writeText(this.stepUrl()).then(() => this.toast('已複製，去捷徑 App 貼上')).catch(() => this.toast('複製失敗')); break;
+      case 'kit': { const kit = Object.assign({}, Store.pref('raceKit', {})); kit[el.dataset.i] = !kit[el.dataset.i]; Store.setPref('raceKit', kit); this.renderToday(); break; }
       case 'signout': Cloud.signOut(); Social.clear(); this.renderAll(); this.toast('已登出'); break;
       case 'ics-open': this.openICS(); break;
       case 'backup': this.download(Store.exportJSON(), `跑跑小咩備份_${todayTW()}.json`, 'application/json'); break;
@@ -1997,7 +2072,7 @@ const App = {
         rec.race = { time: parseTime(v('time')), rank: v('rank'), h1: parseTime(v('h1')), h2: parseTime(v('h2')), note: v('note') };
         if (rec.race.time) { rec.timeSec = rec.race.time; rec.paceSec = Math.round(rec.race.time / 42.195); rec.km = 42.195; rec.status = rec.status || 'done'; }
         rec.updatedAt = new Date().toISOString();
-        Store.set('record', RACE_DATE, rec); this.celebrate(); this.toast('恭喜完賽！🏅'); this.renderAll(); break;
+        Store.set('record', RACE_DATE, rec); this.quietSync(); this.celebrate(); this.toast('恭喜完賽！🏅'); this.renderAll(); break;
       }
     }
   },

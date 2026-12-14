@@ -165,7 +165,9 @@ const Cloud = {
     }
     for (const key of pushed) delete Store.data.meta.dirty[key];
     Store.data.meta.lastPull = newest;
+    Store.data.meta.lastSync = new Date().toISOString();
     Store.save();
+    if (!requestDate) return { pushed: rows.length, coach: gotCoach, activities: gotAct, requested: false };
     // 請雲端的小咩教練去抓 COROS 資料並寫回饋（幾分鐘後再同步一次就會出現）
     let requested = false;
     try {

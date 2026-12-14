@@ -1,3 +1,35 @@
+// 測試模式：網址加 ?demo=walk（散步）／?demo=run（主人課表）／?demo=new（全新使用者）
+// 測試時所有本機儲存都換到「ur-demo-模式:」底下 → 真紀錄、登入、通知、COROS 完全不會被碰到；?demo=off 離開
+const DEMO = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get('demo');
+    if (q === 'off') { sessionStorage.removeItem('ur:demo'); history.replaceState(null, '', location.pathname); return null; }
+    if (q) { sessionStorage.setItem('ur:demo', q); history.replaceState(null, '', location.pathname); }
+    return sessionStorage.getItem('ur:demo');
+  } catch (e) { return null; }
+})();
+if (DEMO) (() => {
+  const P = 'ur-demo-' + DEMO + ':', S = Storage.prototype, g = S.getItem, st = S.setItem, rm = S.removeItem;
+  const k = (self, key) => self === window.localStorage ? P + key : key;
+  S.getItem = function (key) { return g.call(this, k(this, key)); };
+  S.setItem = function (key, v) { return st.call(this, k(this, key), v); };
+  S.removeItem = function (key) { return rm.call(this, k(this, key)); };
+  if (localStorage.getItem('ur:data:v1')) return;
+  // 第一次進測試模式：放 45 天假資料（固定亂數，每次看起來一樣）
+  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const day = n => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(new Date(Date.now() - n * 864e5));
+  const now = new Date().toISOString(), records = {};
+  const data = { records, overrides: {}, favs: {}, tracks: {}, coach: {}, activities: {}, prefs: {}, meta: { dirty: {}, lastPull: null, seeded: false } };
+  if (DEMO === 'walk') {
+    Object.assign(data.prefs, { profile: { mode: 'walk', name: '測試媽媽' }, walkGoal: 6000, bigText: true });
+    for (let i = 1; i <= 45; i++) if (rnd() < 0.85) records[day(i)] = { status: 'done', sport: 'walk', steps: Math.round((2500 + rnd() * 8500) / 10) * 10, updatedAt: now };
+  } else if (DEMO === 'run') {
+    data.prefs.profile = { mode: 'owner' };
+    for (let i = 1; i <= 9; i++) if (rnd() < 0.75) { const km = Math.round((4 + rnd() * 12) * 10) / 10; records[day(i)] = { status: 'done', km, paceSec: Math.round(330 + rnd() * 90), hr: Math.round(140 + rnd() * 20), rpe: 5, updatedAt: now }; }
+  } else return;   // new：全新使用者，從新手設定開始
+  localStorage.setItem('ur:data:v1', JSON.stringify(data));
+})();
+
 // 主題色：一頁 3 色（背景 60％・主色 30％・點綴 10％），白色當留白
 // 放在 <head> 最早載入，打開 App 就是對的顏色，不會閃一下舊顏色
 const Theme = (() => {
