@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '3.13.1';
+const APP_VERSION = '3.13.2';
 // 保養動作：散步模式（家人）用長輩版
 const ZR = IS_WALK ? WALK_ROUTINES : ZONE_ROUTINES;
 
@@ -1899,8 +1899,9 @@ const App = {
     clearTimeout(this._qs);
     this._qs = setTimeout(() => {
       if (!navigator.onLine || (!pull && !Object.keys(Store.data.meta.dirty || {}).length)) return;
-      const before = JSON.stringify(Store.data.records);
+      const before = JSON.stringify(Store.data.records), prof = JSON.stringify(Store.pref('profile') || null);
       Cloud.sync(null).then(() => {
+        if (JSON.stringify(Store.pref('profile') || null) !== prof && !NEED_ONBOARD) { location.reload(); return; }   // 使用方式在別支手機改了 → 重新載入才會換課表
         if (this.meSheet === 'data') this.renderMe();
         // 拉到新的紀錄（例如捷徑送來的步數）→ 重畫、讓朋友看得到
         if (JSON.stringify(Store.data.records) !== before && !this.formOpen && !document.querySelector('#sheetRoot .sheet')) {

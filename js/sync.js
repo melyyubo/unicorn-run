@@ -151,11 +151,18 @@ const Cloud = {
     if (since) q += '&updated_at=gt.' + encodeURIComponent(since);
     const remote = await this.rest(q, { method: 'GET' });
     let newest = since;
-    let gotCoach = 0, gotAct = 0;
+    let gotCoach = 0, gotAct = 0, keepOwner = false;
     for (const r of remote || []) {
       if (!KIND_KEY[r.kind]) continue;
       const key = r.kind + '|' + r.k;
       const localTs = Store.data.meta.dirty[key];
+      // 主人課表不會被雲端的其他使用方式蓋掉（主人在 App 裡本來就不能換使用方式）→ 反過來把主人設定推回雲端
+      const lp = Store.data.prefs.profile;
+      if (r.kind === 'pref' && r.k === 'profile' && lp && lp.mode === 'owner' && !(r.data && r.data.mode === 'owner')) {
+        keepOwner = true;
+        if (!newest || r.updated_at > newest) newest = r.updated_at;
+        continue;
+      }
       if (!(localTs && localTs > r.updated_at && !pushed.has(key))) {
         Store.set(r.kind, r.k, r.deleted ? null : r.data, { remote: true });
         if (r.kind === 'coach') gotCoach++;
@@ -164,6 +171,7 @@ const Cloud = {
       if (!newest || r.updated_at > newest) newest = r.updated_at;
     }
     for (const key of pushed) delete Store.data.meta.dirty[key];
+    if (keepOwner) Store.data.meta.dirty['pref|profile'] = new Date().toISOString();
     Store.data.meta.lastPull = newest;
     Store.data.meta.lastSync = new Date().toISOString();
     Store.save();
