@@ -134,12 +134,18 @@ const Route = (() => {
   }
   const jit = (i, j) => { const v = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return v - Math.floor(v) - .5; };
 
+  // 字拆成一組一組：有空格就照空格（ho ho ho）；太長的（四個中文字以上）一個字一個字排，短的路線才放得下
+  function wordSets(g, word, f, z) {
+    const m = c => { g.font = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(c) ? `600 ${z}px ${CJK}` : css(f, z); return [c, g.measureText(c).width + 1.5 * z / 26, g.font]; };
+    const S = word.split(/\s+/).filter(Boolean).map(u => [...u].map(m)); if (!S.length) S.push([...'run'].map(m));
+    const long = S.some(a => a.reduce((n, q) => n + q[1], 0) > z * 3.4); if (!long) return { S, gap: .3 };
+    return { S: S.flatMap(a => [...a.map(q => [q]), [[' ', z * .5, a[0][2]]]]), gap: .04 };
+  }
+
   // 文字繩：把字沿著路線排好（先排好位置，影片才不會跳動）
   function layWords(g, G, word, f, z) {
     const key = word + '|' + f.fam + '|' + z; if (G.words[key]) return G.words[key];
-    const T = G.soft, out = [], units = word.split(/\s+/).filter(Boolean);   // 有空格就拆開排（ho ho ho）
-    const fo = c => /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(c) ? `600 ${z}px ${CJK}` : css(f, z);
-    const all = units.map(u => [...u].map(c => { g.font = fo(c); return [c, g.measureText(c).width + 1.5, g.font]; }));
+    const T = G.soft, out = []; let { S: all, gap: base } = wordSets(g, word, f, z);
     const lay = gap => {
       const got = []; let at = 2, k = 0, end = 0;
       while (at < T.length) {
@@ -152,7 +158,9 @@ const Route = (() => {
       return { got, k, end };
     };
     // 先排一次，再把剩下的空位平均分給字距 → 字剛好排到終點
-    const one = lay(z * .26), two = one.k > 1 ? lay(z * .26 + (T.length - 3 - one.end) / (one.k - 1)) : one;
+    let one = lay(z * base);
+    if (z > 18 && T.length - one.end > z * 1.2 && T.length < 700) { const v = layWords(g, G, word, f, z - 2); if (T.length - v[v.length - 1]?.m < z * 1.2 || !one.k) return G.words[key] = v; }   // 尾巴空太多：字縮小一點再排
+    const two = one.k > 1 ? lay(z * base + (T.length - 3 - one.end) / (one.k - 1)) : one;
     out.push(...(two.k >= one.k ? two : one).got);
     return G.words[key] = out;
   }
@@ -164,7 +172,7 @@ const Route = (() => {
   function findLaps(A, st, a, b, N, out) { // A 每 st 一點；繞圈 = 走過的長度遠大於範圍的周長
     const many = (i, j) => { const s = span(A, i, j); return (j - i) * st / (2 * (s.w + s.h) + 1e-6); };
     if (b - a < N * .05 || out.length > 2) return out;
-    let best = many(a, b) >= 1.8 && (a > 0 || b < N - 1 ? Math.max(span(A, a, b).w, span(A, a, b).h) < 60 : true) ? [a, b] : null;
+    let best = null;
     for (const R of [6, 12, 24, 48, 90]) {
       if (best) break;
       for (let i = a; i < b; i += 4) {
@@ -179,6 +187,7 @@ const Route = (() => {
         best = v - u >= N * .05 && many(u, v) >= 1.8 ? [u, v] : null;
       }
     }
+    if (!best && a === 0 && b === N - 1 && many(a, b) >= 1.8) best = [a, b];   // 整條都在繞（純操場、來回很多趟）；先找小圈，河濱才不會被當成圈的一部分
     if (!best) return out;
     findLaps(A, st, a, best[0] - 1, N, out); out.push(best); findLaps(A, st, best[1] + 1, b, N, out);
     return out.sort((p, q) => p[0] - q[0]);
@@ -227,55 +236,68 @@ const Route = (() => {
   }
   function lapWords(g, R, word, f, z) {
     const key = word + '|' + f.fam; if (R.words[key]) return R.words[key];
-    const T = R.T, units = word.split(/\s+/).filter(Boolean), free = [], ring = R.rings.map(() => []);
-    const size = v => units.map(u => [...u].map(c => { g.font = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(c) ? `600 ${v}px ${CJK}` : css(f, v); return [c, g.measureText(c).width + 1.5 * v / 26, g.font]; }));
+    const T = R.T, free = [], ring = R.rings.map(() => []), size = v => wordSets(g, word, f, v).S, base = wordSets(g, word, f, z).gap;
     const wide = a => a.reduce((n, q) => n + q[1], 0), put = (list, set, x, k) => set.forEach(([c, w, font]) => { const m = Math.min(T.length - 1, Math.round(x + w / 2)); x += w; const [tx, ty] = tan(T, m, 6); list.push({ c, m, k, w, font, x: T[m][0], y: T[m][1], r: Math.atan2(ty, tx) }); });
     const folded = l => l.some((e, i) => l.some((v, j) => j < i && Math.hypot(e.x - v.x, e.y - v.y) < (e.w + v.w) / 2 * .74));   // 字剛好落在掉頭的地方會折在一起 → 換位置
     // 圈裡：一圈剛好放整數個字，一直寫到最後一圈
     R.rings.forEach((q, i) => {
-      const S = size(q.z), avg = S.reduce((n, a) => n + wide(a), 0) / S.length, n = Math.max(1, Math.floor(q.lap / (avg + q.z * .3))), gap = n * (avg + q.z * .3) <= q.lap ? q.lap / n - avg : q.z * .3;
+      const S = size(q.z), avg = S.reduce((n, a) => n + wide(a), 0) / S.length, n = Math.max(1, Math.floor(q.lap / (avg + q.z * base))), gap = n * (avg + q.z * base) <= q.lap ? q.lap / n - avg : q.z * base;
       let x = q.b, k = 0; const got = [];   // 從終點往回排，最後一圈才會完整
       while (x > q.a) { const set = S[(k % S.length + S.length) % S.length], w = wide(set); if (x - w < q.a) break; let one = null; for (const v of [0, 4, -4, 8, -8, 12, -12, 17, 22]) { const l = [], at = x - w - gap / 2 - v; if (at < q.a || at + w > q.b + 1) continue; put(l, set, at, k); if (!folded(l)) { one = l; break; } } if (one) got.push(...one); x -= w + gap; k--; }
       ring[i] = got.sort((a, b) => a.m - b.m);
     });
     // 圈外：避開圈；遇到交叉路口就往前挪，整段重複（原路折回）就用新的字蓋掉舊的
-    const S = size(z), pts = R.rings.flatMap(q => T.slice(Math.max(q.a, Math.floor(q.b - q.lap)), q.b + 1).filter((_, i) => i % 3 === 0).map(p => [p[0], p[1], q.z]));
-    const hits = (got, v) => v.dead === Infinity && got.find(o => v.set.some(e => o.m - e.m > z * 1.3 && Math.hypot(o.x - e.x, o.y - e.y) < z * .9));
+    const S = size(z), pts = R.rings.flatMap((q, j) => T.slice(Math.max(q.a, Math.floor(q.b - q.lap)), q.b + 1).filter((_, i) => i % 3 === 0).map(p => [p[0], p[1], q.z, j]));
+    const meet = (l, i) => { let m = Infinity; for (let j = i; j < ring.length; j++) for (const v of ring[j]) if (v.m < m && l.some(e => Math.hypot(v.x - e.x, v.y - e.y) < (v.w + e.w) / 2 + 1)) m = v.m; return m; };   // 還沒開始繞的圈：先照寫，等圈寫到這裡再讓位
+    const hits = (got, v) => v.dead > got[0].m && got.find(o => v.set.some(e => o.m - e.m > z * 1.3 && Math.hypot(o.x - e.x, o.y - e.y) < z * .9));
     let from = 0, k = 0;
-    [...R.rings, { a: T.length, b: T.length }].forEach(q => {
-      const avg = S.reduce((n, a) => n + wide(a), 0) / S.length, room = q.a - from - 4, fitN = Math.max(1, Math.floor((room + z * .32) / (avg + z * .32))), gap = Math.max(z * .32, Math.min(z * .8, room / fitN - avg));   // 空位平均分給字距
-      let at = from + 2 + (gap - z * .32) / 2;
+    [...R.rings, { a: T.length, b: T.length }].forEach((q, qi) => {
+      const avg = S.reduce((n, a) => n + wide(a), 0) / S.length, room = q.a - from - 4, fitN = Math.max(1, Math.floor((room + z * base) / (avg + z * base))), gap = Math.max(z * base, Math.min(z * (base + .5), room / fitN - avg));   // 空位平均分給字距
+      let at = from + 2 + (gap - z * base) / 2;
       while (at < q.a) {
         const set = S[k % S.length], w = wide(set); let spot = null, over = null;
         for (let x = at; x < at + 72 && x + w <= q.a; x += 4) {
           const got = []; put(got, set, x, k); if (folded(got)) continue;
-          if (got.some(o => pts.some(p => Math.hypot(o.x - p[0], o.y - p[1]) < (z + p[2]) * .43))) continue;
+          if (got.some(o => pts.some(p => p[3] < qi && Math.hypot(o.x - p[0], o.y - p[1]) < (z + p[2]) * .43))) continue;
           if (!free.some(v => hits(got, v))) { spot = [x, got]; break; }
           if (!over) over = [x, got];
         }
         if (spot && over && spot[0] - at > 40) spot = over;
         spot = spot || over; if (!spot) { at += 72; continue; }
-        free.forEach(v => { const o = hits(spot[1], v); if (o) v.dead = Math.min(...spot[1].map(e => e.m)); });
-        free.push({ set: spot[1], dead: Infinity }); k++; at = spot[0] + w + gap;
+        free.forEach(v => { const o = hits(spot[1], v); if (o) v.dead = Math.min(v.dead, ...spot[1].map(e => e.m)); });
+        free.push({ set: spot[1], dead: meet(spot[1], qi) }); k++; at = spot[0] + w + gap;
       }
       from = q.b;
     });
     const words = ring.map(l => { const by = new Map(); l.forEach(e => { if (!by.has(e.k)) by.set(e.k, []); by.get(e.k).push(e); }); return [...by.values()]; });
-    return R.words[key] = { free, ring: words };
+    // 存成圖、影片定格用：整條路線都要有字。沿路檢查一遍，哪一段空著就補一個字進去
+    const fin = free.filter(v => v.dead === Infinity).flatMap(v => v.set), clash = l => l.some(e => fin.some(v => Math.hypot(v.x - e.x, v.y - e.y) < (v.w + e.w) / 2 + 2));
+    R.rings.forEach((q, i) => fin.push(...ringShow(q, words[i], q.b + 1, q.lap * 1.7)));
+    const Z = R.rings.map(q => size(q.z)); let n = 0;
+    for (let x = 1; x < T.length; x += 3) {
+      const i = R.rings.findIndex(q => x >= q.a && x <= q.b), set = (i < 0 ? S : Z[i])[n % S.length], w = wide(set); if (x + w > T.length) break;
+      const l = []; put(l, set, x, 1e6 + n); if (folded(l) || clash(l)) continue;
+      fin.push(...l); n++; x += w;
+    }
+    return R.words[key] = { free, ring: words, fin };
+  }
+  function ringShow(q, list, end, keep) { // 圈裡：最新的字優先，碰到的舊字讓位
+    const got = [];
+    for (let j = list.length - 1; j >= 0; j--) {
+      const w = list[j].filter(e => e.m < end); if (!w.length) continue;
+      if (list[j][0].m < end - keep) break;
+      if (w.some(e => got.some(v => v.m - e.m > q.z * 1.4 && Math.hypot(v.x - e.x, v.y - e.y) < (v.w + e.w) / 2 + 1))) continue;
+      got.push(...w);
+    }
+    return got;
   }
   function paintLaps(g, R, L, o, f, p) {
     const T = R.T, W = lapWords(g, R, o.word || 'run', f, R.rings.length ? 21 : 26); let now = T.length - 1; if (p < 1) { now = T.findIndex(q => q[2] >= p); if (now < 0) now = T.length - 1; }
-    const at = p >= 1 ? Infinity : now, show = []; W.free.forEach(v => { if (at <= v.dead) show.push(...v.set.filter(e => e.m < at)); });
-    R.rings.forEach((q, i) => {
-      const done = at > q.b, end = done ? q.b + 1 : now, keep = done ? q.lap * 1.7 : q.lap * .74, list = W.ring[i], got = [];   // 還在繞的時候，前面留一段空白，看得出字正在寫；繞完了就用前一圈的字補空位
-      for (let j = list.length - 1; j >= 0; j--) {
-        const w = list[j].filter(e => e.m < end); if (!w.length) continue;
-        if (list[j][0].m < end - keep) break;
-        if (w.some(e => got.some(v => v.m - e.m > q.z * 1.4 && Math.hypot(v.x - e.x, v.y - e.y) < (v.w + e.w) / 2 + 1))) continue;
-        got.push(...w);
-      }
-      show.push(...got);
-    });
+    let show = W.fin;
+    if (p < 1) {
+      show = []; W.free.forEach(v => { if (now <= v.dead) show.push(...v.set.filter(e => e.m < now)); });
+      R.rings.forEach((q, i) => { const done = now > q.b; show.push(...ringShow(q, W.ring[i], done ? q.b + 1 : now, done ? q.lap * 1.7 : q.lap * .74)); });   // 還在繞的時候，前面留一段空白，看得出字正在寫
+    }
     g.textAlign = 'center'; g.textBaseline = 'middle';
     show.forEach(w => { g.save(); g.translate(w.x, w.y); g.rotate(w.r); g.font = w.font; if (o.cut) { g.strokeStyle = L.bg; g.lineWidth = 6; g.strokeText(w.c, 0, 0); } g.fillStyle = L.ink; g.fillText(w.c, 0, 0); g.restore(); });
     if (p < 1) dot(g, T[now], L);
