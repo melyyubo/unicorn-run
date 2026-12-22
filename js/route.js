@@ -1,0 +1,260 @@
+// 路線分享圖（v3.14）：只有歪歪扭扭的路線＋大數字＋心跳，Y2K 撞色；沒有羊、愛心、對話框
+// 重點是看得清楚：數字一律用深淺對比夠的顏色，和路線分開放，不互相遮住
+'use strict';
+
+const Route = (() => {
+  const CJK = '"PingFang TC", "Noto Sans TC", sans-serif';
+  // 可愛英文字體（css/fonts，離線可用）；z = 看起來一樣大的微調
+  const FONTS = {
+    cherry: { name: 'Cherry', fam: 'Cherry Bomb One', w: 400, z: 1 },
+    chewy:  { name: 'Chewy', fam: 'Chewy', w: 400, z: 1.08 },
+    bagel:  { name: 'Bagel', fam: 'Bagel Fat One', w: 400, z: 1 },
+  };
+  // 風格（pal = 這個風格的原配色）；聖誕兩款只在 12 月出現，不用紅綠白
+  const LOOKS = {
+    jelly:  { name: '果凍線', pal: 'lime' },
+    candy:  { name: '糖果線', pal: 'paper' },
+    crayon: { name: '蠟筆', pal: 'cream' },
+    rope:   { name: '文字繩', pal: 'soda' },
+    onsen:  { name: '野溪溫泉', pal: 'dusk' },
+    lights: { name: '怪燈泡', pal: 'grape', xmas: true },
+    cane:   { name: '怪拐杖糖', pal: 'gum', xmas: true },
+  };
+  // 配色：怪怪的撞色。bg 底、ink 字（對比都在 4.5 以上）、line 外框、main 路線、alt 條紋；多色款的顏色自動挑跟底色分得開的
+  const PALS = {
+    lime:   { name: '萊姆汽水', bg: '#CFF25E', ink: '#1F1FB8', line: '#2B2BD6', main: '#FF7CCB', alt: '#7A3BFF' },
+    gum:    { name: '泡泡糖', bg: '#FF9AD2', ink: '#3A0F8C', line: '#3A0F8C', main: '#D9FF4A', alt: '#8A3BFF' },
+    grape:  { name: '電光葡萄', bg: '#4A1FD0', ink: '#D7FF3E', line: '#1E0A66', main: '#FF8AD8', alt: '#D7FF3E' },
+    soda:   { name: '橘子汽水', bg: '#FF7F2A', ink: '#2B1268', line: '#2B1268', main: '#8DF5E3', alt: '#FF5FC8' },
+    pool:   { name: '游泳池', bg: '#5CE0E6', ink: '#7A0F5C', line: '#7A0F5C', main: '#FFE14A', alt: '#FF5F8F' },
+    lemon:  { name: '檸檬塔', bg: '#FFE93B', ink: '#A8005C', line: '#A8005C', main: '#4CC4FF', alt: '#FF6FB5' },
+    doll:   { name: '娃娃屋', bg: '#FF5CAE', ink: '#2A0845', line: '#2A0845', main: '#C8FF4D', alt: '#3ED6FF' },
+    taro:   { name: '芋頭牛奶', bg: '#C9B6FF', ink: '#7A1030', line: '#7A1030', main: '#FF7A3D', alt: '#FFE95C' },
+    mint:   { name: '薄荷巧克力', bg: '#A8F5D0', ink: '#5B1A3A', line: '#5B1A3A', main: '#FF86B4', alt: '#FFE95C' },
+    jeans:  { name: '牛仔外套', bg: '#2440E8', ink: '#FFE94A', line: '#0E1670', main: '#FF9A3D', alt: '#FFB3E6' },
+    berry:  { name: '莓果巧克力', bg: '#4A1F1A', ink: '#FFB3DA', line: '#1F0A08', main: '#9CF6FF', alt: '#FF7A3D' },
+    sky:    { name: '彈珠汽水', bg: '#BFE6FF', ink: '#B8003F', line: '#B8003F', main: '#FFF06A', alt: '#FF7AC0' },
+    matcha: { name: '抹茶草莓', bg: '#A6CF57', ink: '#4A0A35', line: '#4A0A35', main: '#FFB3DA', alt: '#FF5F8F' },
+    neon:   { name: '夜店', bg: '#160B33', ink: '#5CFFD1', line: '#5B2BFF', main: '#FF4DB8', alt: '#F2FF5C' },
+    cherry: { name: '櫻桃', bg: '#CF1040', ink: '#FFE9F0', line: '#54001A', main: '#FFA3C7', alt: '#A8E84F' },
+    peach:  { name: '水蜜桃', bg: '#FFC4A6', ink: '#A0104C', line: '#A0104C', main: '#FF7C97', alt: '#D3EE6B' },
+    latte:  { name: '抹茶拿鐵', bg: '#4F7A2E', ink: '#FFF8DC', line: '#22400F', main: '#FFF3CF', alt: '#A9D65B' },
+    pista:  { name: '開心果巧克力', bg: '#C9DC95', ink: '#4A2412', line: '#4A2412', main: '#A8683C', alt: '#F1FFB8' },
+    oolong: { name: '烏龍茶', bg: '#CF9150', ink: '#3A1606', line: '#3A1606', main: '#FFE9C2', alt: '#8FB04A' },
+    teal:   { name: '孔雀', bg: '#006D6F', ink: '#FFE6F2', line: '#00383A', main: '#FFB000', alt: '#FF7AC0' },
+    dusk:   { name: '山裡傍晚', bg: '#4B3285', ink: '#FFE3B8', line: '#2C1A57', main: '#8FF0E4', alt: '#FF9C82' },
+    paper:  { name: '白紙', bg: '#FFFFFF', ink: '#3B2A8C', line: '#3B2A8C', main: '#FF7CCB', alt: '#3EC5FF', cols: ['#FF5FB7', '#FF9A3D', '#FFD92E', '#5EDB74', '#3EC5FF', '#9A7BFF'] },
+    cream:  { name: '奶油', bg: '#FFF9E8', ink: '#1D4FA8', line: '#1D4FA8', main: '#FFB02E', alt: '#F0483E', cols: ['#F0483E', '#FF9A2E', '#38A85B', '#2F7DE1', '#B455D6'] },
+  };
+  // 多色款：從鮮豔色裡挑 5 個，跟底色、彼此都分得開，再照彩虹順序排
+  const VIVID = ['#FF3E7F', '#FF6FC4', '#FF8A1F', '#FFB9E2', '#FFE23D', '#D7FF3E', '#35C75A', '#4BF0C8', '#3EE7FF', '#2F7DFF', '#8A3BFF', '#B58CFF', '#2A1580', '#8C0F4F', '#FFFFFF'];
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const lab = h => { const [r, g, b] = rgb(h).map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }), f = v => v > .008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116;
+    const x = f((.4124 * r + .3576 * g + .1805 * b) / .9505), y = f(.2126 * r + .7152 * g + .0722 * b), z = f((.0193 * r + .1192 * g + .9505 * b) / 1.089); return [116 * y - 16, 500 * (x - y), 200 * (y - z)]; };
+  const dE = (a, b) => { const p = lab(a), q = lab(b); return Math.hypot((p[0] - q[0]) * 1.4, p[1] - q[1], p[2] - q[2]); };
+  const hue = h => { const [, a, b] = lab(h); return (Math.atan2(b, a) * 180 / Math.PI + 375) % 360; };
+  Object.values(PALS).forEach(P => {
+    if (P.cols) return;
+    const dark = lab(P.bg)[0] < 48, pool = VIVID.filter(c => dE(c, P.bg) > 62 && !(dark && lab(c)[0] < 45)), out = [P.main];
+    while (out.length < 5 && pool.length) { pool.sort((a, b) => Math.min(...out.map(c => dE(b, c))) - Math.min(...out.map(c => dE(a, c)))); out.push(pool.shift()); }
+    P.cols = out.sort((a, b) => hue(a) - hue(b));
+  });
+  const WORDS = ['run', 'go!', '跑', '好累', '還在跑'];
+
+  const mix = (a, b, t) => { const p = rgb(a), q = rgb(b); return '#' + p.map((v, i) => Math.round(v * t + q[i] * (1 - t)).toString(16).padStart(2, '0')).join(''); };
+  const palOf = (look, pal) => PALS[pal] || PALS[(LOOKS[look] || LOOKS.jelly).pal];
+  const SMALL = FONTS.chewy;   // 小字一律用 Chewy：另外兩款的 B 太像 6、8
+  const fontOf = k => FONTS[k] || FONTS.cherry;
+  const css = (f, z) => `${f.w} ${(z * f.z).toFixed(2)}px "${f.fam}", ui-rounded, "Arial Rounded MT Bold", ${CJK}`;
+  const loadFont = k => document.fonts && document.fonts.load ? Promise.all([fontOf(k), SMALL].map(f => document.fonts.load(`${f.w} 20px "${f.fam}"`, '13.8K BPM'))).catch(() => {}) : Promise.resolve();
+
+  /* ---------- 路線幾何 ---------- */
+  function flat(points) { // 經緯度 → 平面（往北是上）
+    const k = Math.cos(points.reduce((a, p) => a + p[0], 0) / points.length * Math.PI / 180);
+    return points.map(p => [p[1] * k, -p[0]]);
+  }
+  function fit(xy, b) {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    xy.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+    const s = Math.min(b.w / ((x1 - x0) || 1e-9), b.h / ((y1 - y0) || 1e-9));
+    return xy.map(([x, y]) => [b.cx + (x - (x0 + x1) / 2) * s, b.cy + (y - (y0 + y1) / 2) * s]);
+  }
+  function even(p, step) { // 重新取點：每隔固定距離一點
+    const o = [p[0]]; let need = step;
+    for (let i = 1; i < p.length; i++) {
+      let a = p[i - 1]; const b = p[i]; let l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      while (l >= need) { a = [a[0] + (b[0] - a[0]) * need / l, a[1] + (b[1] - a[1]) * need / l]; o.push(a); l = Math.hypot(b[0] - a[0], b[1] - a[1]); need = step; }
+      need -= l;
+    }
+    return o;
+  }
+  // 重複走過的地方（繞操場、原路折返）：找出第一次經過的點，燈泡、條紋、反光只畫一次，不會疊成一團
+  function firstPass(p, r) {
+    const cell = new Map(), pos = new Array(p.length), fresh = new Array(p.length); let u = 0;
+    for (let i = 0; i < p.length; i++) {
+      const cx = Math.floor(p[i][0] / r), cy = Math.floor(p[i][1] / r); let hit = -1, best = r;
+      for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const j of cell.get((cx + a) * 4096 + cy + b) || []) {
+        if (j > i - r * 3) continue;
+        const d = Math.hypot(p[j][0] - p[i][0], p[j][1] - p[i][1]); if (d < best) { best = d; hit = j; }
+      }
+      fresh[i] = hit < 0; pos[i] = hit < 0 ? u++ : pos[hit];
+      if (hit < 0) { const k = cx * 4096 + cy; if (cell.has(k)) cell.get(k).push(i); else cell.set(k, [i]); }
+    }
+    return { pos, fresh, u: Math.max(1, u) };
+  }
+  const smooth = (p, n) => p.map((_, i) => { const a = Math.max(0, i - n), b = Math.min(p.length, i + n + 1); let x = 0, y = 0; for (let j = a; j < b; j++) { x += p[j][0]; y += p[j][1]; } return [x / (b - a), y / (b - a)]; });
+  const tan = (p, i, n = 5) => { const a = p[Math.max(0, i - n)], b = p[Math.min(p.length - 1, i + n)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+  const usable = pts => { // 至少要有 40 公尺的範圍才算有路線
+    if (!pts || pts.length < 3) return false;
+    const la = pts.map(p => p[0]), lo = pts.map(p => p[1]); return Math.max(...la) - Math.min(...la) > 4e-4 || Math.max(...lo) - Math.min(...lo) > 4e-4;
+  };
+  const SQUIG = Array.from({ length: 80 }, (_, i) => [i * 2, 13 * Math.sin(i / 79 * Math.PI * 5)]);   // 沒有路線時：數字下面的小波浪底線
+
+  const cache = new WeakMap(); // 同一條路線＋同一個框只算一次，影片每一格才畫得快
+  function geo(src, isRoute, box) {
+    let m = cache.get(src); if (!m) cache.set(src, m = {});
+    const k = [box.cx, box.cy, box.w, box.h].join();
+    if (m[k]) return m[k];
+    const all = even(fit(isRoute ? flat(src) : src, box), 1), f = firstPass(all, 9);
+    const soft = even(smooth(all, 13), 1);
+    return m[k] = { all, soft, ...f, words: {}, bulbs: firstPass(all, 13).fresh };
+  }
+
+  /* ---------- 畫線 ---------- */
+  function stroke(g, a, c, w, dash) {
+    if (a.length < 2) return;
+    g.strokeStyle = c; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath();
+    a.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.stroke(); g.setLineDash([]);
+  }
+  function runs(n, key) { // 連續相同的一段一段
+    const out = []; let s = 0;
+    for (let i = 1; i <= n; i++) if (i === n || key(i) !== key(s)) { out.push([s, Math.min(n, i + 1), key(s)]); s = i; }
+    return out;
+  }
+  const jit = (i, j) => { const v = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return v - Math.floor(v) - .5; };
+
+  // 文字繩：把字沿著路線排好（先排好位置，影片才不會跳動）
+  function layWords(g, G, word, f, z) {
+    const key = word + '|' + f.fam + '|' + z; if (G.words[key]) return G.words[key];
+    const T = G.soft, out = [], units = word.split(/\s+/).filter(Boolean);   // 有空格就拆開排（ho ho ho）
+    const fo = c => /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(c) ? `600 ${z}px ${CJK}` : css(f, z);
+    const all = units.map(u => [...u].map(c => { g.font = fo(c); return [c, g.measureText(c).width + 1.5, g.font]; }));
+    const lay = gap => {
+      const got = []; let at = 2, k = 0, end = 0;
+      while (at < T.length) {
+        let x = at; const set = all[k % all.length].map(([c, w, font]) => { const m = Math.round(x + w / 2); x += w; return [c, m, font]; });
+        if (x > T.length || x <= at) break;
+        if (set.some(([, m]) => got.some(o => m - o.m > z * 1.3 && Math.hypot(o.x - T[m][0], o.y - T[m][1]) < z * .85))) { at += 4; continue; }
+        set.forEach(([c, m, font]) => { const [tx, ty] = tan(T, m, 8); got.push({ c, m, k, font, x: T[m][0], y: T[m][1], r: Math.atan2(ty, tx) }); });
+        k++; end = x; at = x + gap;
+      }
+      return { got, k, end };
+    };
+    // 先排一次，再把剩下的空位平均分給字距 → 字剛好排到終點
+    const one = lay(z * .26), two = one.k > 1 ? lay(z * .26 + (T.length - 3 - one.end) / (one.k - 1)) : one;
+    out.push(...(two.k >= one.k ? two : one).got);
+    return G.words[key] = out;
+  }
+
+  const PAINT = {
+    jelly(g, G, n, L) {
+      const P = G.all.slice(0, n);
+      stroke(g, P, L.line, 21); stroke(g, P, L.main, 15);
+      runs(n, i => G.fresh[i]).forEach(([a, b, ok]) => ok && b - a > 8 && stroke(g, G.all.slice(a, b).map(q => [q[0] - 2.6, q[1] - 3]), '#FFFFFF', 3, [26, 15]));
+    },
+    candy(g, G, n, L) {
+      runs(n, i => Math.min(L.cols.length - 1, Math.floor(G.pos[i] / G.u * L.cols.length))).forEach(([a, b, c]) => stroke(g, G.all.slice(a, b), L.cols[c], 13));
+    },
+    crayon(g, G, n, L) { // 重複的圈不重畫（操場 25 圈才不會卡），接頭多畫 4 點
+      runs(n, i => G.fresh[i] ? Math.min(L.cols.length - 1, Math.floor(G.pos[i] / G.u * L.cols.length)) : -1).forEach(([a0, b0, c]) => {
+        if (c < 0) return; const a = Math.max(0, a0 - 4), b = Math.min(n, b0 + 4);
+        for (let j = -3; j < 4; j++) {
+          const s = []; for (let i = a; i < b; i += 3) { const [tx, ty] = tan(G.all, i), q = G.all[i], o = j * 2.1; s.push([q[0] - ty * o + jit(i, j) * 2.6, q[1] + tx * o + jit(i, j + 9) * 2.6]); }
+          stroke(g, s, L.cols[c], 1.8);
+        }
+      });
+    },
+    rope(g, G, n, L, o, f) {
+      const m = n / G.all.length * G.soft.length, ws = layWords(g, G, o.word || 'run', f, o.z || 26);
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      ws.forEach(w => { if (w.m >= m && n < G.all.length) return; g.save(); g.translate(w.x, w.y); g.rotate(w.r); g.font = w.font; if (o.cut) { g.strokeStyle = L.bg; g.lineWidth = 6; g.strokeText(w.c, 0, 0); } g.fillStyle = L.ink; g.fillText(w.c, 0, 0); g.restore(); });
+    },
+    lights(g, G, n, L, o) {
+      const t = o.t || 0; stroke(g, G.all, L.line, 2.5);
+      for (let i = 8, k = 0; i < G.all.length; i += 17, k++) {
+        if (!G.bulbs[i]) continue;
+        const [tx, ty] = tan(G.all, i), d = k % 2 ? 1 : -1, x = G.all[i][0] - ty * d * 7, y = G.all[i][1] + tx * d * 7, on = i < n, c = L.cols[k % L.cols.length];
+        if (on && Math.sin(t * 4 + k * 2.1) > -.3) { g.globalAlpha = .28; g.fillStyle = c; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); g.globalAlpha = 1; }
+        g.save(); g.translate(x, y); g.rotate(Math.atan2(tx * d, -ty * d) - Math.PI / 2);
+        g.fillStyle = L.line; g.fillRect(-2.5, -8, 5, 4); g.fillStyle = on ? c : L.line; g.beginPath(); g.ellipse(0, 0, 4.8, 6.6, 0, 0, 7); g.fill(); g.restore();
+      }
+    },
+    cane(g, G, n, L) {
+      const P = G.all.slice(0, n); stroke(g, P, L.line, 22); stroke(g, P, L.main, 17); g.lineCap = 'butt';
+      for (let i = 5; i < n - 4; i++) {
+        if (!G.fresh[i] || G.pos[i] % 15 !== 5) continue;
+        const [tx, ty] = tan(G.all, i), q = G.all[i];
+        stroke(g, [[q[0] + ty * 8.3 - tx * 4, q[1] - tx * 8.3 - ty * 4], [q[0] - ty * 8.3 + tx * 4, q[1] + tx * 8.3 + ty * 4]], L.alt, 6.5);
+      }
+      g.lineCap = 'round';
+    },
+  };
+
+  // 野溪溫泉：路線是一條溫泉溪，兩岸圓石頭，熱氣往上飄
+  PAINT.onsen = (g, G, n, L, o) => {
+    const P = G.all.slice(0, n), t = o.t || 0, rock = [mix(L.ink, L.bg, .34), mix(L.ink, L.bg, .62), L.line, mix(L.ink, L.bg, .34), mix(L.ink, L.bg, .5), L.alt];
+    stroke(g, P, L.line, 23);
+    for (let i = 4, k = 0; i < n; i += 13, k++) {
+      if (!G.fresh[i]) continue;
+      const [tx, ty] = tan(G.all, i);
+      [-1, 1].forEach(d => { const v = jit(k, d + 3), q = 11.5 + v * 2, x = G.all[i][0] - ty * d * q, y = G.all[i][1] + tx * d * q;
+        g.fillStyle = rock[Math.floor((jit(k + 5, d) + .5) * rock.length)]; g.beginPath(); g.ellipse(x, y, 6.6 + v * 2.6, 4.8 + v * 1.4, Math.atan2(ty, tx) + v * .8, 0, 7); g.fill(); });
+    }
+    stroke(g, P, L.main, 14);
+    runs(n, i => G.fresh[i]).forEach(([a, b, ok]) => ok && b - a > 8 && stroke(g, G.all.slice(a, b).map((q, i) => { const [tx, ty] = tan(G.all, a + i), w = 2.6 * Math.sin((a + i) * .16 - t * 3); return [q[0] - ty * w, q[1] + tx * w]; }), '#FFFFFF', 2.2, [15, 17]));
+    if (o.mini) return;
+    const top = []; for (let i = 0; i < n; i++) if (G.fresh[i]) top.push(i);
+    const m = 7; // 熱氣：一縷一縷，越高越淡
+    for (let k = 0; k < m; k++) {
+      const at = Math.floor((k + .5) / m * G.u); if (at >= top.length) continue;
+      const [x, y] = G.all[top[at]], up = (t * .35 + k * .37) % 1, h = 26, y0 = y - 9 - up * 15, a = [];
+      for (let j = 0; j <= 14; j++) a.push([x + 4.2 * Math.sin(j / 14 * 6.6 + k + t * 1.5), y0 - j / 14 * h]);
+      g.globalAlpha = .9 * Math.sin(Math.PI * (.12 + up * .84)); stroke(g, a, '#FFFFFF', 3.6); g.globalAlpha = 1;
+    }
+  };
+  function snow(g, t, c) {
+    g.fillStyle = c;
+    for (let i = 0; i < 26; i++) { g.beginPath(); g.arc((i * 67 + 9 * Math.sin(t + i) + 240) % 240, (i * 41 + t * (9 + i % 4 * 3)) % 200, 1 + i % 3 * .5, 0, 7); g.fill(); }
+  }
+  function label(g, s, y, z, f, L, cut, max = 208) {
+    if (!s) return;
+    g.font = css(f, z); const w = g.measureText(s).width; if (w > max) { z *= max / w; g.font = css(f, z); }
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    if (cut) { g.strokeStyle = L.bg; g.lineWidth = Math.max(5, z * .16); g.strokeText(s, 120, y); }   // 去背：字外面加一圈底色，貼在照片上也看得清楚
+    g.fillStyle = L.ink; g.fillText(s, 120, y);
+  }
+
+  // 畫一張（w × h 像素，4:5）。o = { look, pal, font, points, big, small, word, p 進度 0–1, t 秒, cut 去背 }
+  function paint(g, w, h, o) {
+    const L = palOf(o.look, o.pal), f = fontOf(o.font), p = o.p == null ? 1 : o.p, has = usable(o.points);
+    g.setTransform(w / 240, 0, 0, h / 300, 0, 0); g.clearRect(0, 0, 240, 300); g.lineCap = g.lineJoin = 'round';
+    if (!o.cut) { g.fillStyle = L.bg; g.fillRect(0, 0, 240, 300); if (o.look === 'lights') snow(g, o.t || 0, L.main); }
+    const txt = !!o.big, box = has ? (txt ? { cx: 120, cy: 103, w: 182, h: o.small ? 158 : 166 } : { cx: 120, cy: o.small ? 134 : 150, w: 194, h: o.small ? 206 : 240 }) : { cx: 120, cy: 222, w: 150, h: 26 };
+    const G = geo(has ? o.points : SQUIG, has, box), n = Math.max(2, Math.round(G.all.length * p));
+    (PAINT[o.look] || PAINT.jelly)(g, G, n, L, has ? o : Object.assign({}, o, { mini: true }), f);   // 沒有路線時不放熱氣，才不會蓋到數字
+    if (p < 1) { const q = (o.look === 'rope' ? G.soft[Math.min(G.soft.length - 1, Math.round(G.soft.length * p))] : G.all[n - 1]); g.fillStyle = '#FFFFFF'; g.strokeStyle = L.ink; g.lineWidth = 2.5; g.beginPath(); g.arc(q[0], q[1], 7, 0, 7); g.fill(); g.stroke(); }
+    if (has) { label(g, o.big, o.small ? 254 : 268, 66, f, L, o.cut); label(g, o.small, 283, 25, SMALL, L, o.cut, 190); }
+    else { label(g, o.big, o.small ? 142 : 160, 96, f, L, o.cut, 212); label(g, o.small, 184, 31, SMALL, L, o.cut, 200); }
+  }
+  function draw(canvas, o) { canvas.width = o.w || 1080; canvas.height = Math.round(canvas.width * 1.25); paint(canvas.getContext('2d'), canvas.width, canvas.height, o); return canvas; }
+
+  // 風格小圖：只有底色＋一小段線
+  function thumb(canvas, look, pal, font, word) {
+    const g = canvas.getContext('2d'), L = palOf(look, pal), s = canvas.width / 100;
+    g.setTransform(s, 0, 0, s, 0, 0); g.clearRect(0, 0, 100, 100); g.lineCap = g.lineJoin = 'round'; g.fillStyle = L.bg; g.fillRect(0, 0, 100, 100);
+    const G = geo(THUMB, false, { cx: 50, cy: 50, w: 64, h: 56 }); PAINT[look](g, G, G.all.length, L, { word: word || 'run', t: 0, mini: true, z: 17 }, fontOf(font));
+  }
+  const THUMB = Array.from({ length: 90 }, (_, i) => { const t = i / 89; return [t * 64, 26 * Math.sin(t * 7.4 + .4) * (1 - t * .25)]; });
+
+  return { LOOKS, PALS, FONTS, WORDS, paint, draw, thumb, usable, loadFont, dE };
+})();

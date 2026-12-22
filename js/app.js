@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '3.13.2';
+const APP_VERSION = '3.14';
 // 保養動作：散步模式（家人）用長輩版
 const ZR = IS_WALK ? WALK_ROUTINES : ZONE_ROUTINES;
 
@@ -93,6 +93,15 @@ function sportStats(r) {
   if (s === 'gym') { add('time', 'DURATION', '時間', time); add('sets', 'SETS', '組數', r.sets || ''); add('focus', 'FOCUS', '部位', r.focus ? { upper: 'UPPER', lower: 'LEGS', core: 'CORE', full: 'FULL BODY' }[r.focus] : ''); }
   add('hr', 'AVG HR', '心率', r.hr || '', 'bpm');
   return out;
+}
+// 分享圖的主角數字：跑步＝13K、散步＝步數，其他運動＝第一個數據。at(p) 給影片用（數字往上跳）
+const shortK = km => String(Math.round(km * 10) / 10) + 'K';
+function shareBig(r, stats) {
+  const s = sportOf(r), km = +r.km || 0;
+  if (s === 'walk' && r.steps) return { zh: '步數', text: fmtNum(r.steps), small: 'steps', at: p => fmtNum(Math.round(r.steps * p)) };
+  if (km && ['run', 'trail', 'hike', 'walk', 'bike', 'paddle'].includes(s)) return { zh: '公里', text: shortK(km), small: '', at: p => (km * p).toFixed(1) + 'K' };
+  const x = stats.find(q => q[0] !== 'hr'); if (!x) return { zh: '', text: '', small: '', at: () => '' };
+  const t = x[3] + (x[4] || ''); return { zh: x[2], text: t, small: SPORTS[s].en.toLowerCase(), at: () => t };
 }
 // 皇冠：同一運動的個人紀錄（PR）或第一次
 function gradeVal(g) {
@@ -1281,6 +1290,14 @@ const App = {
       theme: Store.pref('shareTheme3', 'cocoa'), font: Store.pref('shareFont3', 'round'),
       music: Store.pref('shareMusic', 'canon'), mascot: Store.pref('shareMascot', 'flock'), heart: Store.pref('shareHeart3', 'jelly'), heartColor: Store.pref('shareHeartColor', 'theme'), stickerText: Store.pref('shareStickerText', ''), heartSize: Store.pref('shareHeartSize', 'm'), routeStyle: Store.pref('shareRoute', sport === 'climb' ? 'rope' : 'yarn'), sticker: Store.pref('shareSticker', 'none'), show: Object.assign({}, defShow, Store.pref('shareShow', {})), sport, seed: 1,
     };
+    // v3.14 路線風格（預設）：只有路線＋大數字＋心跳。「經典」＝原本有羊和愛心的版本
+    const dec = todayTW().slice(5, 7) === '12', LOOKS = Object.entries(Route.LOOKS).filter(([, l]) => !l.xmas || dec);
+    o.look = Store.pref('shareLook', 'jelly'); if (o.look !== 'classic' && !LOOKS.some(([k]) => k === o.look)) o.look = 'jelly';
+    o.lfont = Route.FONTS[Store.pref('shareLookFont', 'cherry')] ? Store.pref('shareLookFont', 'cherry') : 'cherry';
+    o.word = Store.pref('shareWord', 'run'); o.lshow = Object.assign({ big: true, hr: true }, Store.pref('shareLookShow', {}));
+    const pals = Object.assign({}, Store.pref('sharePals', {})), palOf = l => Route.PALS[pals[l]] ? pals[l] : (Route.LOOKS[l] || Route.LOOKS.jelly).pal;
+    const big = shareBig(rec, sStats), isNew = () => o.look !== 'classic';
+    const WORDS = [...Route.WORDS.slice(0, 2), ...(big.text ? [big.text] : []), ...Route.WORDS.slice(2), ...(dec ? ['ho ho ho'] : [])], customWord = () => !WORDS.includes(o.word);
     if (!Share.THEMES[o.theme]) o.theme = 'cocoa';
     if (!Share.FONTS[o.font]) o.font = 'round';
     if (!Share.MASCOTS[o.mascot]) o.mascot = 'flock';
@@ -1300,8 +1317,16 @@ const App = {
       <div class="row share-actions" id="stillActs"><button class="btn primary" style="flex:1" data-act="share-go">📤 分享／存到照片</button><button class="btn" data-act="share-copy">📋 去背複製</button></div>
       <div class="row share-actions" id="animActs" hidden><button class="btn primary" style="flex:1" data-act="share-video">🎬 存成影片／分享</button></div>
       <div id="animMusic" hidden><div class="lab">🎵 配樂（古典樂，點一下試聽）</div><div class="seg-tabs">${opt('music', 'none', '不要')}${Object.entries(Music.PIECES).map(([k, n]) => opt('music', k, n)).join('')}</div></div>
-      <div class="pg-tabs sh-tabs">${[['c', '內容'], ['m', '小羊'], ['h', '愛心'], ['t', '配色字體']].map(([k, l], i) => `<button data-act="sh-tab" data-v="${k}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</div>
-      <div class="sh-pane" data-p="c"><div class="lab">要放什麼（點一下開關）</div><div class="parts">${Object.entries(PARTS).map(([k, n]) => part(k, n)).join('')}</div>
+      <div class="pg-tabs sh-tabs">${[['s', '風格', ''], ['p', '配色', 'new'], ['f', '文字', 'new'], ['c', '內容', 'old'], ['m', '小羊', 'old'], ['h', '愛心', 'old'], ['t', '配色', 'old']].map(([k, l, f], i) => `<button data-act="sh-tab" data-v="${k}" data-for="${f}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</div>
+      <div class="sh-pane" data-p="s"><div class="swatches looks">${LOOKS.map(([k, l]) => `<button data-act="sh-look" data-v="${k}" class="${o.look === k ? 'on' : ''}"><canvas class="lsw" data-l="${k}" width="144" height="144"></canvas><span>${l.name}</span></button>`).join('')}<button data-act="sh-look" data-v="classic" class="${isNew() ? '' : 'on'}"><canvas class="lsw" data-l="classic" width="144" height="144"></canvas><span>經典小羊</span></button></div>
+      </div>
+      <div class="sh-pane" data-p="p" hidden><div class="swatches themes pals">${Object.entries(Route.PALS).map(([k, t]) => `<button data-act="sh-pal" data-v="${k}"><i style="background:linear-gradient(135deg, ${t.bg} 0 46%, ${t.main} 46% 73%, ${t.ink} 73%);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.12)"></i><span>${t.name}</span></button>`).join('')}</div></div>
+      <div class="sh-pane" data-p="f" hidden>
+      <div id="wordBox" ${o.look === 'rope' ? '' : 'hidden'}><div class="lab">用什麼字排路線</div><div class="seg-tabs wrap">${WORDS.map(w => `<button data-act="sh-word" data-v="${esc(w)}" class="${o.word === w ? 'on' : ''}">${esc(w)}</button>`).join('')}</div>
+      <input type="text" class="stk-text" id="wordText" maxlength="10" placeholder="自己打字（10 字內）" value="${customWord() ? esc(o.word) : ''}"></div>
+      <div class="swatches lfonts">${Object.entries(Route.FONTS).map(([k, f]) => `<button data-act="sh-lfont" data-v="${k}" class="${o.lfont === k ? 'on' : ''}"><b style="font:${f.w} ${Math.round(30 * f.z)}px '${f.fam}'">${esc(big.text || '13.8K')}</b><span>${f.name}</span></button>`).join('')}</div>
+      <div id="lookParts"><div class="lab">要放什麼（點一下開關）</div><div class="parts">${big.text ? `<button data-act="sh-lpart" data-k="big" class="part ${o.lshow.big ? 'on' : ''}">${big.zh}</button>` : ''}${rec.hr ? `<button data-act="sh-lpart" data-k="hr" class="part ${o.lshow.hr ? 'on' : ''}">心率</button>` : ''}</div></div></div>
+      <div class="sh-pane" data-p="c" hidden><div class="lab">要放什麼（點一下開關）</div><div class="parts">${Object.entries(PARTS).map(([k, n]) => part(k, n)).join('')}</div>
       ${data.route ? `<div class="lab">路線樣式</div><div class="seg-tabs">${Object.entries(Share.RSTYLES).map(([k, n]) => opt('routeStyle', k, n)).join('')}</div>` : ''}
       <div class="lab">💬 對話框</div><div class="seg-tabs wrap stickers">${Object.entries(Share.STICKERS).map(([k, t]) => opt('sticker', k, t.name)).join('')}</div>
       <input type="text" class="stk-text" id="stkText" maxlength="14" placeholder="寫一句話（14 字內）" value="${esc(o.stickerText || '')}" ${o.sticker === 'custom' ? '' : 'hidden'}></div>
@@ -1327,9 +1352,17 @@ const App = {
       const beat = 1 + 0.07 * Math.exp(-(((ph - 0.08) / 0.05) ** 2)) + 0.04 * Math.exp(-(((ph - 0.28) / 0.05) ** 2));
       const e = Math.min(1, t / 2.4); return { progress: 1 - (1 - e) ** 3, beat };
     };
+    // 新風格：路線慢慢跑出來、數字一起往上跳，最後停一下
+    const SEC = () => (isNew() ? 6 : 4.6);
+    const lookOpts = (t, cut) => {
+      const p = t == null ? 1 : Math.min(1, Math.max(.01, t / 4.4)), hrT = o.lshow.hr && rec.hr ? `${rec.hr} BPM` : '';
+      return { look: o.look, pal: palOf(o.look), font: o.lfont, word: o.word, points: pts, p, t: t == null ? .6 : t, cut,
+        big: big.text && o.lshow.big ? (p < 1 ? big.at(p) : big.text) : '', small: [o.lshow.big ? big.small : '', hrT].filter(Boolean).join(' · ') };
+    };
     let animOn = false;
     const animLoop = () => {
       const cv = document.getElementById('shareAnim'); if (!cv || !animOn) return;
+      if (isNew()) { Route.paint(cv.getContext('2d'), cv.width, cv.height, lookOpts((performance.now() / 1000) % SEC())); requestAnimationFrame(animLoop); return; }
       const off = document.createElement('canvas'), t = (performance.now() / 1000) % 4.5;
       Share.render(off, opts(frameOpts(t)));
       const g = cv.getContext('2d'); g.fillStyle = bgFor(); g.fillRect(0, 0, cv.width, cv.height); g.drawImage(off, 0, 0, cv.width, cv.height);
@@ -1341,7 +1374,7 @@ const App = {
       if (!cv.captureStream || !window.MediaRecorder) return rej(new Error('這台手機不支援錄影片'));
       const types = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
       const type = types.find(x => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x)) || '';
-      const vs = cv.captureStream(30), at = o.music !== 'none' ? Music.track(o.music, 4.6) : null; // 配樂：App 自己演奏的古典樂
+      const vs = cv.captureStream(30), at = o.music !== 'none' ? Music.track(o.music, SEC()) : null; // 配樂：App 自己演奏的古典樂
       if (at) vs.addTrack(at);
       const mr = new MediaRecorder(vs, type ? { mimeType: type, videoBitsPerSecond: 6e6 } : undefined);
       const chunks = []; mr.ondataavailable = e => e.data.size && chunks.push(e.data);
@@ -1349,23 +1382,39 @@ const App = {
       const t0 = performance.now(), off = document.createElement('canvas');
       const draw = () => {
         const t = (performance.now() - t0) / 1000;
-        Share.render(off, opts(frameOpts(t)));
-        g.fillStyle = bgFor(); g.fillRect(0, 0, 720, 900); g.drawImage(off, 0, 0, 720, 900);
-        if (t < 4.6) requestAnimationFrame(draw); else mr.stop();
+        if (isNew()) Route.paint(g, 720, 900, lookOpts(t));
+        else { Share.render(off, opts(frameOpts(t))); g.fillStyle = bgFor(); g.fillRect(0, 0, 720, 900); g.drawImage(off, 0, 0, 720, 900); }
+        if (t < SEC()) requestAnimationFrame(draw); else mr.stop();
       };
       mr.start(); draw();
     });
     const paint = () => {
       const off = document.createElement('canvas');
-      Share.render(off, {
-        ...opts(),
-      });
+      if (isNew()) Route.draw(off, lookOpts()); else Share.render(off, opts());
       cur.canvas = off; cur.blob = null; cur.file = null;
       const img = document.getElementById('shareImg');
       if (img) img.src = off.toDataURL('image/png');
       off.toBlob(b => { if (cur.canvas !== off) return; cur.blob = b; cur.file = new File([b], `runrun-baa-${d}.png`, { type: 'image/png' }); }, 'image/png');
     };
+    // 換風格：下面的分頁跟著換（新風格＝配色、字體；經典＝內容、小羊、愛心、配色）
+    const syncLook = () => {
+      const q = s => document.querySelectorAll('#sheetRoot ' + s), nw = isNew();
+      q('.sh-tabs button').forEach(b => { b.hidden = b.dataset.for === (nw ? 'old' : 'new'); });
+      q('[data-act=sh-look]').forEach(b => b.classList.toggle('on', b.dataset.v === o.look));
+      q('[data-act=sh-pal]').forEach(b => b.classList.toggle('on', b.dataset.v === palOf(o.look)));
+      document.getElementById('wordBox').hidden = o.look !== 'rope'; document.querySelector('#sheetRoot .sheet').classList.toggle('sh-new', nw);
+    };
+    const drawLooks = () => document.querySelectorAll('#sheetRoot canvas.lsw').forEach(c => {
+      if (c.dataset.l !== 'classic') return Route.thumb(c, c.dataset.l, palOf(c.dataset.l), o.lfont, o.word);
+      const off = document.createElement('canvas'), g = c.getContext('2d'); Share.render(off, opts()); g.fillStyle = bgFor(); g.fillRect(0, 0, 144, 144); g.drawImage(off, 0, 135, 1080, 1080, 0, 0, 144, 144);
+    });
+    const setWord = w => { o.word = w; Store.setPref('shareWord', w); document.querySelectorAll('#sheetRoot [data-act=sh-word]').forEach(b => b.classList.toggle('on', b.dataset.v === w)); paint(); };
     this.sheet(html, (act, el) => {
+      if (act === 'sh-look') { o.look = el.dataset.v; Store.setPref('shareLook', o.look); syncLook(); paint(); if (o.look === 'rope') this.toast('到「文字」可以換字，也能自己打'); return true; }
+      if (act === 'sh-pal') { pals[o.look] = el.dataset.v; Store.setPref('sharePals', pals); syncLook(); drawLooks(); paint(); return true; }
+      if (act === 'sh-lfont') { o.lfont = el.dataset.v; Store.setPref('shareLookFont', o.lfont); el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); paint(); return true; }
+      if (act === 'sh-word') { document.getElementById('wordText').value = ''; setWord(el.dataset.v); return true; }
+      if (act === 'sh-lpart') { const k = el.dataset.k; o.lshow[k] = !o.lshow[k]; Store.setPref('shareLookShow', o.lshow); el.classList.toggle('on', o.lshow[k]); paint(); return true; }
       if (act === 'sh') {
         o[el.dataset.k] = el.dataset.v; Store.setPref(PREF[el.dataset.k], el.dataset.v);
         document.querySelectorAll(`#sheetRoot [data-act=sh][data-k="${el.dataset.k}"]`).forEach(b => b.classList.toggle('on', b === el));
@@ -1383,6 +1432,7 @@ const App = {
       if (act === 'sh-tab') {
         el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el));
         document.querySelectorAll('#sheetRoot .sh-pane').forEach(p => { p.hidden = p.dataset.p !== el.dataset.v; });
+        const on = document.querySelector('#sheetRoot .sh-pane:not([hidden]) .pals button.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
         return true;
       }
       if (act === 'sh-mode') {
@@ -1395,7 +1445,7 @@ const App = {
         return true;
       }
       if (act === 'share-video') {
-        const close = this.loading('正在錄製 5 秒影片…');
+        const close = this.loading(`正在錄製 ${Math.round(SEC())} 秒影片…`);
         recordVideo().then(blob => {
           close();
           const ext = blob.type.includes('mp4') ? 'mp4' : 'webm', file = new File([blob], `runrun-baa-${d}.${ext}`, { type: blob.type });
@@ -1408,7 +1458,7 @@ const App = {
       if (act === 'share-copy') { // 必須在點擊當下就呼叫，iPhone 才允許複製
         try {
           const cut = document.createElement('canvas'); // 去背：一律不畫底色
-          Share.render(cut, opts({ show: Object.assign({}, o.show, { bg: false }) }));
+          if (isNew()) Route.draw(cut, lookOpts(null, true)); else Share.render(cut, opts({ show: Object.assign({}, o.show, { bg: false }) }));
           const blob = new Promise(r => cut.toBlob(r, 'image/png'));
           navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
             .then(() => this.toast('已複製透明背景圖，到 IG 限動直接貼上 ✨'))
@@ -1424,7 +1474,10 @@ const App = {
       }
     });
     const drawSw = () => document.querySelectorAll('canvas.hsw').forEach(c => { const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); Share.drawHeart(g, 38, 40, 50, c.dataset.h, o.theme, o.heartColor); });
-    drawSw();
+    drawSw(); syncLook(); drawLooks();
+    Object.keys(Route.FONTS).forEach(k => Route.loadFont(k).then(() => { if (k === o.lfont && document.getElementById('shareImg')) { paint(); drawLooks(); } }));
+    const wt = document.getElementById('wordText');
+    if (wt) wt.addEventListener('input', () => setWord(wt.value.trim() || 'run'));
     const stk = document.getElementById('stkText');
     if (stk) stk.addEventListener('input', () => { o.stickerText = stk.value; Store.setPref('shareStickerText', stk.value); paint(); });
     const saveFaces = () => { try { Store.setPref('shareFaces', cur.faces.map(im => im ? im.src : '')); } catch (e) { this.toast('照片太多存不下，這次還是可以用'); } };

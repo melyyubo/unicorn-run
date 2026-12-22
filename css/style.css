@@ -1,3 +1,7 @@
+/* 分享圖的可愛英文字體（授權見 fonts/LICENSE.txt） */
+@font-face { font-family: 'Cherry Bomb One'; src: url(fonts/cherrybombone.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Chewy'; src: url(fonts/chewy.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Bagel Fat One'; src: url(fonts/bagelfatone.woff2) format('woff2'); font-weight: 400; font-display: swap; }
 :root {
   --bg: #FFF8F3;
   --card: #FFFFFF;
@@ -973,3 +977,21 @@ details.move-row .mr-b { padding: 0 14px 12px 48px; font-size: 14px; display: fl
 .kit button.on { background: var(--ink); color: #fff; }
 .kit button.on i { background: var(--t-acc, #F7A8C8); }
 .kit button.on i::after { content: '✓'; display: block; text-align: center; font-size: 13px; line-height: 18px; color: var(--ink); font-style: normal; font-weight: 700; }
+
+/* ===== v3.14 路線分享圖 ===== */
+.swatches.looks { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; overflow: visible; }
+.swatches.looks button { min-width: 0; padding: 6px 4px 5px; }
+.swatches.looks canvas { width: 46px; height: 46px; border-radius: 12px; display: block; }
+.swatches.lfonts { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; overflow: visible; }
+.swatches.lfonts button { min-width: 0; padding: 12px 4px 8px; }
+.swatches.lfonts b { line-height: 38px; white-space: nowrap; max-width: 100%; overflow: hidden; }
+.swatches.pals { grid-template-rows: repeat(3, auto); grid-auto-columns: 78px; gap: 6px; }
+.swatches.pals button { width: 78px; padding: 5px 2px 4px; gap: 2px; }
+.swatches.pals i { width: 28px; height: 28px; }
+.sh-tabs button[hidden] { display: none; }
+#wordBox .lab, #lookParts .lab { margin-top: 12px; }
+.sh-new .share-preview, .sh-new canvas.share-preview { max-height: 37vh; }
+.sh-new .share-hint { margin: 6px 0 2px; }
+.sh-new .share-actions { margin-top: 8px; }
+#wordBox .seg-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+#wordBox .seg-tabs button { flex: 0 0 auto; white-space: nowrap; }
