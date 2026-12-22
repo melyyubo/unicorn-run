@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '3.16.1';
+const APP_VERSION = '3.17';
 // 保養動作：散步模式（家人）用長輩版
 const ZR = IS_WALK ? WALK_ROUTINES : ZONE_ROUTINES;
 
@@ -1376,7 +1376,8 @@ const App = {
     const dec = todayTW().slice(5, 7) === '12', LOOKS = Object.entries(Route.LOOKS).filter(([, l]) => !l.xmas || dec);
     o.look = Store.pref('shareLook', 'jelly'); if (o.look !== 'classic' && !LOOKS.some(([k]) => k === o.look)) o.look = 'jelly';
     o.lfont = Route.FONTS[Store.pref('shareLookFont', 'cherry')] ? Store.pref('shareLookFont', 'cherry') : 'cherry';
-    o.word = Store.pref('shareWord', 'run'); o.lshow = Object.assign({ big: true, hr: true }, Store.pref('shareLookShow', {}));
+    o.word = Store.pref('shareWord', 'run'); o.lshow = Object.assign({ big: true, pace: true, hr: true }, Store.pref('shareLookShow', {}));
+    const paceSec = sport === 'run' ? +rec.paceSec || (+rec.timeSec && +rec.km ? rec.timeSec / rec.km : 0) : 0;   // 配速只有跑步才放
     const pals = Object.assign({}, Store.pref('sharePals', {})), palOf = l => Route.PALS[pals[l]] ? pals[l] : (Route.LOOKS[l] || Route.LOOKS.jelly).pal;
     // 高度圖：有高度資料，或是可以跟 COROS 再拿一次
     let alt = Store.get('track', 'alt:' + d), kind = Store.pref('shareKind', 'route');
@@ -1410,7 +1411,7 @@ const App = {
       <div id="wordBox" ${o.look === 'rope' ? '' : 'hidden'}><div class="lab">用什麼字排路線</div><div class="seg-tabs wrap">${WORDS.map(w => `<button data-act="sh-word" data-v="${esc(w)}" class="${o.word === w ? 'on' : ''}">${esc(w)}</button>`).join('')}</div>
       <input type="text" class="stk-text" id="wordText" maxlength="10" placeholder="自己打字（10 字內）" value="${customWord() ? esc(o.word) : ''}"></div>
       <div class="swatches lfonts">${Object.entries(Route.FONTS).map(([k, f]) => `<button data-act="sh-lfont" data-v="${k}" class="${o.lfont === k ? 'on' : ''}"><b style="font:${f.w} ${Math.round(30 * f.z)}px '${f.fam}'">${esc(big.text || '13.8K')}</b><span>${f.name}</span></button>`).join('')}</div>
-      <div id="lookParts"><div class="lab">要放什麼（點一下開關）</div><div class="parts">${big.text ? `<button data-act="sh-lpart" data-k="big" class="part ${o.lshow.big ? 'on' : ''}">${big.zh}</button>` : ''}${rec.hr ? `<button data-act="sh-lpart" data-k="hr" class="part ${o.lshow.hr ? 'on' : ''}">心率</button>` : ''}</div></div></div>
+      <div id="lookParts"><div class="lab">要放什麼（點一下開關）</div><div class="parts">${big.text ? `<button data-act="sh-lpart" data-k="big" class="part ${o.lshow.big ? 'on' : ''}">${big.zh}</button>` : ''}${paceSec ? `<button data-act="sh-lpart" data-k="pace" class="part ${o.lshow.pace ? 'on' : ''}">配速</button>` : ''}${rec.hr ? `<button data-act="sh-lpart" data-k="hr" class="part ${o.lshow.hr ? 'on' : ''}">心率</button>` : ''}</div></div></div>
       <div class="sh-pane" data-p="c" hidden><div class="lab">要放什麼（點一下開關）</div><div class="parts">${Object.entries(PARTS).map(([k, n]) => part(k, n)).join('')}</div>
       ${data.route ? `<div class="lab">路線樣式</div><div class="seg-tabs">${Object.entries(Share.RSTYLES).map(([k, n]) => opt('routeStyle', k, n)).join('')}</div>` : ''}
       <div class="lab">💬 對話框</div><div class="seg-tabs wrap stickers">${Object.entries(Share.STICKERS).map(([k, t]) => opt('sticker', k, t.name)).join('')}</div>
@@ -1440,10 +1441,10 @@ const App = {
     // 新風格：路線慢慢跑出來、數字一起往上跳，最後停一下
     const SEC = () => (isNew() ? 6 : 4.6);
     const lookOpts = (t, cut) => {
-      const p = t == null ? 1 : Math.min(1, Math.max(.01, t / 4.4)), hrT = o.lshow.hr && rec.hr ? `${rec.hr} BPM` : '';
-      if (isAlt()) return { look: o.look, pal: palOf(o.look), font: o.lfont, word: o.word, elev: alt, ascent: +rec.ascent || 0, p, t: t == null ? .6 : t, cut, showBig: o.lshow.big, small: [o.lshow.big && rec.km ? `${Math.round(rec.km * 10) / 10} KM` : '', hrT].filter(Boolean).join(' · ') };
+      const p = t == null ? 1 : Math.min(1, Math.max(.01, t / 4.4)), hrT = o.lshow.hr && rec.hr ? `${rec.hr} BPM` : '', paceT = o.lshow.pace && paceSec ? fmtPace(paceSec) + (hrT ? '' : ' /KM') : '';
+      if (isAlt()) return { look: o.look, pal: palOf(o.look), font: o.lfont, word: o.word, elev: alt, ascent: +rec.ascent || 0, p, t: t == null ? .6 : t, cut, showBig: o.lshow.big, small: [o.lshow.big && rec.km ? `${Math.round(rec.km * 10) / 10}${paceT ? 'K' : ' KM'}` : '', paceT, hrT].filter(Boolean).join(' · ') };
       return { look: o.look, pal: palOf(o.look), font: o.lfont, word: o.word, points: pts, p, t: t == null ? .6 : t, cut,
-        big: big.text && o.lshow.big ? (p < 1 ? big.at(p) : big.text) : '', small: [o.lshow.big ? big.small : '', hrT].filter(Boolean).join(' · ') };
+        big: big.text && o.lshow.big ? (p < 1 ? big.at(p) : big.text) : '', small: [o.lshow.big ? big.small : '', paceT, hrT].filter(Boolean).join(' · ') };
     };
     let animOn = false;
     const animLoop = () => {
