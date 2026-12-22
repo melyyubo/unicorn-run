@@ -248,6 +248,28 @@ const Route = (() => {
   }
   function draw(canvas, o) { canvas.width = o.w || 1080; canvas.height = Math.round(canvas.width * 1.25); paint(canvas.getContext('2d'), canvas.width, canvas.height, o); return canvas; }
 
+  // 全年路線一張圖：每次跑步一條小路線，照日期排成格子。o = { look, pal, font, routes, big, small, cut }
+  function poster(canvas, o) {
+    const W = canvas.width = o.w || 1080, g = canvas.getContext('2d'), L = palOf(o.look, o.pal), f = fontOf(o.font), n = o.routes.length; canvas.height = Math.round(W * 1.25);
+    g.setTransform(W / 240, 0, 0, W / 240, 0, 0); g.clearRect(0, 0, 240, 300); g.lineCap = g.lineJoin = 'round';
+    if (!o.cut) { g.fillStyle = L.bg; g.fillRect(0, 0, 240, 300); }
+    const AW = 214, AH = 194; let c = 1, s = 0;
+    for (let i = 1; i <= n; i++) { const v = Math.min(AW / i, AH / Math.ceil(n / i), 120); if (v > s + 1e-6) { s = v; c = i; } }
+    const rows = Math.ceil(n / c), lw = Math.max(1.1, Math.min(13, s * .13)), top = 12 + (AH - rows * s) / 2;
+    const cols = [L.main, ...L.cols.filter(x => x !== L.main)];
+    o.routes.forEach((pts, i) => {
+      const row = Math.floor(i / c), inRow = row === rows - 1 ? n - c * (rows - 1) : c, x = 120 - inRow * s / 2 + (i % c + .5) * s, y = top + (row + .5) * s;
+      const p = fit(flat(pts), { cx: x, cy: y, w: s * .72, h: s * .72 }), a = [p[0]];
+      p.forEach(q => { const z = a[a.length - 1]; if (Math.hypot(q[0] - z[0], q[1] - z[1]) > .35) a.push(q); }); if (a.length < 2) a.push(p[p.length - 1]);
+      const col = cols[(i % c + row * 2) % cols.length];
+      if (o.look === 'jelly') { stroke(g, a, L.line, lw * 1.5); stroke(g, a, col, lw); if (s > 34) stroke(g, a.map(q => [q[0] - lw * .16, q[1] - lw * .18]), '#FFFFFF', lw * .18, [lw * 1.7, lw * 1.1]); }
+      else if (o.look === 'crayon') [-1, 0, 1].forEach(j => stroke(g, a.map((q, m) => [q[0] + j * lw * .3 + jit(m, j) * lw * .4, q[1] + j * lw * .25 + jit(m, j + 5) * lw * .4]), col, lw * .5));
+      else stroke(g, a, col, lw);
+    });
+    label(g, o.big, 250, 50, f, L, o.cut, 214); label(g, o.small, 281, 23, SMALL, L, o.cut, 200);
+    return canvas;
+  }
+
   // 風格小圖：只有底色＋一小段線
   function thumb(canvas, look, pal, font, word) {
     const g = canvas.getContext('2d'), L = palOf(look, pal), s = canvas.width / 100;
@@ -256,5 +278,5 @@ const Route = (() => {
   }
   const THUMB = Array.from({ length: 90 }, (_, i) => { const t = i / 89; return [t * 64, 26 * Math.sin(t * 7.4 + .4) * (1 - t * .25)]; });
 
-  return { LOOKS, PALS, FONTS, WORDS, paint, draw, thumb, usable, loadFont, dE };
+  return { LOOKS, PALS, FONTS, WORDS, paint, draw, poster, thumb, usable, loadFont, dE };
 })();

@@ -26,6 +26,13 @@ const Store = {
     if (!(opts && opts.remote)) this.data.meta.dirty[kind + '|' + k] = new Date().toISOString();
     this.save();
   },
+  size() { try { return JSON.stringify(this.data).length; } catch (e) { return 0; } },   // 字數；iPhone 大約放得下 250 萬字
+  // 快滿的時候把舊路線瘦身（只在這台手機，雲端的不動）
+  slim() {
+    let n = 0; const t = this.data.tracks;
+    for (const k of Object.keys(t)) { const p = thinTrack(t[k]); if (p.length < t[k].length * .8) { t[k] = p; n++; } }
+    if (n) this.save(); return n;
+  },
   pref(k, def) { const v = this.data.prefs[k]; return v == null ? def : v; },
   setPref(k, v) { this.set('pref', k, v); },
   exportJSON() { return JSON.stringify({ app: 'unicorn-run', version: 1, exportedAt: new Date().toISOString(), data: this.data }, null, 1); },

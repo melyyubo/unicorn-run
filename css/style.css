@@ -995,3 +995,16 @@ details.move-row .mr-b { padding: 0 14px 12px 48px; font-size: 14px; display: fl
 .sh-new .share-actions { margin-top: 8px; }
 #wordBox .seg-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 #wordBox .seg-tabs button { flex: 0 0 auto; white-space: nowrap; }
+
+/* ===== v3.15 整年統計 ===== */
+.stat-seg { display: grid !important; grid-template-columns: repeat(3, 1fr); margin: 0 0 12px; }
+.year-big { text-align: center; margin: 4px 0 10px; }
+.year-big b { display: block; font-size: 46px; font-weight: 900; line-height: 1.05; letter-spacing: -.5px; }
+.year-big span { font-size: 13px; font-weight: 800; color: var(--muted); }
+.year-cols { grid-template-columns: repeat(12, 1fr); gap: 2px; }
+.year-cols em { display: block; font-style: normal; font-size: 10px; height: 14px; line-height: 14px; }
+.year-cols .wk-col { height: 84px; width: 14px; }
+.year-card .icon-btn[disabled] { opacity: .25; }
+.year-more { font-size: 12px; color: var(--muted); text-align: center; margin: 12px 0 0; line-height: 1.6; }
+.year-pull { margin-top: 8px; }
+.year-at { font-size: 12px; margin: 8px 0 0; }

@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '3.14';
+const APP_VERSION = '3.15';
 // 保養動作：散步模式（家人）用長輩版
 const ZR = IS_WALK ? WALK_ROUTINES : ZONE_ROUTINES;
 
@@ -831,6 +831,14 @@ const App = {
     try {
       while (q.length && Coros.quotaLeft() > 0) {
         const it = q[0];
+        if (Store.size() > 23e5 && !Store.slim()) { this.toast('手機空間快滿了，先停止補路線'); break; }
+        if (it.key) { // 全年路線圖用：只存路線，紀錄不動
+          if (!Store.get('track', it.key)) {
+            const f = await Coros.fitOf(it);
+            if (f) { let a = null; try { a = await parseActivityFile(new File([f.bytes], f.name)); } catch (e) { /* 讀不懂 */ } if (a && a.points && a.points.length > 1) { Store.set('track', it.key, a.points); done++; } else Year.noGps(it); }
+          }
+          q.shift(); Coros.setQueue(q); await new Promise(r => setTimeout(r, 300)); continue;
+        }
         const r = Store.get('record', it.date);
         if (!it.date || (r && r.src === 'coros' && r.lite && r.actId === it.labelId)) {
           const f = await Coros.fitOf(it);
@@ -957,8 +965,8 @@ const App = {
     let h = `<div class="pg-tabs">${tabs.map(([k, l]) => `<button data-act="plan-tab" data-v="${k}" class="${this.planTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
     if (this.planTab === 'stat' && IS_WALK) { document.getElementById('tab-plan').innerHTML = ICO(h + this.walkStats()); return; }
     if (this.planTab === 'stat') {
-      h += this.weekCard();
-      h += `<div class="card"><div class="seg-tabs">${[['week', '每週'], ['month', '每月']].map(([k, l]) => `<button data-act="sum" data-m="${k}" class="${this.sumMode === k ? 'on' : ''}">${l}</button>`).join('')}</div>${this.summaryTable()}</div>`;
+      const segs = `<div class="seg-tabs stat-seg">${[['week', '每週'], ['month', '每月'], ['year', '整年']].map(([k, l]) => `<button data-act="sum" data-m="${k}" class="${this.sumMode === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+      h += segs + (this.sumMode === 'year' ? this.yearHTML() : this.weekCard() + `<div class="card">${this.summaryTable()}</div>`);
       document.getElementById('tab-plan').innerHTML = ICO(h); return;
     }
     if (this.planTab === 'race') { document.getElementById('tab-plan').innerHTML = ICO(h + race0); return; }
@@ -1055,6 +1063,63 @@ const App = {
       <div class="wk-cols">${cols.map(c => `<div class="${c.d === t ? 't' : ''} ${c.d > t ? 'f' : ''}"><span class="wk-col">${c.g ? `<u style="height:${c.g / mx * 100}%"></u>` : ''}${c.k ? `<i style="height:${c.k / mx * 100}%"></i>` : c.did ? '<em></em>' : ''}</span>${wd(c.d)}</div>`).join('')}</div>
       <div class="wk-nums"><div><b>${runs}</b><span>本週跑步</span></div><div><b>${moves}</b><span>本週運動天</span></div><div><b>${goal ? Math.round(pct) + '%' : '–'}</b><span>課表進度</span></div></div></div>
       <div class="card wk-all"><div><b>${tot.toFixed(0)}<small>km</small></b><span>全部里程</span></div><div><b>${n}</b><span>跑步次數</span></div><div><b>${long.toFixed(1)}<small>km</small></b><span>最長一次</span></div></div>`;
+  },
+  // 整年：總公里＋12 個月長條；公里數直接用 COROS 清單
+  yearHTML() {
+    const now = +todayTW().slice(0, 4), y = this.statYear || now, S = Year.stats(y), on = Coros.connected(), mx = Math.max(1, ...S.mon), m0 = y === now ? +todayTW().slice(5, 7) : 13;
+    const hrs = S.time ? `${Math.round(S.time / 3600)}<small>小時</small>` : '–';
+    return `<div class="card year-card"><div class="cal-head"><button class="icon-btn" data-act="year-go" data-n="-1" aria-label="前一年">‹</button><div class="cal-title">${y} 年</div><button class="icon-btn" data-act="year-go" data-n="1" aria-label="後一年" ${y >= now ? 'disabled' : ''}>›</button></div>
+      <div class="year-big"><b>${fmtNum(S.km.toFixed(1))}</b><span>km・跑了 ${S.n} 次</span></div>
+      <div class="wk-cols year-cols">${S.mon.map((k, i) => `<div class="${i + 1 === m0 ? 't' : ''} ${i + 1 > m0 ? 'f' : ''}"><em>${k ? Math.round(k) : ''}</em><span class="wk-col">${k ? `<i style="height:${(k / mx * 100).toFixed(1)}%"></i>` : ''}</span>${i + 1}</div>`).join('')}</div>
+      <div class="wk-nums"><div><b>${hrs}</b><span>總時間</span></div><div><b>${S.pace ? fmtPace(S.pace) : '–'}</b><span>平均配速</span></div><div><b>${S.long.km ? S.long.km.toFixed(1) + '<small>km</small>' : '–'}</b><span>${S.long.d ? `最長・${md(S.long.d)}` : '最長一次'}</span></div></div>
+      ${S.hikeN || S.handN ? `<p class="year-more">${[S.hikeN ? `爬山 ${S.hikeN} 次 ${S.hikeKm.toFixed(1)} km（沒算進去）` : '', S.handN ? `手動記 ${S.handN} 次 ${S.handKm.toFixed(1)} km（COROS 沒有，沒算進去）` : ''].filter(Boolean).join('<br>')}</p>` : ''}</div>
+      <button class="btn primary block" data-act="year-map">全年路線一張圖</button>
+      ${on ? `<button class="btn block year-pull" data-act="year-pull">⌚ 從 COROS 更新整年公里</button>` : S.coros ? '' : `<button class="btn block year-pull" data-act="coros-connect">⌚ 連結 COROS，直接帶入整年公里</button>`}
+      <p class="muted center year-at">${S.at ? `COROS 清單更新到 ${md(S.at.slice(0, 10))}${S.miss ? `・有 ${S.miss} 筆讀不到日期，沒算進去` : ''}` : on ? '現在只算 App 裡的紀錄，按上面抓整年' : ''}</p>`;
+  },
+  async yearPull() {
+    const y = this.statYear || +todayTW().slice(0, 4), close = this.loading(`從 COROS 抓 ${y} 年…`, '大約 10 秒');
+    try { await Year.pull(y); const S = Year.stats(y); this.toast(`${y} 年：${fmtNum(S.km.toFixed(1))} km，跑了 ${S.n} 次`); }
+    catch (e) { this.toast('沒抓完，保留原本的數字：' + e.message); }
+    finally { close(); this.renderPlan(); }
+  },
+  // 全年路線一張圖
+  openYearMap() {
+    const y = this.statYear || +todayTW().slice(0, 4), S = Year.stats(y), R = Year.routes(y), miss = Year.missing(y);
+    const K = { jelly: '果凍線', candy: '糖果線', crayon: '蠟筆' }, o = { look: K[Store.pref('yearLook')] ? Store.pref('yearLook') : 'jelly', pal: Store.pref('yearPal', 'lime'), font: Store.pref('shareLookFont', 'cherry') };
+    const q = Coros.queue().filter(x => x.key && x.date.slice(0, 4) === String(y)).length, days = Math.ceil(miss.length / 45);
+    const cur = {}, draw = cut => Route.poster(document.createElement('canvas'), { ...o, cut, routes: R, big: `${fmtNum(Math.round(S.km))} km`, small: `${y} · ${S.n} ${S.n === 1 ? "RUN" : "RUNS"}` });
+    const paint = () => { const c = draw(); cur.c = c; cur.blob = null; const im = document.getElementById('yearImg'); if (im) im.src = c.toDataURL('image/png'); c.toBlob(b => { if (cur.c === c) { cur.blob = b; cur.file = new File([b], `runrun-baa-${y}.png`, { type: 'image/png' }); } }, 'image/png'); };
+    const fill = !miss.length ? '' : q ? `<p class="share-hint">還有 ${miss.length} 條路線在背景補，每天打開 App 會繼續</p>` : Coros.connected() ? `<button class="btn block" data-act="year-fill">補上缺的 ${miss.length} 條路線（約 ${days} 天）</button>` : '';
+    const close = '<button class="icon-btn close" data-act="sheet-close" aria-label="關閉">✕</button>';
+    this.sheet(!R.length ? `<h2>${y} 全年路線${close}</h2><p class="center muted">還沒有 ${y} 年的路線。${miss.length ? '' : Coros.connected() ? '先按「從 COROS 更新整年公里」。' : '連結 COROS 或匯入手錶檔後就會出現。'}</p>${fill}` : `<h2>${y} 全年路線${close}</h2>
+      <img class="share-preview" id="yearImg" alt="全年路線圖預覽"><p class="share-hint">${R.length} 條路線・跑了 ${S.n} 次（跑步機沒有路線）</p>
+      <div class="row share-actions"><button class="btn primary" style="flex:1" data-act="year-share">📤 分享／存到照片</button><button class="btn" data-act="year-copy">📋 去背複製</button></div>${fill}
+      <div class="seg-tabs" style="margin-top:10px">${Object.entries(K).map(([k, n]) => `<button data-act="year-look" data-v="${k}" class="${o.look === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div class="swatches themes pals">${this.palSwatches('year-pal', o.pal)}</div>`, (act, el) => {
+      const pick = (k, pref) => { o[k] = el.dataset.v; Store.setPref(pref, o[k]); el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); paint(); return true; };
+      if (act === 'year-look') return pick('look', 'yearLook');
+      if (act === 'year-pal') return pick('pal', 'yearPal');
+      if (act === 'year-fill') { this.closeSheet(); this.yearFill(miss); return true; }
+      if (act === 'year-share') {
+        if (cur.file && cur.blob && navigator.canShare && navigator.canShare({ files: [cur.file] })) navigator.share({ files: [cur.file] }).catch(() => {});
+        else if (cur.blob) this.download(cur.blob, `runrun-baa-${y}.png`); else this.toast('圖片準備中，再按一次');
+        return true;
+      }
+      if (act === 'year-copy') {
+        const no = () => this.toast('這裡不能直接複製：請長按上面的圖片選「拷貝」');
+        try { const c = draw(true), blob = new Promise(r => c.toBlob(r, 'image/png')); navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(() => this.toast('已複製透明背景圖')).catch(no); } catch (e) { no(); }
+        return true;
+      }
+    });
+    document.querySelector('#sheetRoot .sheet').classList.add('sh-new');
+    if (R.length) { paint(); Route.loadFont(o.font).then(paint); }
+  },
+  // 缺的路線排進背景：只補路線，不改紀錄
+  yearFill(miss) {
+    const q = Coros.queue(), has = new Set(q.map(x => x.labelId));
+    miss.forEach(x => { if (!has.has(x.labelId)) q.push({ labelId: x.labelId, sportType: x.sportType, date: x.date, key: x.key }); });
+    Coros.setQueue(q); this.toast(`開始補 ${miss.length} 條路線，每天最多 45 條`); this.corosBackfill();
   },
   // 散步模式的統計：本週步數長條（達標用主色）＋累計＋每週／每月表
   walkStats() {
@@ -1277,6 +1342,9 @@ const App = {
   },
 
   /* ---------- 分享圖 ---------- */
+  palSwatches(act, on) {
+    return Object.entries(Route.PALS).map(([k, t]) => `<button data-act="${act}" data-v="${k}" class="${k === on ? 'on' : ''}"><i style="background:linear-gradient(135deg, ${t.bg} 0 46%, ${t.main} 46% 73%, ${t.ink} 73%);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.12)"></i><span>${t.name}</span></button>`).join('');
+  },
   openShare() {
     const d = this.view, rec = Store.get('record', d) || {}, p = eff(d);
     const pts = Store.get('track', d);
@@ -1320,7 +1388,7 @@ const App = {
       <div class="pg-tabs sh-tabs">${[['s', '風格', ''], ['p', '配色', 'new'], ['f', '文字', 'new'], ['c', '內容', 'old'], ['m', '小羊', 'old'], ['h', '愛心', 'old'], ['t', '配色', 'old']].map(([k, l, f], i) => `<button data-act="sh-tab" data-v="${k}" data-for="${f}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</div>
       <div class="sh-pane" data-p="s"><div class="swatches looks">${LOOKS.map(([k, l]) => `<button data-act="sh-look" data-v="${k}" class="${o.look === k ? 'on' : ''}"><canvas class="lsw" data-l="${k}" width="144" height="144"></canvas><span>${l.name}</span></button>`).join('')}<button data-act="sh-look" data-v="classic" class="${isNew() ? '' : 'on'}"><canvas class="lsw" data-l="classic" width="144" height="144"></canvas><span>經典小羊</span></button></div>
       </div>
-      <div class="sh-pane" data-p="p" hidden><div class="swatches themes pals">${Object.entries(Route.PALS).map(([k, t]) => `<button data-act="sh-pal" data-v="${k}"><i style="background:linear-gradient(135deg, ${t.bg} 0 46%, ${t.main} 46% 73%, ${t.ink} 73%);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.12)"></i><span>${t.name}</span></button>`).join('')}</div></div>
+      <div class="sh-pane" data-p="p" hidden><div class="swatches themes pals">${this.palSwatches('sh-pal')}</div></div>
       <div class="sh-pane" data-p="f" hidden>
       <div id="wordBox" ${o.look === 'rope' ? '' : 'hidden'}><div class="lab">用什麼字排路線</div><div class="seg-tabs wrap">${WORDS.map(w => `<button data-act="sh-word" data-v="${esc(w)}" class="${o.word === w ? 'on' : ''}">${esc(w)}</button>`).join('')}</div>
       <input type="text" class="stk-text" id="wordText" maxlength="10" placeholder="自己打字（10 字內）" value="${customWord() ? esc(o.word) : ''}"></div>
@@ -2108,6 +2176,9 @@ const App = {
       case 'cal-day': this.openDay(el.dataset.d); break;
       case 'fr-more': this.frAll = true; this.renderFriends(); break;
       case 'sum': this.sumOpen = true; this.sumMode = el.dataset.m; this.renderPlan(); break;
+      case 'year-go': this.statYear = Math.min(+todayTW().slice(0, 4), (this.statYear || +todayTW().slice(0, 4)) + +el.dataset.n); this.renderPlan(); break;
+      case 'year-pull': this.yearPull(); break;
+      case 'year-map': this.openYearMap(); break;
       case 'csv': this.exportCSV(); break;
       case 'reset': this.confirmReset(); break;
       case 'settings': this.openSettings(); break;

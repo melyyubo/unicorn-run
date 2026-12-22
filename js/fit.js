@@ -132,6 +132,25 @@ function haversine(a1, o1, a2, o2) {
   return 2 * R * Math.asin(Math.sqrt(x));
 }
 
+// 路線瘦身：拿掉直線上多餘的點（誤差 4 公尺內，看不出來），一整年的路線才放得進手機；最多 600 點
+function thinTrack(p, tol) {
+  if (p.length < 3) return p.slice();
+  const k = Math.cos(p[0][0] * Math.PI / 180), e = (tol || 4) / 111320, keep = new Uint8Array(p.length), todo = [[0, p.length - 1]];
+  keep[0] = keep[p.length - 1] = 1;
+  while (todo.length) {
+    const [a, b] = todo.pop(), ax = p[a][1] * k, ay = p[a][0], dx = p[b][1] * k - ax, dy = p[b][0] - ay, l2 = dx * dx + dy * dy; let far = 0, at = -1;
+    for (let i = a + 1; i < b; i++) {
+      const x = p[i][1] * k - ax, y = p[i][0] - ay, t = l2 ? Math.max(0, Math.min(1, (x * dx + y * dy) / l2)) : 0, d = Math.hypot(x - t * dx, y - t * dy);
+      if (d > far) { far = d; at = i; }
+    }
+    if (far > e) { keep[at] = 1; todo.push([a, at], [at, b]); }
+  }
+  const out = p.filter((_, i) => keep[i]);
+  if (out.length <= 600) return out;
+  if ((tol || 4) < 60) return thinTrack(p, (tol || 4) * 1.5);
+  const st = Math.ceil(out.length / 600); return out.filter((_, i) => i % st === 0 || i === out.length - 1);
+}
+
 function summarize(records, session, kind) {
   const withTs = records.filter(r => r.ts != null);
   const first = withTs[0], last = withTs[withTs.length - 1];
@@ -151,10 +170,7 @@ function summarize(records, session, kind) {
     ascent = records.some(r => r.alt != null) ? Math.round(gain) : null;
   }
   const geo = records.filter(r => r.lat != null && r.lon != null && Math.abs(r.lat) <= 90 && Math.abs(r.lon) <= 180);
-  const step = Math.max(1, Math.ceil(geo.length / 600));
-  const points = [];
-  for (let i = 0; i < geo.length; i += step) points.push([+geo[i].lat.toFixed(5), +geo[i].lon.toFixed(5)]);
-  if (geo.length && (geo.length - 1) % step) points.push([+geo[geo.length - 1].lat.toFixed(5), +geo[geo.length - 1].lon.toFixed(5)]);
+  const points = thinTrack(geo.map(r => [+r.lat.toFixed(5), +r.lon.toFixed(5)]));
   const startTs = session && session.start ? session.start : (first ? first.ts : null);
   return {
     kind,
