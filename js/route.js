@@ -62,6 +62,7 @@ const Route = (() => {
   const WORDS = ['run', 'go!', '跑', '好累', '還在跑'];
 
   const mix = (a, b, t) => { const p = rgb(a), q = rgb(b); return '#' + p.map((v, i) => Math.round(v * t + q[i] * (1 - t)).toString(16).padStart(2, '0')).join(''); };
+  const lum = c => { const [a, b, d] = rgb(c); return (a * .299 + b * .587 + d * .114) / 255; };
   const palOf = (look, pal) => PALS[pal] || PALS[(LOOKS[look] || LOOKS.jelly).pal];
   const SMALL = FONTS.chewy;   // 小字一律用 Chewy：另外兩款的 B 太像 6、8
   const fontOf = k => FONTS[k] || FONTS.cherry;
@@ -156,6 +157,130 @@ const Route = (() => {
     return G.words[key] = out;
   }
 
+  /* ---------- 文字繩＋繞圈 ----------
+     河濱跑很長、再去繞操場：操場在圖上只剩一個點，字放不下。
+     做法：找出繞圈的那一段 → 放大到寫得下字 → 字跟著跑者一直寫，舊的字讓位給新的。 */
+  const span = (A, a, b) => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let i = a; i <= b; i++) { const q = A[i]; if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; } return { x0, x1, y0, y1, w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 }; };
+  function findLaps(A, st, a, b, N, out) { // A 每 st 一點；繞圈 = 走過的長度遠大於範圍的周長
+    const many = (i, j) => { const s = span(A, i, j); return (j - i) * st / (2 * (s.w + s.h) + 1e-6); };
+    if (b - a < N * .05 || out.length > 2) return out;
+    let best = many(a, b) >= 1.8 && (a > 0 || b < N - 1 ? Math.max(span(A, a, b).w, span(A, a, b).h) < 60 : true) ? [a, b] : null;
+    for (const R of [6, 12, 24, 48, 90]) {
+      if (best) break;
+      for (let i = a; i < b; i += 4) {
+        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, j = i;
+        for (; j <= b; j++) { const q = A[j]; x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); if (x1 - x0 > R || y1 - y0 > R) break; }
+        j--; if (j - i < N * .05 || (best && j - i <= best[1] - best[0]) || many(i, j) < 1.8) continue;
+        best = [i, j];
+      }
+      if (best) { // 去掉頭尾還沒進操場的那一小段
+        const [i, j] = best, c = span(A, i + Math.floor((j - i) * .3), i + Math.floor((j - i) * .7)), px = c.w * .12 + .3, py = c.h * .12 + .3, inn = q => q[0] > c.x0 - px && q[0] < c.x1 + px && q[1] > c.y0 - py && q[1] < c.y1 + py;
+        let m = Math.floor((i + j) / 2), u = m, v = m; while (u > a && inn(A[u - 1])) u--; while (v < b && inn(A[v + 1])) v++;
+        best = v - u >= N * .05 && many(u, v) >= 1.8 ? [u, v] : null;
+      }
+    }
+    if (!best) return out;
+    findLaps(A, st, a, best[0] - 1, N, out); out.push(best); findLaps(A, st, best[1] + 1, b, N, out);
+    return out.sort((p, q) => p[0] - q[0]);
+  }
+  function even3(p, step) { // 同 even，但帶著第三個值（跑到全程的幾成）
+    const o = [p[0]]; let need = step;
+    for (let i = 1; i < p.length; i++) {
+      let a = p[i - 1]; const b = p[i]; let l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      while (l >= need) { const k = need / l; a = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; o.push(a); l = Math.hypot(b[0] - a[0], b[1] - a[1]); need = step; }
+      need -= l;
+    }
+    return o;
+  }
+  function lapGeo(src, box) { // 沒有重複的路就回傳 null（照原本的畫）
+    let m = cache.get(src); if (!m) cache.set(src, m = {});
+    const key = 'lap' + [box.cx, box.cy, box.w, box.h].join(); if (key in m) return m[key];
+    const raw = fit(flat(src), box); let len = 0; for (let i = 1; i < raw.length; i++) len += Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]);
+    const st = Math.max(.2, len / 1800), A = even(raw, st), N = A.length, found = N > 40 ? findLaps(A, st, 0, N - 1, N, []) : [];
+    if (!found.length) { const G = geo(src, true, box); if (G.fresh.filter(Boolean).length > G.all.length * .8) return m[key] = null; }   // 沒有繞圈、也沒有原路折回
+    const C = found.map(([a, b]) => {
+      const s = span(A, a, b), dim = Math.max(s.w, s.h); let lap = 0, far = false, near = 1e9;
+      for (let i = a; i <= b; i++) { const d = Math.hypot(A[i][0] - A[a][0], A[i][1] - A[a][1]); if (d > dim * .5) { if (lap) break; far = true; } else if (far && d < dim * .3 && d < near) { near = d; lap = i - a; } }
+      if (!lap) lap = Math.max(4, Math.round((s.w + s.h) * 1.7 / st));
+      const n = (b - a) / lap, keep = Math.min(n, Math.max(2, Math.min(4, Math.round((b - a) / N * 5))) + n % 1);   // 影片只有幾秒：最多畫 4 圈，才不會轉到頭暈
+      let end = a + Math.round(keep * lap); if (end >= b - lap * .3) end = b; else { let e = end, bd = 1e9; for (let i = Math.max(a, Math.round(end - lap * .3)); i <= Math.min(b, end + lap * .3); i++) { const d = Math.hypot(A[i][0] - A[b][0], A[i][1] - A[b][1]); if (d < bd) { bd = d; e = i; } } end = e; }
+      return { a, b, s, dim, lap, end, k: 1, ua: a / (N - 1), ub: b / (N - 1) };
+    });
+    const build = () => {
+      const W = []; let off = [0, 0], since = 0, i = 0;
+      const push = (q, u) => W.push([q[0], q[1], u]);
+      while (i < N) {
+        const c = C.find(x => x.a === i), f = Math.max(0, 1 - since * st / 45), ox = off[0] * f, oy = off[1] * f;   // 圈放大後，離開操場的路慢慢接回原位
+        if (!c) { push([A[i][0] + ox, A[i][1] + oy], i / (N - 1)); i++; since++; continue; }
+        const e = A[c.a], ex = e[0] + ox, ey = e[1] + oy; let q = e;
+        for (let j = c.a; j <= Math.min(c.end, c.b); j++) { q = [ex + (A[j][0] - e[0]) * c.k, ey + (A[j][1] - e[1]) * c.k]; push(q, c.ua + (c.ub - c.ua) * (j - c.a) / (c.end - c.a)); }
+        off = [q[0] - A[c.b][0], q[1] - A[c.b][1]]; since = 0; i = c.b + 1;
+      }
+      const s = span(W, 0, W.length - 1); return { W, s, z: Math.min(box.w / (s.w || 1e-9), box.h / (s.h || 1e-9)) };
+    };
+    let B = build();
+    for (let t = 0; t < 8; t++) { C.forEach(c => { const w = c.dim * B.z, h = Math.min(c.s.w, c.s.h) * B.z; c.k = Math.max(1, Math.min(72 / w, 40), Math.min(44 / (h || 1e-9), 100 / w)); }); B = build(); }
+    const P = even3(B.W.map(q => [box.cx + (q[0] - B.s.cx) * B.z, box.cy + (q[1] - B.s.cy) * B.z, q[2]]), 1), inC = u => C.find(c => u >= c.ua && u <= c.ub);
+    const T = even3(P.map((q, i) => { const c0 = inC(q[2]); let n = c0 ? Math.max(5, Math.min(13, Math.round(c0.dim * c0.k * B.z * .07))) : 13; if (!c0) for (let j = 1; j < 13; j++) if ((P[i - j] && inC(P[i - j][2])) || (P[i + j] && inC(P[i + j][2]))) { n = Math.max(6, j); break; } const lo = Math.max(0, i - n), hi = Math.min(P.length, i + n + 1); let x = 0, y = 0; for (let j = lo; j < hi; j++) { x += P[j][0]; y += P[j][1]; } return [x / (hi - lo), y / (hi - lo), q[2]]; }), 1);
+    const rings = C.map(c => { let a = T.findIndex(q => q[2] >= c.ua), b = T.length - 1; while (b > a && T[b][2] > c.ub) b--; const s = span(T, a, b), lap = Math.max(20, (b - a) / ((c.end - c.a) / c.lap)); return { a, b, lap, z: Math.max(17, Math.min(26, Math.max(s.w, s.h) * .27, Math.max(17, Math.min(s.w, s.h) * .45))) }; });
+    return m[key] = { T, rings, words: {} };
+  }
+  function lapWords(g, R, word, f, z) {
+    const key = word + '|' + f.fam; if (R.words[key]) return R.words[key];
+    const T = R.T, units = word.split(/\s+/).filter(Boolean), free = [], ring = R.rings.map(() => []);
+    const size = v => units.map(u => [...u].map(c => { g.font = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(c) ? `600 ${v}px ${CJK}` : css(f, v); return [c, g.measureText(c).width + 1.5 * v / 26, g.font]; }));
+    const wide = a => a.reduce((n, q) => n + q[1], 0), put = (list, set, x, k) => set.forEach(([c, w, font]) => { const m = Math.min(T.length - 1, Math.round(x + w / 2)); x += w; const [tx, ty] = tan(T, m, 6); list.push({ c, m, k, w, font, x: T[m][0], y: T[m][1], r: Math.atan2(ty, tx) }); });
+    const folded = l => l.some((e, i) => l.some((v, j) => j < i && Math.hypot(e.x - v.x, e.y - v.y) < (e.w + v.w) / 2 * .74));   // 字剛好落在掉頭的地方會折在一起 → 換位置
+    // 圈裡：一圈剛好放整數個字，一直寫到最後一圈
+    R.rings.forEach((q, i) => {
+      const S = size(q.z), avg = S.reduce((n, a) => n + wide(a), 0) / S.length, n = Math.max(1, Math.floor(q.lap / (avg + q.z * .3))), gap = n * (avg + q.z * .3) <= q.lap ? q.lap / n - avg : q.z * .3;
+      let x = q.b, k = 0; const got = [];   // 從終點往回排，最後一圈才會完整
+      while (x > q.a) { const set = S[(k % S.length + S.length) % S.length], w = wide(set); if (x - w < q.a) break; let one = null; for (const v of [0, 4, -4, 8, -8, 12, -12, 17, 22]) { const l = [], at = x - w - gap / 2 - v; if (at < q.a || at + w > q.b + 1) continue; put(l, set, at, k); if (!folded(l)) { one = l; break; } } if (one) got.push(...one); x -= w + gap; k--; }
+      ring[i] = got.sort((a, b) => a.m - b.m);
+    });
+    // 圈外：避開圈；遇到交叉路口就往前挪，整段重複（原路折回）就用新的字蓋掉舊的
+    const S = size(z), pts = R.rings.flatMap(q => T.slice(Math.max(q.a, Math.floor(q.b - q.lap)), q.b + 1).filter((_, i) => i % 3 === 0).map(p => [p[0], p[1], q.z]));
+    const hits = (got, v) => v.dead === Infinity && got.find(o => v.set.some(e => o.m - e.m > z * 1.3 && Math.hypot(o.x - e.x, o.y - e.y) < z * .9));
+    let from = 0, k = 0;
+    [...R.rings, { a: T.length, b: T.length }].forEach(q => {
+      const avg = S.reduce((n, a) => n + wide(a), 0) / S.length, room = q.a - from - 4, fitN = Math.max(1, Math.floor((room + z * .32) / (avg + z * .32))), gap = Math.max(z * .32, Math.min(z * .8, room / fitN - avg));   // 空位平均分給字距
+      let at = from + 2 + (gap - z * .32) / 2;
+      while (at < q.a) {
+        const set = S[k % S.length], w = wide(set); let spot = null, over = null;
+        for (let x = at; x < at + 72 && x + w <= q.a; x += 4) {
+          const got = []; put(got, set, x, k); if (folded(got)) continue;
+          if (got.some(o => pts.some(p => Math.hypot(o.x - p[0], o.y - p[1]) < (z + p[2]) * .43))) continue;
+          if (!free.some(v => hits(got, v))) { spot = [x, got]; break; }
+          if (!over) over = [x, got];
+        }
+        if (spot && over && spot[0] - at > 40) spot = over;
+        spot = spot || over; if (!spot) { at += 72; continue; }
+        free.forEach(v => { const o = hits(spot[1], v); if (o) v.dead = Math.min(...spot[1].map(e => e.m)); });
+        free.push({ set: spot[1], dead: Infinity }); k++; at = spot[0] + w + gap;
+      }
+      from = q.b;
+    });
+    const words = ring.map(l => { const by = new Map(); l.forEach(e => { if (!by.has(e.k)) by.set(e.k, []); by.get(e.k).push(e); }); return [...by.values()]; });
+    return R.words[key] = { free, ring: words };
+  }
+  function paintLaps(g, R, L, o, f, p) {
+    const T = R.T, W = lapWords(g, R, o.word || 'run', f, R.rings.length ? 21 : 26); let now = T.length - 1; if (p < 1) { now = T.findIndex(q => q[2] >= p); if (now < 0) now = T.length - 1; }
+    const at = p >= 1 ? Infinity : now, show = []; W.free.forEach(v => { if (at <= v.dead) show.push(...v.set.filter(e => e.m < at)); });
+    R.rings.forEach((q, i) => {
+      const done = at > q.b, end = done ? q.b + 1 : now, keep = done ? q.lap * 1.7 : q.lap * .74, list = W.ring[i], got = [];   // 還在繞的時候，前面留一段空白，看得出字正在寫；繞完了就用前一圈的字補空位
+      for (let j = list.length - 1; j >= 0; j--) {
+        const w = list[j].filter(e => e.m < end); if (!w.length) continue;
+        if (list[j][0].m < end - keep) break;
+        if (w.some(e => got.some(v => v.m - e.m > q.z * 1.4 && Math.hypot(v.x - e.x, v.y - e.y) < (v.w + e.w) / 2 + 1))) continue;
+        got.push(...w);
+      }
+      show.push(...got);
+    });
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    show.forEach(w => { g.save(); g.translate(w.x, w.y); g.rotate(w.r); g.font = w.font; if (o.cut) { g.strokeStyle = L.bg; g.lineWidth = 6; g.strokeText(w.c, 0, 0); } g.fillStyle = L.ink; g.fillText(w.c, 0, 0); g.restore(); });
+    if (p < 1) dot(g, T[now], L);
+  }
+
   const PAINT = {
     jelly(g, G, n, L) {
       const P = G.all.slice(0, n);
@@ -234,15 +359,49 @@ const Route = (() => {
     g.fillStyle = L.ink; g.fillText(s, 120, y);
   }
 
+  /* ---------- 高度圖 ---------- */
+  const BOX = { cx: 120, cy: 118, w: 176, h: 112 }, GROUND = 192, profs = new WeakMap();
+  function prof(elev, ascent, rope) { // 剖面 → 圖上的點；gain = 到這一點為止爬了多少（最後剛好等於總爬升）
+    const hit = profs.get(elev); if (hit && hit.asc === ascent && hit.rope === rope) return hit;
+    const h = elev.map(q => q[1]), sm = h.map((v, i) => (i && i < h.length - 1 ? (h[i - 1] + v * 2 + h[i + 1]) / 4 : v)), hi = h.indexOf(Math.max(...h)); sm[hi] = h[hi];
+    if (rope) { const w = 9, a = sm.slice(); a.forEach((_, i) => { let t = 0, c = 0; for (let j = -w; j <= w; j++) { const v = a[i + j]; if (v != null) { const q = w + 1 - Math.abs(j); t += v * q; c += q; } } sm[i] = t / c; }); }   // 文字繩：山形放緩，字才不會疊在一起
+    const H = rope ? 74 : BOX.h, max = Math.max(...sm), top = rope ? sm.indexOf(max) : hi;
+    const lo = Math.min(...sm), pts = sm.map((v, i) => [BOX.cx - BOX.w / 2 + BOX.w * i / (sm.length - 1), BOX.cy + BOX.h / 2 - H * (v - lo) / (max - lo || 1)]);
+    let g = 0, base = h[0]; const gain = h.map(v => { if (v - base > 3) { g += v - base; base = v; } else if (v < base - 3) base = v; return g; });
+    const k = ascent && g ? ascent / g : 1, P = { asc: ascent, rope, pts, hi: top, top: h[hi], total: Math.round(g * k), gain: gain.map(v => v * k) };
+    profs.set(elev, P); return P;
+  }
+  function paintAlt(g, L, f, o, p) {
+    const E = prof(o.elev, o.ascent, o.look === 'rope'), G = geo(E.pts, false, BOX), n = Math.max(2, Math.round(G.all.length * p)), P = G.all.slice(0, n), end = P[P.length - 1];
+    // 山：路線下面填一塊同色系，影片裡跟著長出來
+    g.fillStyle = lum(L.bg) > .85 ? mix(L.main, L.bg, .3) : mix('#FFFFFF', L.bg, lum(L.bg) > .4 ? .42 : .2); g.beginPath(); g.moveTo(P[0][0], GROUND); P.forEach(q => g.lineTo(q[0], q[1])); g.lineTo(end[0], GROUND); g.closePath(); g.fill();
+    (PAINT[o.look] || PAINT.jelly)(g, G, n, L, o, f);
+    const at = Math.min(E.pts.length - 1, Math.max(0, Math.round((end[0] - E.pts[0][0]) / BOX.w * (E.pts.length - 1)))), pk = E.pts[E.hi];
+    if (p >= 1 || at >= E.hi) { // 山頂：小旗子＋海拔
+      const x = pk[0], y = pk[1] - (o.look === 'rope' ? 23 : 9);
+      g.strokeStyle = L.ink; g.lineWidth = 2.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 19); g.stroke();
+      g.fillStyle = L.alt === L.bg ? L.main : L.alt; g.strokeStyle = L.ink; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x, y - 20); g.lineTo(x + 14, y - 15); g.lineTo(x, y - 10); g.closePath(); g.fill(); g.stroke();
+      const s = `${E.top.toLocaleString('en-US')} m`; g.font = css(SMALL, 17); const w = g.measureText(s).width / 2, tx = x > 150 ? x - w - 7 : x + w + 20;
+      g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.strokeStyle = L.bg; g.lineWidth = 5; g.strokeText(s, tx, y - 9); g.fillStyle = L.ink; g.fillText(s, tx, y - 9);   // 外圈底色：熱氣、雪花不會壓到數字
+    }
+    if (p < 1) dot(g, end, L);
+    if (o.showBig !== false) label(g, `+${Math.round(p < 1 ? E.gain[at] : E.total).toLocaleString('en-US')} m`, o.small ? 251 : 262, 56, f, L, o.cut);
+    label(g, o.small, o.showBig !== false ? 282 : 246, 24, SMALL, L, o.cut, 200);
+  }
+  function dot(g, q, L) { g.fillStyle = '#FFFFFF'; g.strokeStyle = L.ink; g.lineWidth = 2.5; g.beginPath(); g.arc(q[0], q[1], 7, 0, 7); g.fill(); g.stroke(); }
+
   // 畫一張（w × h 像素，4:5）。o = { look, pal, font, points, big, small, word, p 進度 0–1, t 秒, cut 去背 }
   function paint(g, w, h, o) {
     const L = palOf(o.look, o.pal), f = fontOf(o.font), p = o.p == null ? 1 : o.p, has = usable(o.points);
     g.setTransform(w / 240, 0, 0, h / 300, 0, 0); g.clearRect(0, 0, 240, 300); g.lineCap = g.lineJoin = 'round';
     if (!o.cut) { g.fillStyle = L.bg; g.fillRect(0, 0, 240, 300); if (o.look === 'lights') snow(g, o.t || 0, L.main); }
+    if (o.elev) return paintAlt(g, L, f, o, p);
     const txt = !!o.big, box = has ? (txt ? { cx: 120, cy: 103, w: 182, h: o.small ? 158 : 166 } : { cx: 120, cy: o.small ? 134 : 150, w: 194, h: o.small ? 206 : 240 }) : { cx: 120, cy: 222, w: 150, h: 26 };
+    const laps = has && o.look === 'rope' ? lapGeo(o.points, box) : null;
+    if (laps) { paintLaps(g, laps, L, o, f, p); label(g, o.big, o.small ? 254 : 268, 66, f, L, o.cut); label(g, o.small, 283, 25, SMALL, L, o.cut, 190); return; }
     const G = geo(has ? o.points : SQUIG, has, box), n = Math.max(2, Math.round(G.all.length * p));
     (PAINT[o.look] || PAINT.jelly)(g, G, n, L, has ? o : Object.assign({}, o, { mini: true }), f);   // 沒有路線時不放熱氣，才不會蓋到數字
-    if (p < 1) { const q = (o.look === 'rope' ? G.soft[Math.min(G.soft.length - 1, Math.round(G.soft.length * p))] : G.all[n - 1]); g.fillStyle = '#FFFFFF'; g.strokeStyle = L.ink; g.lineWidth = 2.5; g.beginPath(); g.arc(q[0], q[1], 7, 0, 7); g.fill(); g.stroke(); }
+    if (p < 1) { const q = (o.look === 'rope' ? G.soft[Math.min(G.soft.length - 1, Math.round(G.soft.length * p))] : G.all[n - 1]); dot(g, q, L); }
     if (has) { label(g, o.big, o.small ? 254 : 268, 66, f, L, o.cut); label(g, o.small, 283, 25, SMALL, L, o.cut, 190); }
     else { label(g, o.big, o.small ? 142 : 160, 96, f, L, o.cut, 212); label(g, o.small, 184, 31, SMALL, L, o.cut, 200); }
   }

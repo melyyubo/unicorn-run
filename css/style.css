@@ -1008,3 +1008,7 @@ details.move-row .mr-b { padding: 0 14px 12px 48px; font-size: 14px; display: fl
 .year-more { font-size: 12px; color: var(--muted); text-align: center; margin: 12px 0 0; line-height: 1.6; }
 .year-pull { margin-top: 8px; }
 .year-at { font-size: 12px; margin: 8px 0 0; }
+
+.sh-kind .share-preview, .sh-kind canvas.share-preview { max-height: 32vh; }
+#kindSeg { margin: 2px 0 8px; }
+#kindSeg[hidden] { display: none !important; }

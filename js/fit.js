@@ -132,6 +132,21 @@ function haversine(a1, o1, a2, o2) {
   return 2 * R * Math.asin(Math.sqrt(x));
 }
 
+// 高度圖：照距離平均取 160 點 [公里, 海拔公尺]；起伏不到 40 公尺（河濱、操場）就不存
+function altProfile(records) {
+  const a = records.filter(r => r.alt != null && r.dist != null && r.alt > -100 && r.alt < 9000); if (a.length < 20) return null;
+  const d0 = a[0].dist, D = a[a.length - 1].dist - d0; if (D < 300) return null;
+  const N = 160, out = []; let j = 0;
+  for (let i = 0; i < N; i++) {
+    const x0 = d0 + D * (i - .5) / (N - 1), x1 = d0 + D * (i + .5) / (N - 1); let s = 0, n = 0;
+    while (j < a.length && a[j].dist < x1) { if (a[j].dist >= x0) { s += a[j].alt; n++; } j++; }
+    out.push([+(D * i / (N - 1) / 1000).toFixed(2), n ? s / n : (out.length ? out[out.length - 1][1] : a[0].alt)]);
+  }
+  const top = Math.max(...a.map(r => r.alt)), hi = out.reduce((m, q, i) => q[1] > out[m][1] ? i : m, 0); out[hi][1] = top;   // 山頂用最高的那一點
+  out.forEach(q => { q[1] = Math.round(q[1]); });
+  return top - Math.min(...out.map(q => q[1])) >= 40 ? out : null;
+}
+
 // 路線瘦身：拿掉直線上多餘的點（誤差 4 公尺內，看不出來），一整年的路線才放得進手機；最多 600 點
 function thinTrack(p, tol) {
   if (p.length < 3) return p.slice();
@@ -180,6 +195,7 @@ function summarize(records, session, kind) {
     avgHr: avgHr || null,
     ascent,
     points,
+    elev: altProfile(records),
     sport: session && session.sport != null ? ({ 1: session.subSport === 3 ? 'trail' : 'run', 2: 'bike', 5: 'swim', 17: 'hike', 16: 'hike', 11: 'walk', 31: 'climb', 4: 'gym', 10: (session.subSport === 43 || session.subSport === 44) ? 'yoga' : 'gym', 15: 'paddle', 19: 'paddle', 37: 'paddle', 41: 'paddle', 6: 'ball', 8: 'ball', 64: 'ball' }[session.sport] || null) : null,
   };
 }

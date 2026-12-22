@@ -30,7 +30,7 @@ const Store = {
   // 快滿的時候把舊路線瘦身（只在這台手機，雲端的不動）
   slim() {
     let n = 0; const t = this.data.tracks;
-    for (const k of Object.keys(t)) { const p = thinTrack(t[k]); if (p.length < t[k].length * .8) { t[k] = p; n++; } }
+    for (const k of Object.keys(t)) { if (k.startsWith('alt:')) continue; const p = thinTrack(t[k]); if (p.length < t[k].length * .8) { t[k] = p; n++; } }
     if (n) this.save(); return n;
   },
   pref(k, def) { const v = this.data.prefs[k]; return v == null ? def : v; },

@@ -4,7 +4,7 @@ function sliderWord(t, v) {
   const w = t === 'rpe' ? ['', '很輕鬆', '很輕鬆', '輕鬆', '輕鬆', '有點喘', '有點喘', '很喘', '很喘', '快不行', '極限'] : ['不痛', '微微', '微微', '有感', '有感', '會痛', '會痛', '很痛', '很痛', '劇痛', '劇痛'];
   return v + ' · ' + w[v];
 }
-const APP_VERSION = '3.15';
+const APP_VERSION = '3.16';
 // 保養動作：散步模式（家人）用長輩版
 const ZR = IS_WALK ? WALK_ROUTINES : ZONE_ROUTINES;
 
@@ -99,7 +99,7 @@ const shortK = km => String(Math.round(km * 10) / 10) + 'K';
 function shareBig(r, stats) {
   const s = sportOf(r), km = +r.km || 0;
   if (s === 'walk' && r.steps) return { zh: '步數', text: fmtNum(r.steps), small: 'steps', at: p => fmtNum(Math.round(r.steps * p)) };
-  if (km && ['run', 'trail', 'hike', 'walk', 'bike', 'paddle'].includes(s)) return { zh: '公里', text: shortK(km), small: '', at: p => (km * p).toFixed(1) + 'K' };
+  if (km && ['run', 'trail', 'hike', 'walk', 'bike', 'paddle'].includes(s)) return { zh: '公里', text: shortK(km), small: r.ascent && ['trail', 'hike'].includes(s) ? `+${fmtNum(r.ascent)} m` : '', at: p => (km * p).toFixed(1) + 'K' };
   const x = stats.find(q => q[0] !== 'hr'); if (!x) return { zh: '', text: '', small: '', at: () => '' };
   const t = x[3] + (x[4] || ''); return { zh: x[2], text: t, small: SPORTS[s].en.toLowerCase(), at: () => t };
 }
@@ -717,6 +717,7 @@ const App = {
       if (a.sport === 'bike' && a.km && a.timeSec) { this.draft.speed = +(a.km / (a.timeSec / 3600)).toFixed(1); this.draft.paceSec = null; }
       if (a.ascent && (a.ascent > 150 || this.draft.hikeSwap)) this.draft.ascent = a.ascent;
       if (a.points && a.points.length > 1) Store.set('track', this.view, a.points);
+      this.saveAlt(this.view, a);
       this.formOpen = true;
       const fileDay = a.start ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(a.start) : null;
       this.toast(`讀到 ${a.km} km${a.points.length > 1 ? '＋軌跡' : ''}${fileDay && fileDay !== this.view ? `（檔案日期 ${md(fileDay)}）` : ''}`);
@@ -739,7 +740,20 @@ const App = {
     Object.keys(r).forEach(k => r[k] == null && delete r[k]);
     Store.set('record', d, r);
     if (a.points && a.points.length > 1) Store.set('track', d, a.points);
+    this.saveAlt(d, a);
     return d;
+  },
+  // 高度圖和路線放一起存（鍵是「alt:日期」）
+  saveAlt(d, a) { if (a.elev) Store.set('track', 'alt:' + d, a.elev); else if (Store.get('track', 'alt:' + d)) Store.set('track', 'alt:' + d, null); },
+  // 舊紀錄沒有高度：跟 COROS 再拿一次那天的檔案（用掉 1 個額度），紀錄不動
+  async fetchAlt(d) {
+    const r = Store.get('record', d) || {}, x = (await Coros.list(d, d, 30)).find(q => q.labelId === String(r.actId));
+    if (!x) throw new Error('COROS 找不到這筆');
+    const f = await Coros.fitOf(x); if (!f) throw new Error('COROS 還在整理檔案，晚點再試');
+    const a = await parseActivityFile(new File([f.bytes], f.name));
+    if (a.points && a.points.length > 1 && !Store.get('track', d)) Store.set('track', d, a.points);
+    if (!a.elev) throw new Error('這次起伏不到 40 公尺，畫不出山');
+    this.saveAlt(d, a);
   },
   async corosPull(from, to) {
     const files = await Coros.fits(from, to), days = [];
@@ -1347,7 +1361,7 @@ const App = {
   },
   openShare() {
     const d = this.view, rec = Store.get('record', d) || {}, p = eff(d);
-    const pts = Store.get('track', d);
+    let pts = Store.get('track', d);
     const sStats = sportStats(rec), sport = sportOf(rec);
     const crs = crownsFor(d);
     const PARTS = Object.assign({ route: '路線' }, crs.length ? { crown: '皇冠' } : {}, Object.fromEntries(sStats.map(([k, , zh]) => [k, zh])), { place: rec.place ? ({ climb: '岩館', ball: '球場' }[sport] || '地點') : null, date: '日期', title: '標題', bg: '底色' });
@@ -1364,6 +1378,9 @@ const App = {
     o.lfont = Route.FONTS[Store.pref('shareLookFont', 'cherry')] ? Store.pref('shareLookFont', 'cherry') : 'cherry';
     o.word = Store.pref('shareWord', 'run'); o.lshow = Object.assign({ big: true, hr: true }, Store.pref('shareLookShow', {}));
     const pals = Object.assign({}, Store.pref('sharePals', {})), palOf = l => Route.PALS[pals[l]] ? pals[l] : (Route.LOOKS[l] || Route.LOOKS.jelly).pal;
+    // 高度圖：有高度資料，或是可以跟 COROS 再拿一次
+    let alt = Store.get('track', 'alt:' + d), kind = Store.pref('shareKind', 'route');
+    const canAlt = alt || (rec.src === 'coros' && rec.actId && Coros.connected() && ['hike', 'trail', 'bike'].includes(sport)), isAlt = () => kind === 'alt' && !!alt;
     const big = shareBig(rec, sStats), isNew = () => o.look !== 'classic';
     const WORDS = [...Route.WORDS.slice(0, 2), ...(big.text ? [big.text] : []), ...Route.WORDS.slice(2), ...(dec ? ['ho ho ho'] : [])], customWord = () => !WORDS.includes(o.word);
     if (!Share.THEMES[o.theme]) o.theme = 'cocoa';
@@ -1386,7 +1403,7 @@ const App = {
       <div class="row share-actions" id="animActs" hidden><button class="btn primary" style="flex:1" data-act="share-video">🎬 存成影片／分享</button></div>
       <div id="animMusic" hidden><div class="lab">🎵 配樂（古典樂，點一下試聽）</div><div class="seg-tabs">${opt('music', 'none', '不要')}${Object.entries(Music.PIECES).map(([k, n]) => opt('music', k, n)).join('')}</div></div>
       <div class="pg-tabs sh-tabs">${[['s', '風格', ''], ['p', '配色', 'new'], ['f', '文字', 'new'], ['c', '內容', 'old'], ['m', '小羊', 'old'], ['h', '愛心', 'old'], ['t', '配色', 'old']].map(([k, l, f], i) => `<button data-act="sh-tab" data-v="${k}" data-for="${f}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</div>
-      <div class="sh-pane" data-p="s"><div class="swatches looks">${LOOKS.map(([k, l]) => `<button data-act="sh-look" data-v="${k}" class="${o.look === k ? 'on' : ''}"><canvas class="lsw" data-l="${k}" width="144" height="144"></canvas><span>${l.name}</span></button>`).join('')}<button data-act="sh-look" data-v="classic" class="${isNew() ? '' : 'on'}"><canvas class="lsw" data-l="classic" width="144" height="144"></canvas><span>經典小羊</span></button></div>
+      <div class="sh-pane" data-p="s">${canAlt ? `<div class="seg-tabs" id="kindSeg">${[['route', '路線圖'], ['alt', '高度圖']].map(([k, l]) => `<button data-act="sh-kind" data-v="${k}">${l}</button>`).join('')}</div>` : ''}<div class="swatches looks">${LOOKS.map(([k, l]) => `<button data-act="sh-look" data-v="${k}" class="${o.look === k ? 'on' : ''}"><canvas class="lsw" data-l="${k}" width="144" height="144"></canvas><span>${l.name}</span></button>`).join('')}<button data-act="sh-look" data-v="classic" class="${isNew() ? '' : 'on'}"><canvas class="lsw" data-l="classic" width="144" height="144"></canvas><span>經典小羊</span></button></div>
       </div>
       <div class="sh-pane" data-p="p" hidden><div class="swatches themes pals">${this.palSwatches('sh-pal')}</div></div>
       <div class="sh-pane" data-p="f" hidden>
@@ -1424,6 +1441,7 @@ const App = {
     const SEC = () => (isNew() ? 6 : 4.6);
     const lookOpts = (t, cut) => {
       const p = t == null ? 1 : Math.min(1, Math.max(.01, t / 4.4)), hrT = o.lshow.hr && rec.hr ? `${rec.hr} BPM` : '';
+      if (isAlt()) return { look: o.look, pal: palOf(o.look), font: o.lfont, word: o.word, elev: alt, ascent: +rec.ascent || 0, p, t: t == null ? .6 : t, cut, showBig: o.lshow.big, small: [o.lshow.big && rec.km ? `${Math.round(rec.km * 10) / 10} KM` : '', hrT].filter(Boolean).join(' · ') };
       return { look: o.look, pal: palOf(o.look), font: o.lfont, word: o.word, points: pts, p, t: t == null ? .6 : t, cut,
         big: big.text && o.lshow.big ? (p < 1 ? big.at(p) : big.text) : '', small: [o.lshow.big ? big.small : '', hrT].filter(Boolean).join(' · ') };
     };
@@ -1470,7 +1488,8 @@ const App = {
       q('.sh-tabs button').forEach(b => { b.hidden = b.dataset.for === (nw ? 'old' : 'new'); });
       q('[data-act=sh-look]').forEach(b => b.classList.toggle('on', b.dataset.v === o.look));
       q('[data-act=sh-pal]').forEach(b => b.classList.toggle('on', b.dataset.v === palOf(o.look)));
-      document.getElementById('wordBox').hidden = o.look !== 'rope'; document.querySelector('#sheetRoot .sheet').classList.toggle('sh-new', nw);
+      q('[data-act=sh-kind]').forEach(b => b.classList.toggle('on', b.dataset.v === (isAlt() ? 'alt' : 'route'))); const ks = document.getElementById('kindSeg'); if (ks) ks.hidden = !nw;
+      document.getElementById('wordBox').hidden = o.look !== 'rope'; document.querySelector('#sheetRoot .sheet').classList.toggle('sh-new', nw); document.querySelector('#sheetRoot .sheet').classList.toggle('sh-kind', nw && !!canAlt);
     };
     const drawLooks = () => document.querySelectorAll('#sheetRoot canvas.lsw').forEach(c => {
       if (c.dataset.l !== 'classic') return Route.thumb(c, c.dataset.l, palOf(c.dataset.l), o.lfont, o.word);
@@ -1479,6 +1498,12 @@ const App = {
     const setWord = w => { o.word = w; Store.setPref('shareWord', w); document.querySelectorAll('#sheetRoot [data-act=sh-word]').forEach(b => b.classList.toggle('on', b.dataset.v === w)); paint(); };
     this.sheet(html, (act, el) => {
       if (act === 'sh-look') { o.look = el.dataset.v; Store.setPref('shareLook', o.look); syncLook(); paint(); if (o.look === 'rope') this.toast('到「文字」可以換字，也能自己打'); return true; }
+      if (act === 'sh-kind') {
+        const v = el.dataset.v, set = () => { kind = v; Store.setPref('shareKind', v); if (document.getElementById('shareImg')) { syncLook(); paint(); } };
+        if (v === 'route' || alt) { set(); return true; }
+        const close = this.loading('跟 COROS 拿高度資料…');
+        this.fetchAlt(d).then(() => { alt = Store.get('track', 'alt:' + d); pts = Store.get('track', d); data.route = !!(pts && pts.length > 1); set(); }).catch(e => this.toast(e.message)).finally(close); return true;
+      }
       if (act === 'sh-pal') { pals[o.look] = el.dataset.v; Store.setPref('sharePals', pals); syncLook(); drawLooks(); paint(); return true; }
       if (act === 'sh-lfont') { o.lfont = el.dataset.v; Store.setPref('shareLookFont', o.lfont); el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); paint(); return true; }
       if (act === 'sh-word') { document.getElementById('wordText').value = ''; setWord(el.dataset.v); return true; }
@@ -2132,7 +2157,7 @@ const App = {
       }
       case 'cancel': this.formOpen = false; this.draft = null; this.renderToday(); break;
       case 'save': this.saveForm(); break;
-      case 'clear': Store.set('record', this.view, null); this.postFeed(this.view); Store.set('track', this.view, null); this.formOpen = false; this.draft = null; this.toast('已清除這天的紀錄'); this.renderAll(); break;
+      case 'clear': Store.set('record', this.view, null); this.postFeed(this.view); Store.set('track', this.view, null); if (Store.get('track', 'alt:' + this.view)) Store.set('track', 'alt:' + this.view, null); this.formOpen = false; this.draft = null; this.toast('已清除這天的紀錄'); this.renderAll(); break;
       case 'setv': {
         const k = el.dataset.k; let v = el.dataset.v; if (/^\d+$/.test(v)) v = +v;
         this.draft[k] = this.draft[k] === v && k !== 'status' && k !== 'sport' ? null : v;
