@@ -1,4 +1,4 @@
-// 年度統計（v3.15）：公里數直接用 COROS 清單（每一筆都算，同一天跑兩次也算），不動月曆上的紀錄
+// 年度統計（v3.15）：公里數直接用 COROS 清單（每一筆都算，同一天跑兩次也算），月曆只補「同一天漏掉的那次」
 'use strict';
 
 const Year = (() => {
@@ -13,11 +13,7 @@ const Year = (() => {
     const [a, b] = range(y), seen = new Map(); let miss = 0;
     const old = new Map(((load(y) || {}).acts || []).map(x => [x.id, x]));
     const grab = async (from, to) => {
-      const acts = await Coros.list(from, to, 100);
-      if (acts.length >= 100 && from < to) { // 太多筆可能被截斷：切一半重抓
-        const mid = addDays(from, Math.floor(diffDays(from, to) / 2)); await grab(from, mid); await grab(addDays(mid, 1), to); return;
-      }
-      for (const x of acts) {
+      for (const x of await Coros.listAll(from, to)) {
         if (seen.has(x.labelId)) continue;
         if (!x.date) { miss++; continue; }
         if (x.date < a || x.date > b) continue;
@@ -42,7 +38,7 @@ const Year = (() => {
     const add = (d, s, km, t) => { if (!km) return; if (isRun(s)) { runs.push({ d, km, t }); days.add(d); } else if (s === 'hike') hikes.push({ d, km }); };
     ((L && L.acts) || []).forEach(x => { ids.add(x.id); add(x.d, App.corosSport(x.c), x.km, x.t); });
     // 抓完清單之後才同步進來的新紀錄，也要算
-    recs.forEach(([d, r]) => { if (r.src === 'coros' && !ids.has(r.actId) && (r.sport || !r.lite)) add(d, sportOf(r), +r.km || 0, +r.timeSec || (r.paceSec || 0) * (+r.km || 0)); });
+    recs.forEach(([d, r]) => { if (r.src === 'coros' && (r.sport || !r.lite)) Day.all(r).forEach(p => { if (!ids.has(p.id)) add(d, p.sport, +p.km || 0, +p.timeSec || 0); }); });
     const hand = recs.filter(([d, r]) => r.src !== 'coros' && +r.km > 0 && isRun(sportOf(r)) && !days.has(d)).map(([d, r]) => ({ d, km: +r.km, t: +r.timeSec || (r.paceSec || 0) * +r.km }));
     recs.forEach(([d, r]) => { if (r.src !== 'coros' && sportOf(r) === 'hike' && +r.km > 0 && !hikes.some(h => h.d === d)) hikes.push({ d, km: +r.km }); });
     const coros = !!L || recs.some(([, r]) => r.src === 'coros');
@@ -63,9 +59,10 @@ const Year = (() => {
   function routes(y) {
     const L = load(y), out = [];
     Object.keys(Store.all('track')).filter(k => k.slice(0, 4) === String(y)).sort().forEach(k => {
-      const d = k.slice(0, 10), r = Store.get('record', d);
+      const d = k.slice(0, 10), r = Store.get('record', d), id = k.slice(11);
       let s = 'run';
-      if (k.length === 10) { if (r && r.status) s = sportOf(r); else { const a = L && L.acts.find(x => x.d === d && isRun(App.corosSport(x.c))); if (!a) return; } }
+      if (id) { const p = r && Day.all(r).find(x => x.id === id), a = L && L.acts.find(x => x.id === id); s = p ? p.sport || 'run' : a ? App.corosSport(a.c) : 'run'; }
+      if (k.length === 10) { if (r && r.status) { const p = r.parts && r.parts.find(x => x.id === String(r.actId)); s = p ? p.sport || 'run' : sportOf(r); } else { const a = L && L.acts.find(x => x.d === d && isRun(App.corosSport(x.c))); if (!a) return; } }
       if (isRun(s) && Route.usable(Store.get('track', k))) out.push(Store.get('track', k));
     });
     return out;

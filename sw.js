@@ -1,8 +1,8 @@
 // 離線快取：App 本體先存在手機，沒網路也能開
-const CACHE = 'unicorn-run-v49';
+const CACHE = 'unicorn-run-v50';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/style.css', './css/fonts/cherrybombone.woff2', './css/fonts/chewy.woff2', './css/fonts/bagelfatone.woff2',
-  './js/data.js', './js/plan.js', './js/videos.js', './js/art.js', './js/fit.js', './js/coros.js', './js/push.js', './js/sync.js', './js/theme.js', './js/music.js', './js/share.js', './js/route.js', './js/year.js', './js/social.js', './js/app.js',
+  './js/data.js', './js/plan.js', './js/videos.js', './js/art.js', './js/fit.js', './js/coros.js', './js/push.js', './js/sync.js', './js/theme.js', './js/music.js', './js/share.js', './js/route.js', './js/day.js', './js/year.js', './js/social.js', './js/app.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
 ];
 

@@ -1012,3 +1012,14 @@ details.move-row .mr-b { padding: 0 14px 12px 48px; font-size: 14px; display: fl
 .sh-kind .share-preview, .sh-kind canvas.share-preview { max-height: 32vh; }
 #kindSeg { margin: 2px 0 8px; }
 #kindSeg[hidden] { display: none !important; }
+
+/* 一天很多次運動（v3.18） */
+.parts-list { display: grid; gap: 6px; margin-top: 8px; }
+.parts-list > div { display: grid; grid-template-columns: 1.15fr 1fr 1fr 1fr; align-items: center; background: rgba(255, 255, 255, .85); border-radius: 12px; padding: 8px 6px; text-align: center; }
+.parts-list b { display: block; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.parts-list small { display: block; font-size: 11px; color: var(--muted); }
+.day-rec .parts-list { width: 100%; }
+.sess-seg { margin-bottom: 8px; }
+.sess-seg button { line-height: 1.25; }
+.sess-seg button small { display: block; font-size: 11px; font-weight: 700; opacity: .75; }
+.sheet.still { animation: none !important; }

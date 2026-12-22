@@ -163,14 +163,24 @@ const Coros = (() => {
       const re = /label[_ ]?id["'\s:=]+["']?([\w-]+)[\s\S]{0,200}?sport[_ ]?type["'\s:=]+(\d+)/gi; let m;
       while ((m = re.exec(c.text))) add({ labelId: m[1], sportType: +m[2], date: null, km: null, timeSec: null });
     }
-    return acts;
+    // 同一次運動在回應裡出現兩種編號寫法：只留一筆
+    const seen2 = new Set();
+    return acts.filter(a => { if (!a.date || !a.km || !a.timeSec) return true; const k = [a.date, a.sportType, a.km, a.timeSec].join('|'); if (seen2.has(k)) return false; seen2.add(k); return true; });
   }
   const textOf = res => ((res && res.content) || []).filter(c => c.type === 'text').map(c => c.text).join(' ');
   async function list(fromD, toD, limit) {
     const res = await call('querySportRecords', { startDate: ymd(fromD), endDate: ymd(toD), limit: limit || 20 });
-    const acts = parseList(res);
+    const acts = parseList(res), all = +((textOf(res).match(/\((\d+)\s+records?\)/i) || [])[1]) || 0, n = acts.length;
+    acts.more = n >= (limit || 20) || n === 20 || n === 50 || (n >= 10 && all > n);   // 可能還有沒給完的
     acts.raw = textOf(res).slice(0, 240) || JSON.stringify((res && res.structuredContent) || {}).slice(0, 160);
     return acts;
+  }
+
+  // 一段日期全部抓完：太多筆可能被截斷 → 切一半重抓
+  async function listAll(from, to) {
+    const acts = await Coros.list(from, to, 100); if (!(acts.more || acts.length >= 100) || from >= to) return acts;
+    const mid = addDays(from, Math.floor(diffDays(from, to) / 2)), a = await Coros.listAll(from, mid), b = await Coros.listAll(addDays(mid, 1), to), seen = new Set();
+    const out = a.concat(b).filter(x => !seen.has(x.labelId) && seen.add(x.labelId)); out.raw = acts.raw; return out;
   }
 
   // ---------- .fit 檔：COROS 每人每天最多 50 個，我們自己留 5 個緩衝 ----------
@@ -193,14 +203,6 @@ const Coros = (() => {
     return out[0] ? { labelId: a.labelId, name: a.labelId + '.fit', bytes: out[0] } : null;
   }
 
-  // 最近幾天：查清單 → 逐筆拿 .fit
-  async function fits(fromD, toD) {
-    const acts = await list(fromD, toD), out = [];
-    out.raw = acts.raw; out.found = acts.length; out.acts = acts;
-    for (const a of acts.slice(0, 10)) { const f = await fitOf(a).catch(e => { if (e.quota) return null; throw e; }); if (f) out.push(f); }
-    return out;
-  }
-
   // 背景補檔佇列（舊紀錄先放摘要，之後每天補路線和心率）
   const queue = () => load().queue || [];
   const setQueue = q => save(Object.assign(load(), { queue: q }));
@@ -212,6 +214,6 @@ const Coros = (() => {
     diag: () => load().diag || null,
     setDiag: d => save(Object.assign(load(), { diag: Object.assign({ at: new Date().toISOString() }, d) })),
     disconnect: () => { const st = load(); save({ clientId: st.clientId, ru: st.ru, q: st.q }); sid = null; ready = false; },
-    connect, handleRedirect, fits, list, fitOf, call, quotaLeft, queue, setQueue, parseList,
+    connect, handleRedirect, list, listAll, fitOf, call, quotaLeft, queue, setQueue, parseList,
   };
 })();
